@@ -5,6 +5,7 @@ import (
 	"log"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/gorilla/websocket"
 )
@@ -16,6 +17,8 @@ type Hub struct {
 	unregister chan *websocket.Conn
 	mu         sync.Mutex
 }
+
+const writeWait = 5 * time.Second
 
 var hub *Hub
 
@@ -39,9 +42,8 @@ func (h *Hub) run() {
 		case client := <-h.register:
 			h.mu.Lock()
 			h.clients[client] = true
-			count := len(h.clients)
 			h.mu.Unlock()
-			h.broadcastCount(count)
+			h.sendCount()
 
 		case client := <-h.unregister:
 			h.mu.Lock()
@@ -49,20 +51,26 @@ func (h *Hub) run() {
 				delete(h.clients, client)
 				client.Close()
 			}
-			count := len(h.clients)
 			h.mu.Unlock()
-			h.broadcastCount(count)
+			h.sendCount()
 
 		case message := <-h.broadcast:
-			h.mu.Lock()
-			for client := range h.clients {
-				if err := client.WriteMessage(websocket.TextMessage, message); err != nil {
-					log.Printf("websocket error: %v", err)
-					client.Close()
-					delete(h.clients, client)
-				}
-			}
-			h.mu.Unlock()
+			h.writeAll(message)
+		}
+	}
+}
+
+// writeAll sends message to every client. It must only be called from run(),
+// which is the single writer for all connections.
+func (h *Hub) writeAll(message []byte) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for client := range h.clients {
+		_ = client.SetWriteDeadline(time.Now().Add(writeWait))
+		if err := client.WriteMessage(websocket.TextMessage, message); err != nil {
+			log.Printf("websocket error: %v", err)
+			client.Close()
+			delete(h.clients, client)
 		}
 	}
 }
@@ -91,7 +99,12 @@ func (h *Hub) BroadcastEvent(event, key string) {
 	h.broadcast <- jsonMessage
 }
 
-func (h *Hub) broadcastCount(count int) {
+// sendCount writes the current visitor count directly. It is called from run()
+// and must not go through h.broadcast, since run() is that channel's only reader.
+func (h *Hub) sendCount() {
+	h.mu.Lock()
+	count := len(h.clients)
+	h.mu.Unlock()
 	message := BroadcastMessage{
 		Event:   "visitor_count",
 		Payload: strconv.Itoa(count),
@@ -101,5 +114,5 @@ func (h *Hub) broadcastCount(count int) {
 		log.Printf("Error marshalling count message: %v", err)
 		return
 	}
-	h.broadcast <- jsonMessage
+	h.writeAll(jsonMessage)
 }

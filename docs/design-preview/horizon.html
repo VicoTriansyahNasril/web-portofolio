@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Horizon — Preview Portofolio Vico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0c14;--bg2:#10131d;--fg:#ece8df;--fg2:#aaa69c;--fg3:#6c6a66;--line:rgba(236,232,223,.1);
+ --amber:#e0a458;--slate:#7c93d6;--sage:#86b59c;--rose:#c98a95;--lilac:#a394cf;--copper:#c9774f;
+ --disp:'Fraunces',Georgia,serif;--sans:'Geist',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body.locked{overflow:hidden}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 36px}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg3)}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.grain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.045;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.content{position:relative;z-index:1}
+
+/* nav */
+.nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:18px 36px;background:linear-gradient(rgba(10,12,20,.9),rgba(10,12,20,0))}
+.nav .brand{font-family:var(--disp);font-weight:500;font-size:19px;display:flex;align-items:center;gap:10px}
+.nav .brand i{width:9px;height:9px;border-radius:50%;background:var(--amber)}
+.nav .links{display:flex;gap:26px;font-size:13px}.nav .links a{color:var(--fg2);transition:.2s}.nav .links a.on,.nav .links a:hover{color:var(--fg)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:500;font-size:14px;border:1px solid rgba(236,232,223,.25);transition:.25s;color:var(--fg)}
+.btn:hover{border-color:var(--fg);transform:translateY(-1px)}
+.btn.fill{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn.fill:hover{background:#fff}
+
+/* hero */
+.hero{min-height:100vh;display:grid;grid-template-columns:1fr 1.1fr;gap:24px;align-items:center;padding-top:90px;padding-bottom:30px}
+.hero h1{font-family:var(--disp);font-weight:400;font-size:clamp(50px,6.4vw,92px);line-height:1;letter-spacing:-.025em}
+.hero h1 i{font-style:italic;color:var(--amber)}
+.hero .sub{font-size:17px;line-height:1.65;color:var(--fg2);max-width:470px;margin-top:24px}
+.hero .cta{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
+.hero .tag{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg2)}
+.hero .tag i{width:7px;height:7px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 4px rgba(134,181,156,.2)}
+.system{position:relative;aspect-ratio:1;width:min(100%,640px);justify-self:center}
+.system canvas{width:100%;height:100%;display:block}
+.system .lbl{position:absolute;pointer-events:none;padding:7px 12px;border-radius:6px;background:var(--fg);color:var(--bg);font-size:12px;font-weight:500;transform:translate(-50%,-150%);opacity:0;transition:opacity .15s,transform .2s;white-space:nowrap;letter-spacing:.02em}
+.system .lbl.on{opacity:1;transform:translate(-50%,-170%)}
+.system .hint{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--fg3);white-space:nowrap}
+
+section.sec{padding:130px 0}
+.sechead{display:flex;justify-content:space-between;align-items:end;gap:32px;margin-bottom:48px;flex-wrap:wrap}
+.h2{font-family:var(--disp);font-weight:400;font-size:clamp(40px,5.4vw,78px);line-height:1;letter-spacing:-.025em}
+.h2 i{font-style:italic;color:var(--amber)}
+.sechead p{max-width:420px;color:var(--fg2);font-size:15px;line-height:1.6}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* deck */
+.deck{position:relative}
+.track{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 36px 28px;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 min(88vw,1040px);scroll-snap-align:center;border-radius:20px;border:1px solid var(--line);background:var(--bg2);display:grid;grid-template-columns:.9fr 1.1fr;gap:16px;min-height:520px;position:relative;overflow:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1),border-color .5s;cursor:pointer}
+.slide.on{border-color:rgba(236,232,223,.3)}
+.slide .stage{position:relative;display:grid;place-items:center;background:radial-gradient(closest-side,color-mix(in srgb,var(--sc) 16%,transparent),transparent 72%)}
+.slide .stage canvas{width:min(100%,400px);aspect-ratio:1}
+.slide .txt{padding:44px 44px 40px 20px;display:flex;flex-direction:column;gap:16px}
+.slide .top{display:flex;justify-content:space-between;align-items:center}
+.slide .pname{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--sc)}
+.slide .badge{font-family:var(--mono);font-size:10px;letter-spacing:.14em;padding:5px 9px;border-radius:4px;border:1px solid var(--amber);color:var(--amber)}
+.slide h3{font-family:var(--disp);font-weight:400;font-size:clamp(36px,4.4vw,60px);line-height:1;letter-spacing:-.025em}
+.slide p{color:var(--fg2);font-size:15.5px;line-height:1.6;max-width:460px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-family:var(--mono);font-size:11px;padding:6px 10px;border:1px solid var(--line);color:var(--fg2);border-radius:4px}
+.slide .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--fg2)}
+.slide .go{display:inline-flex;align-items:center;gap:10px;font-weight:500;color:var(--fg)}
+.slide .go i{width:38px;height:38px;border-radius:50%;border:1px solid rgba(236,232,223,.3);display:grid;place-items:center;font-style:normal;transition:.3s}
+.slide:hover .go i{background:var(--sc);border-color:var(--sc);color:var(--bg);transform:rotate(45deg)}
+.deck .ctrl{display:flex;justify-content:space-between;align-items:center;padding:0 36px;max-width:1240px;margin:0 auto}
+.dots{display:flex;gap:10px;align-items:center}
+.dots button{width:28px;height:2px;border:0;background:var(--fg3);cursor:pointer;transition:.2s;border-radius:2px}
+.dots button.on{background:var(--c);width:44px}
+.arrows{display:flex;gap:8px}
+.arrows button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(236,232,223,.3);background:transparent;color:var(--fg);font-size:18px;cursor:pointer;transition:.2s}
+.arrows button:hover{background:var(--fg);color:var(--bg)}
+
+/* about */
+.about{display:grid;grid-template-columns:.95fr 1.05fr;gap:64px;align-items:start}
+.quote{font-family:var(--disp);font-weight:400;font-size:clamp(28px,3.2vw,42px);line-height:1.2;letter-spacing:-.02em}
+.quote i{color:var(--amber)}
+.more-p{margin-top:22px;color:var(--fg2);line-height:1.7;font-size:15.5px;max-width:520px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:32px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stat{padding:18px;border-right:1px solid var(--line)}.stat:last-child{border-right:0}
+.stat b{display:block;font-family:var(--disp);font-size:36px;line-height:1;font-weight:400;color:var(--c)}.stat span{font-size:12px;color:var(--fg3)}
+.tl{display:grid;gap:10px}
+.tl .it{display:grid;grid-template-columns:110px 1fr auto;gap:18px;padding:20px 22px;border-radius:12px;border:1px solid var(--line);transition:.25s;align-items:start}
+.tl .it:hover{border-color:rgba(236,232,223,.3);transform:translateX(4px)}
+.tl .it.now{border-color:var(--amber);background:rgba(224,164,88,.06)}
+.tl .y{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--fg3);padding-top:4px}
+.tl .it.now .y{color:var(--amber)}
+.tl h4{font-size:17px;font-weight:500}.tl .o{color:var(--fg2);font-size:13px;margin-top:3px}
+.tl ul{margin-top:10px;padding-left:16px;color:var(--fg2);font-size:13.5px;display:grid;gap:4px;line-height:1.5}
+.tl .k{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg3);white-space:nowrap;padding-top:4px}
+
+/* skills */
+.skills{display:grid;gap:10px;margin-top:40px;overflow:hidden}
+.srow{white-space:nowrap;overflow:hidden}
+.srow div{display:inline-block;animation:mq 64s linear infinite}
+.srow.rev div{animation-direction:reverse}
+@keyframes mq{to{transform:translateX(-50%)}}
+.srow span{display:inline-flex;align-items:center;gap:10px;margin:0 5px;padding:12px 18px;border:1px solid var(--line);border-radius:999px;font-size:15px;font-weight:500;color:var(--fg);transition:.2s;background:var(--bg2)}
+.srow span:hover{border-color:var(--c);color:var(--c)}
+.srow span i{font-style:normal;width:7px;height:7px;border-radius:50%;background:var(--c)}
+
+/* achievements */
+.ach{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ach a{padding:24px;border:1px solid var(--line);border-radius:14px;display:grid;gap:14px;transition:.25s;background:var(--bg2)}
+.ach a:hover{border-color:var(--c);transform:translateY(-3px)}
+.ach .y{font-family:var(--disp);font-size:38px;line-height:1;font-weight:400;color:var(--c)}
+.ach h4{font-size:15.5px;font-weight:500;line-height:1.3}.ach small{display:block;color:var(--fg3);font-size:12px;margin-top:4px}
+.ach .go{font-size:13px;color:var(--fg2)}
+
+/* contact */
+.cpanel{border:1px solid var(--line);border-radius:20px;padding:64px 56px;display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:end;background:var(--bg2);position:relative;overflow:hidden}
+.cpanel h2{font-family:var(--disp);font-weight:400;font-size:clamp(48px,6.6vw,96px);line-height:.98;letter-spacing:-.025em}
+.cpanel h2 i{color:var(--amber)}
+.cpanel .links{display:grid}
+.cpanel .links a{display:flex;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line);font-size:15px;transition:.2s}
+.cpanel .links a:hover{padding-left:8px;color:var(--amber)}
+.cpanel .links a span{color:var(--fg3)}
+.cpanel canvas{position:absolute;right:-60px;top:-80px;width:300px;height:300px;opacity:.9}
+footer{padding:32px 36px;font-size:13px;color:var(--fg3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line)}
+
+/* detail */
+.detail{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;transform:translateY(100%);transition:transform .7s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+.detail.open{transform:none;visibility:visible}
+.detail .bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:16px 36px;background:rgba(10,12,20,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.detail .bar .x{display:inline-flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;font-weight:500}
+.detail .bar .x i{width:36px;height:36px;border-radius:50%;border:1px solid rgba(236,232,223,.3);display:grid;place-items:center;font-style:normal}
+.dhead{max-width:1240px;margin:0 auto;padding:56px 36px 32px;display:grid;grid-template-columns:1fr 320px;gap:40px;align-items:center}
+.dhead h1{font-family:var(--disp);font-weight:400;font-size:clamp(52px,7.4vw,116px);line-height:.95;letter-spacing:-.03em}
+.dhead .lead{font-size:18px;line-height:1.6;color:var(--fg2);max-width:680px;margin-top:22px}
+.dhead canvas{width:320px;height:320px;justify-self:end}
+.dmeta{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 auto;max-width:1168px}
+.dmeta div{padding:16px 20px;border-right:1px solid var(--line)}.dmeta div:last-child{border-right:0}
+.dmeta small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg3);margin-bottom:6px}
+.dcover{max-width:1240px;margin:32px auto 0;padding:0 36px}
+.dcover .frame{aspect-ratio:21/9;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#000}
+.dcover img{width:100%;height:100%;object-fit:cover;display:block}
+.dbody{max-width:1240px;margin:0 auto;padding:56px 36px 120px;display:grid;grid-template-columns:7fr 4fr;gap:56px}
+.prose h2{font-family:var(--disp);font-weight:400;font-size:32px;letter-spacing:-.02em;margin:28px 0 10px}
+.prose p{color:var(--fg2);line-height:1.7;margin-bottom:12px;font-size:16px}
+.prose ul{color:var(--fg2);padding-left:18px;display:grid;gap:6px;line-height:1.6}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px}
+.gal img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;display:block;background:#000;border:1px solid var(--line)}
+.side{position:sticky;top:90px;display:grid;gap:12px;align-self:start}
+.side .box{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--bg2)}
+.side h5{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg3);margin-bottom:12px}
+.side .next{cursor:pointer}.side .next b{font-family:var(--disp);font-weight:400;font-size:26px;letter-spacing:-.02em;display:block}
+
+@media(max-width:960px){.hero{grid-template-columns:1fr;padding-top:100px}.system{width:min(92%,420px)}.slide{grid-template-columns:1fr;min-height:0}.slide .stage canvas{width:min(70%,260px)}.slide .txt{padding:8px 24px 26px}
+ .about,.cpanel,.dbody,.dhead{grid-template-columns:1fr}.dhead canvas{justify-self:start;width:200px;height:200px}.ach{grid-template-columns:1fr}.tl .it{grid-template-columns:1fr}.nav .links{display:none}.dmeta{grid-template-columns:1fr 1fr}.cpanel canvas{display:none}}
+@media(prefers-reduced-motion:reduce){.srow div{animation:none}.reveal{opacity:1;transform:none;transition:none}.detail{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas><div class="grain"></div>
+
+<nav class="nav">
+  <a class="brand" href="#top"><i></i>vico.dev</a>
+  <div class="links"><a href="#top" class="on">Home</a><a href="#work">Work</a><a href="#about">About</a><a href="#skills">Skills</a><a href="#contact">Contact</a></div>
+  <a class="btn" style="padding:9px 16px;font-size:13px">CV ↓</a>
+</nav>
+
+<div class="content">
+  <section class="hero wrap" id="top">
+    <div>
+      <span class="tag"><i></i>Terbuka untuk peluang · Bandung</span>
+      <h1 style="margin-top:18px">Vico Triansyah Nasril.<br>Membangun produk dari antarmuka sampai <i>server.</i></h1>
+      <p class="sub">Software Engineer dengan spesialisasi frontend, fondasi backend Go, Spring Boot dan Laravel, serta mobile Flutter. Saat ini Mobile Developer di PT Neuronworks Indonesia.</p>
+      <div class="cta"><a class="btn fill" href="#work">Lihat karya →</a><a class="btn">GitHub</a><a class="btn">LinkedIn</a></div>
+    </div>
+    <div class="system" id="system"><canvas id="sys"></canvas><div class="lbl" id="lbl"></div><div class="hint">SETIAP PLANET ADALAH PROYEK · KLIK UNTUK MEMBUKA</div></div>
+  </section>
+
+  <section class="sec" id="work">
+    <div class="wrap"><div class="sechead reveal"><div><span class="mono">01 — Karya</span><h2 class="h2" style="margin-top:12px">Enam proyek,<br><i>enam dunia.</i></h2></div><p>Geser ke samping atau pakai panah. Urutan, status featured, dan warna planet diatur dari panel admin.</p></div></div>
+    <div class="deck"><div class="track" id="track"></div><div class="ctrl"><div class="dots" id="dots"></div><div class="arrows"><button id="prev">←</button><button id="next">→</button></div></div></div>
+  </section>
+
+  <section class="sec wrap" id="about">
+    <div class="sechead reveal"><div><span class="mono">02 — Tentang</span><h2 class="h2" style="margin-top:12px">Dari antarmuka<br>sampai <i>server.</i></h2></div></div>
+    <div class="about">
+      <div class="reveal"><p class="quote">Pemahaman <i>end-to-end</i> membuat developer lebih adaptif dan solutif.</p>
+        <p class="more-p">Lulusan D3 Teknik Komputer dan Informatika Politeknik Negeri Bandung. Spesialisasi di frontend, dengan fondasi kuat di backend dan mobile. Saat ini memperdalam backend modern serta deployment dengan Docker dan CI/CD.</p>
+        <div class="stats"><div class="stat" style="--c:var(--amber)"><b>2+</b><span>tahun pengalaman</span></div><div class="stat" style="--c:var(--sage)"><b>9</b><span>proyek selesai</span></div><div class="stat" style="--c:var(--lilac)"><b>5</b><span>sertifikasi &amp; HKI</span></div></div></div>
+      <div class="tl reveal">
+        <div class="it now"><span class="y">2026 — KINI</span><div><h4>Mobile Developer</h4><div class="o">PT Neuronworks Indonesia · Bandung</div><ul><li>Marker clustering + background isolates untuk ribuan titik di Google Maps, stabil 60fps.</li><li>State management modular (GetX) untuk multi-step dynamic form ratusan input.</li><li>RASP, SSL pinning, anti-screenshot dengan startup tetap cepat.</li></ul></div><span class="k">Penuh waktu</span></div>
+        <div class="it"><span class="y">MEI — SEP 2024</span><div><h4>Fullstack Developer Intern</h4><div class="o">PT Padepokan Tujuh Sembilan · Bandung</div></div><span class="k">Magang</span></div>
+        <div class="it"><span class="y">MEI — JUN 2024</span><div><h4>Technical Writer Intern</h4><div class="o">Dokumentasi API, web, dan mobile</div></div><span class="k">Magang</span></div>
+        <div class="it"><span class="y">2023 — 2024</span><div><h4>Wakil Ketua Dept. Riset, Pendidikan &amp; Teknologi</h4><div class="o">HIMAKOM POLBAN</div></div><span class="k">Organisasi</span></div>
+        <div class="it"><span class="y">2022 — 2025</span><div><h4>D3 Teknik Komputer dan Informatika</h4><div class="o">Politeknik Negeri Bandung</div></div><span class="k">Pendidikan</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="skills">
+    <div class="wrap"><div class="sechead reveal"><div><span class="mono">03 — Perangkat</span><h2 class="h2" style="margin-top:12px">Yang saya <i>kuasai.</i></h2></div><p>Warna titik mengikuti grup: frontend, backend, mobile, database, devops.</p></div></div>
+    <div class="skills reveal">
+      <div class="srow"><div><span style="--c:var(--slate)"><i></i>React</span><span style="--c:var(--slate)"><i></i>Vue.js</span><span style="--c:var(--slate)"><i></i>Next.js</span><span style="--c:var(--rose)"><i></i>Flutter</span><span style="--c:var(--copper)"><i></i>Go</span><span style="--c:var(--copper)"><i></i>Spring Boot</span><span style="--c:var(--copper)"><i></i>Laravel</span><span style="--c:var(--copper)"><i></i>Python</span><span style="--c:var(--slate)"><i></i>React</span><span style="--c:var(--slate)"><i></i>Vue.js</span><span style="--c:var(--slate)"><i></i>Next.js</span><span style="--c:var(--rose)"><i></i>Flutter</span><span style="--c:var(--copper)"><i></i>Go</span><span style="--c:var(--copper)"><i></i>Spring Boot</span><span style="--c:var(--copper)"><i></i>Laravel</span><span style="--c:var(--copper)"><i></i>Python</span></div></div>
+      <div class="srow rev"><div><span style="--c:var(--copper)"><i></i>NodeJS</span><span style="--c:var(--copper)"><i></i>RESTful API</span><span style="--c:var(--sage)"><i></i>PostgreSQL</span><span style="--c:var(--sage)"><i></i>MySQL</span><span style="--c:var(--sage)"><i></i>SQLAlchemy</span><span style="--c:var(--sage)"><i></i>GORM</span><span style="--c:var(--lilac)"><i></i>Docker</span><span style="--c:var(--lilac)"><i></i>CI/CD</span><span style="--c:var(--lilac)"><i></i>Git &amp; GitHub</span><span style="--c:var(--copper)"><i></i>NodeJS</span><span style="--c:var(--copper)"><i></i>RESTful API</span><span style="--c:var(--sage)"><i></i>PostgreSQL</span><span style="--c:var(--sage)"><i></i>MySQL</span><span style="--c:var(--sage)"><i></i>SQLAlchemy</span><span style="--c:var(--sage)"><i></i>GORM</span><span style="--c:var(--lilac)"><i></i>Docker</span><span style="--c:var(--lilac)"><i></i>CI/CD</span><span style="--c:var(--lilac)"><i></i>Git &amp; GitHub</span></div></div>
+    </div>
+    <div class="wrap" style="margin-top:120px">
+      <div class="sechead reveal"><div><span class="mono">04 — Pengakuan</span><h2 class="h2" style="margin-top:12px">Jejak yang <i>tercatat.</i></h2></div></div>
+      <div class="ach reveal">
+        <a style="--c:var(--amber)"><span class="y">2025</span><div><h4>Arutala Junior Back End Spring Boot Developer</h4><small>Arutala Lab</small></div><span class="go">Lihat kredensial ↗</span></a>
+        <a style="--c:var(--sage)"><span class="y">2025</span><div><h4>TalentaTalk — Hak Kekayaan Intelektual</h4><small>DJKI Kemenkumham</small></div><span class="go">Lihat sertifikat ↗</span></a>
+        <a style="--c:var(--copper)"><span class="y">2024</span><div><h4>Program Kreativitas Mahasiswa — Karya Inovasi</h4><small>Kemendikbudristek</small></div><span class="go">Lihat sertifikat ↗</span></a>
+        <a style="--c:var(--slate)"><span class="y">2024</span><div><h4>EduTracer — Hak Kekayaan Intelektual</h4><small>DJKI Kemenkumham</small></div><span class="go">Lihat sertifikat ↗</span></a>
+        <a style="--c:var(--lilac)"><span class="y">2024</span><div><h4>JobReady Employability Skill</h4><small>Wadhwani Foundation</small></div><span class="go">Lihat kredensial ↗</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="contact">
+    <div class="cpanel reveal"><canvas id="cplanet"></canvas>
+      <div><span class="mono">05 — Kontak</span><h2 style="margin-top:14px">Punya ide?<br><i>Mari bicara.</i></h2></div>
+      <div class="links"><a>Email <span>halo@vico.dev →</span></a><a>GitHub <span>VicoTriansyahNasril →</span></a><a>LinkedIn <span>/in/vico-triansyah-nasril →</span></a></div>
+    </div>
+  </section>
+  <footer><span>© 2026 Vico Triansyah Nasril · Dibangun dengan Go &amp; React</span><span class="mono">● 3 online</span></footer>
+</div>
+
+<div class="detail" id="detail">
+  <div class="bar"><span class="x" id="close"><i>←</i>Kembali ke karya</span><span class="mono" id="dcount"></span></div>
+  <div class="dhead"><div><span class="mono" id="dkicker"></span><h1 id="dtitle"></h1><p class="lead" id="dlead"></p></div><canvas id="dplanet" width="640" height="640"></canvas></div>
+  <div class="dmeta"><div><small>Peran</small><span id="drole"></span></div><div><small>Periode</small><span id="dyear"></span></div><div><small>Stack</small><span id="dstack"></span></div><div><small>Tautan</small><a id="dlink" style="color:var(--amber);font-weight:500">Demo ↗</a></div></div>
+  <div class="dcover"><div class="frame"><img id="dcover" alt=""></div></div>
+  <div class="dbody"><div class="prose" id="dprose"></div>
+    <div class="side"><div class="box"><h5>Teknologi</h5><div class="chips" id="dchips"></div></div><div class="box"><h5>Tautan</h5><div style="display:grid;gap:8px"><a class="btn fill" style="justify-content:center">Lihat demo ↗</a><a class="btn" style="justify-content:center">Source code</a></div></div><div class="box next" id="dnext"><h5>Proyek berikutnya</h5><b></b><span style="color:var(--fg3);font-size:13px"></span></div></div>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;const TAU=Math.PI*2;
+
+/* ============ refined planet renderer (soft shading, atmosphere, layered rings) ============ */
+function drawPlanet(ctx,cx,cy,r,P,t){
+ const lx=cx-r*.45,ly=cy-r*.5; // light position
+ // atmosphere glow
+ if(P.atmo){const g=ctx.createRadialGradient(cx,cy,r*.95,cx,cy,r*1.35);g.addColorStop(0,P.atmo);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r*1.35,0,TAU);ctx.fill()}
+ // ring back half
+ if(P.ring)ring(ctx,cx,cy,r,P,Math.PI,TAU);
+ // body base with radial light
+ ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.clip();
+ const base=ctx.createRadialGradient(lx,ly,r*.1,cx,cy,r*1.25);base.addColorStop(0,P.light);base.addColorStop(.55,P.base);base.addColorStop(1,P.dark);ctx.fillStyle=base;ctx.fillRect(cx-r,cy-r,r*2,r*2);
+ const off=(t*(P.speed||.2)*r)%(r*2);const feat=fn=>{fn(off);fn(off-r*2);fn(off+r*2)};
+ ctx.globalAlpha=.9;
+ if(P.type==='bands'){P.bands.forEach(([y,h,c,a])=>{ctx.globalAlpha=a;ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(cx,cy+y*r,r*1.4,h*r,0,0,TAU);ctx.fill()});
+  if(P.storm){ctx.globalAlpha=.75;ctx.fillStyle=P.storm;const sx=cx+Math.sin(t*.25)*r*.3;ctx.beginPath();ctx.ellipse(sx,cy+r*.28,r*.26,r*.13,0,0,TAU);ctx.fill();ctx.globalAlpha=.4;ctx.fillStyle=P.light;ctx.beginPath();ctx.ellipse(sx-r*.05,cy+r*.26,r*.14,r*.06,0,0,TAU);ctx.fill()}}
+ if(P.type==='terra'){ctx.globalAlpha=.85;ctx.fillStyle=P.land;feat(o=>{[[-.55,-.35,.34,.22],[.25,-.5,.3,.16],[.5,.2,.4,.3],[-.3,.45,.3,.18],[-.05,.05,.16,.1]].forEach(([x,y,w,h])=>{ctx.beginPath();ctx.ellipse(cx+x*r+o,cy+y*r,w*r,h*r,.3,0,TAU);ctx.fill()})});
+  ctx.globalAlpha=.55;ctx.fillStyle='#fff';feat(o=>{[[-.2,-.6,.5,.07],[.4,-.05,.35,.06],[-.5,.3,.4,.06]].forEach(([x,y,w,h])=>{ctx.beginPath();ctx.ellipse(cx+x*r+o*1.3,cy+y*r,w*r,h*r,.1,0,TAU);ctx.fill()})})}
+ if(P.type==='craters'){feat(o=>{[[-.5,-.4,.2],[.25,-.55,.13],[.45,.2,.26],[-.35,.45,.15],[.05,0,.09],[.7,-.15,.08]].forEach(([x,y,s])=>{const g=ctx.createRadialGradient(cx+x*r+o-s*r*.3,cy+y*r-s*r*.3,0,cx+x*r+o,cy+y*r,s*r);g.addColorStop(0,P.light);g.addColorStop(.6,P.dark);g.addColorStop(1,P.base);ctx.globalAlpha=.8;ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx+x*r+o,cy+y*r,s*r,0,TAU);ctx.fill()})})}
+ if(P.type==='network'){ctx.globalAlpha=.25;ctx.strokeStyle=P.light;ctx.lineWidth=Math.max(1,r*.012);for(let k=-3;k<=3;k++){const yy=cy+k*r*.28;const w=Math.sqrt(Math.max(0,r*r-(yy-cy)*(yy-cy)));ctx.beginPath();ctx.ellipse(cx,yy,w,w*.18,0,0,TAU);ctx.stroke()}
+  for(let k=0;k<6;k++){ctx.beginPath();ctx.ellipse(cx,cy,r*Math.abs(Math.cos(k*.52+t*.15)),r,0,0,TAU);ctx.stroke()}
+  const nodes=[[-.4,-.3],[.3,-.45],[.5,.1],[-.1,.3],[-.55,.35],[.1,-.05],[.65,-.2]];ctx.globalAlpha=.9;ctx.strokeStyle=P.light;ctx.lineWidth=Math.max(1,r*.012);
+  const pts=nodes.map(([x,y])=>{const xx=cx+((x*r+off*.4+r)%(r*2))-r;return [xx,cy+y*r]});for(let i=0;i<pts.length-1;i++){ctx.beginPath();ctx.moveTo(pts[i][0],pts[i][1]);ctx.lineTo(pts[i+1][0],pts[i+1][1]);ctx.stroke()}
+  pts.forEach(([x,y],i)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r*.09);g.addColorStop(0,P.light);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*.09,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,r*.02+(Math.sin(t*2+i)>.6?r*.01:0),0,TAU);ctx.fill()})}
+ if(P.type==='ember'){ctx.globalAlpha=.8;ctx.strokeStyle=P.light;ctx.lineWidth=Math.max(1.2,r*.025);ctx.lineCap='round';feat(o=>{[[-1,.1,-.6,-.1,-.35,.25,0,-.3,.3,.15,.7,-.1,1,.05],[-.9,-.5,-.5,-.4,-.2,-.6,.2,-.5,.6,-.7],[-.8,.6,-.4,.5,0,.7,.4,.5,.9,.6]].forEach(seg=>{ctx.beginPath();for(let i=0;i<seg.length;i+=2){const x=cx+seg[i]*r+o,y=cy+seg[i+1]*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()})});
+  ctx.globalAlpha=.35;ctx.lineWidth=Math.max(3,r*.07);ctx.strokeStyle=P.light;feat(o=>{ctx.beginPath();ctx.moveTo(cx-r+o,cy+r*.1);ctx.lineTo(cx-r*.35+o,cy+r*.25);ctx.lineTo(cx+r*.3+o,cy+r*.15);ctx.lineTo(cx+r+o,cy+r*.05);ctx.stroke()})}
+ if(P.type==='dunes'){ctx.globalAlpha=.5;ctx.fillStyle=P.dark;feat(o=>{for(let k=0;k<5;k++){ctx.beginPath();const y=cy-r*.7+k*r*.36;ctx.moveTo(cx-r*1.2+o,y);for(let i=0;i<=8;i++){ctx.quadraticCurveTo(cx-r*1.2+o+i*r*.3+r*.15,y-r*.1,cx-r*1.2+o+(i+1)*r*.3,y)}ctx.lineTo(cx+r*1.5+o,y+r*.18);ctx.lineTo(cx-r*1.2+o,y+r*.18);ctx.fill()}})}
+ // soft terminator shadow
+ ctx.globalAlpha=1;const sh=ctx.createRadialGradient(lx,ly,r*.3,cx+r*.15,cy+r*.15,r*1.5);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(.55,'rgba(0,0,0,.05)');sh.addColorStop(1,'rgba(2,3,8,.85)');ctx.fillStyle=sh;ctx.fillRect(cx-r,cy-r,r*2,r*2);
+ // rim light
+ const rim=ctx.createRadialGradient(cx,cy,r*.88,cx,cy,r);rim.addColorStop(0,'rgba(255,255,255,0)');rim.addColorStop(1,'rgba(255,255,255,.28)');ctx.fillStyle=rim;ctx.fillRect(cx-r,cy-r,r*2,r*2);
+ ctx.restore();
+ if(P.ring)ring(ctx,cx,cy,r,P,0,Math.PI);
+ (P.moons||[]).forEach((m,i)=>{const a=t*m.s+i*2;if(Math.sin(a)<=0)return;moon(ctx,cx+Math.cos(a)*r*m.d,cy+Math.sin(a)*r*m.d*.42,r*m.r,m.c)});
+}
+function moon(ctx,x,y,r,c){const g=ctx.createRadialGradient(x-r*.4,y-r*.4,0,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.4,c);g.addColorStop(1,'#0a0c14');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+function moonsBack(ctx,cx,cy,r,P,t){(P.moons||[]).forEach((m,i)=>{const a=t*m.s+i*2;if(Math.sin(a)>0)return;moon(ctx,cx+Math.cos(a)*r*m.d,cy+Math.sin(a)*r*m.d*.42,r*m.r,m.c)})}
+function ring(ctx,cx,cy,r,P,a0,a1){ctx.save();ctx.translate(cx,cy);ctx.rotate(P.tilt??-.3);ctx.scale(1,.3);
+ P.ring.forEach(([ri,ro,c,a])=>{ctx.globalAlpha=a;ctx.lineWidth=(ro-ri)*r;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(0,0,(ri+ro)/2*r,a0,a1);ctx.stroke()});
+ ctx.restore();ctx.globalAlpha=1}
+
+/* ============ data ============ */
+const P=[
+ {t:'EduTracer',k:'Featured · Mobile app',d:'Menjembatani sekolah dan rumah: presensi digital, rekap nilai, tugas, dan surat izin online. Lolos pendanaan PKM-KI 2024.',s:['Flutter','Laravel','Firebase'],r:'Fullstack',y:'Feb — Nov 2024',sc:'#e0a458',
+  pl:{type:'bands',base:'#d9a362',light:'#f2d5a6',dark:'#7a4c24',bands:[[-.6,.1,'#b97b3f',.5],[-.25,.07,'#f0cf9a',.35],[.05,.16,'#a8622c',.5],[.45,.08,'#f2d5a6',.3],[.75,.12,'#8d4f22',.45]],storm:'#f4e2c2',ring:[[1.35,1.6,'#d9c4a2',.55],[1.62,1.95,'#b79a74',.4],[1.97,2.05,'#e9dcc4',.3]],tilt:-.35,moons:[{d:2.5,r:.12,s:.5,c:'#9fb4d6'}],speed:.25,atmo:'rgba(224,164,88,.22)'},
+  img:'https://res.cloudinary.com/dxorb4gpj/image/upload/w_1400/v1759649762/portfolio/prdnpikydtshqk08tn5b.jpg',gal:['https://res.cloudinary.com/dxorb4gpj/image/upload/w_700/v1759650158/portfolio/h5u0vdjucarxrwwm0fhc.png','https://res.cloudinary.com/dxorb4gpj/image/upload/w_700/v1759650159/portfolio/l3iqebjbehlcsa5qmncp.png','https://res.cloudinary.com/dxorb4gpj/image/upload/w_700/v1759650160/portfolio/b1e0iyyebggrpslxk8xa.png','https://res.cloudinary.com/dxorb4gpj/image/upload/w_700/v1759650161/portfolio/ius0aputfpkeppbmyt9r.png'],orbit:1.0,size:.1,spd:.18},
+ {t:'Talenta Talk',k:'Web platform · AI',d:'Platform belajar bahasa Inggris berbasis AI dengan analisis pengucapan memakai Wav2vec2 dan LLM lokal.',s:['React','Flutter','Python','Wav2vec2','Ollama'],r:'Fullstack',y:'2025',sc:'#7c93d6',
+  pl:{type:'bands',base:'#6f86c8',light:'#c3cff0',dark:'#273463',bands:[[-.5,.12,'#4e63a8',.5],[-.1,.08,'#b7c3ea',.3],[.3,.18,'#3f5399',.5],[.7,.1,'#8ea2de',.35]],storm:'#a394cf',moons:[{d:2.3,r:.09,s:.8,c:'#e0a458'},{d:3,r:.06,s:.45,c:'#c98a95'}],speed:.35,atmo:'rgba(124,147,214,.25)'},
+  img:'https://res.cloudinary.com/dxorb4gpj/image/upload/w_1400/v1759647874/portfolio/wozra1cfw7hlnh5pubch.jpg',orbit:.62,size:.08,spd:.32},
+ {t:'Kosify',k:'SaaS · Headless',d:'SaaS headless yang menghubungkan pencari kos dengan pemilik properti, lengkap dengan peta dan manajemen kamar.',s:['Laravel 12','Vue 3','Redis','Leaflet'],r:'Fullstack',y:'2026',sc:'#86b59c',
+  pl:{type:'network',base:'#3f6b55',light:'#b9e3c9',dark:'#16291f',moons:[{d:2.4,r:.08,s:.6,c:'#c9774f'}],speed:.2,atmo:'rgba(134,181,156,.22)'},
+  img:'https://res.cloudinary.com/dxorb4gpj/image/upload/w_1400/v1768289313/portfolio/bpb7tesvrrovq5tcye9f.jpg',orbit:.8,size:.072,spd:.25},
+ {t:'Presensi Karyawan',k:'Sistem internal',d:'Sistem presensi multi-role untuk karyawan, admin, dan superadmin dengan laporan kehadiran.',s:['Spring Boot','React','PostgreSQL'],r:'Fullstack',y:'2024',sc:'#a394cf',
+  pl:{type:'craters',base:'#8f82b8',light:'#d6cdee',dark:'#3e3560',moons:[],speed:.2},
+  img:'https://res.cloudinary.com/dxorb4gpj/image/upload/w_1400/v1759649257/portfolio/oexzsuaxmizxr5cfmdbx.png',orbit:.44,size:.058,spd:.5},
+ {t:'MyRoti',k:'B2B web app',d:'Sistem B2B untuk mengelola rantai pasok dan distribusi roti dari pabrik ke toko.',s:['React','Laravel','Postgres','Tailwind'],r:'Fullstack',y:'2024',sc:'#c98a95',
+  pl:{type:'dunes',base:'#c28a6a',light:'#efcfb6',dark:'#6b3f2c',ring:[[1.4,1.5,'#d8b7a5',.45],[1.55,1.8,'#a87c6a',.35]],tilt:-.5,moons:[{d:2.6,r:.07,s:.7,c:'#ece8df'}],speed:.22,atmo:'rgba(201,138,149,.18)'},
+  img:'https://res.cloudinary.com/dxorb4gpj/image/upload/w_1400/v1759649623/portfolio/zzi4txdsafcsuxnkkzcm.png',orbit:1.18,size:.068,spd:.14},
+ {t:'Web Portofolio',k:'CMS real-time',d:'Situs ini: CMS real-time dengan Go, React, Redis, dan WebSocket, dideploy dengan Docker ke Render dan Vercel.',s:['Go','React','PostgreSQL','Redis','WebSocket'],r:'Fullstack',y:'2025',sc:'#c9774f',
+  pl:{type:'ember',base:'#5a2e24',light:'#f0a26a',dark:'#1d0f0b',moons:[{d:2.3,r:.1,s:.55,c:'#86b59c'}],speed:.25,atmo:'rgba(201,119,79,.25)'},
+  img:'https://res.cloudinary.com/dxorb4gpj/image/upload/w_1400/v1759649119/portfolio/hneiwdzhrispctd41riv.png',orbit:1.36,size:.08,spd:.11},
+];
+
+/* ============ stars ============ */
+const sc=$('#stars'),sx=sc.getContext('2d');let W,H;const ST=[];
+function ssize(){const d=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;sc.width=W*d;sc.height=H*d;sx.setTransform(d,0,0,d,0,0)}addEventListener('resize',ssize);ssize();
+for(let i=0;i<220;i++)ST.push({x:Math.random(),y:Math.random(),r:Math.random()<.06?1.8:.5+Math.random()*.9,p:Math.random()*TAU,c:['#ece8df','#e0a458','#7c93d6'][i%3]});
+function drawStars(t,sy){sx.clearRect(0,0,W,H);for(const s of ST){const y=(((s.y*H-sy*.06)%H)+H)%H;sx.globalAlpha=.35+.45*Math.sin(t*1.1+s.p);sx.fillStyle=s.c;sx.beginPath();sx.arc(s.x*W,y,s.r,0,TAU);sx.fill()}sx.globalAlpha=1}
+
+/* ============ hero system ============ */
+const sys=$('#system'),sysc=$('#sys'),gx=sysc.getContext('2d'),lbl=$('#lbl');let S,D;
+function sysize(){S=sys.clientWidth;D=Math.min(devicePixelRatio||1,2);sysc.width=S*D;sysc.height=S*D;gx.setTransform(D,0,0,D,0,0)}addEventListener('resize',sysize);sysize();
+let hover=-1,pos=[];
+function drawSystem(t){gx.clearRect(0,0,S,S);const cx=S/2,cy=S/2,base=S*.3;
+ P.forEach((p,i)=>{gx.save();gx.translate(cx,cy);gx.scale(1,.42);gx.beginPath();gx.arc(0,0,base*p.orbit,0,TAU);gx.restore();gx.strokeStyle=hover===i?p.sc:'rgba(236,232,223,.12)';gx.lineWidth=hover===i?1.2:1;gx.stroke()});
+ // star (sun): soft core + corona
+ const sr=S*.07;const cg=gx.createRadialGradient(cx,cy,0,cx,cy,sr*2.6);cg.addColorStop(0,'rgba(240,210,150,.9)');cg.addColorStop(.3,'rgba(224,164,88,.45)');cg.addColorStop(1,'rgba(224,164,88,0)');gx.fillStyle=cg;gx.beginPath();gx.arc(cx,cy,sr*2.6,0,TAU);gx.fill();
+ const sg=gx.createRadialGradient(cx-sr*.3,cy-sr*.3,sr*.1,cx,cy,sr);sg.addColorStop(0,'#fff3dc');sg.addColorStop(.6,'#efc27a');sg.addColorStop(1,'#c98540');gx.fillStyle=sg;gx.beginPath();gx.arc(cx,cy,sr,0,TAU);gx.fill();
+ pos=P.map((p,i)=>{const a=t*p.spd*(reduce?0:1)+i*1.1;return {i,x:cx+Math.cos(a)*base*p.orbit,y:cy+Math.sin(a)*base*p.orbit*.42,z:Math.sin(a),r:S*p.size*(hover===i?1.2:1)}});
+ pos.slice().sort((a,b)=>a.z-b.z).forEach(o=>{const p=P[o.i];const r=o.r*(.85+.15*(o.z+1)/2);moonsBack(gx,o.x,o.y,r,p.pl,t);drawPlanet(gx,o.x,o.y,r,p.pl,t)});
+}
+sys.addEventListener('pointermove',e=>{const b=sysc.getBoundingClientRect();const mx=e.clientX-b.left,my=e.clientY-b.top;let h=-1,bd=1e9;pos.forEach(o=>{const d=Math.hypot(o.x-mx,o.y-my);if(d<o.r*2.2&&d<bd){bd=d;h=o.i}});hover=h;sys.style.cursor=h>=0?'pointer':'default';
+ if(h>=0){const o=pos.find(q=>q.i===h);lbl.style.left=o.x+'px';lbl.style.top=(o.y-o.r)+'px';lbl.textContent=P[h].t;lbl.classList.add('on')}else lbl.classList.remove('on')});
+sys.addEventListener('pointerleave',()=>{hover=-1;lbl.classList.remove('on')});
+sys.addEventListener('click',()=>{if(hover>=0)openDetail(hover)});
+
+/* ============ deck ============ */
+const track=$('#track'),dots=$('#dots');
+track.innerHTML=P.map((p,i)=>`<article class="slide" data-i="${i}" style="--sc:${p.sc}"><div class="stage"><canvas></canvas></div><div class="txt"><div class="top"><span class="pname">${String(i+1).padStart(2,'0')} · ${p.k}</span>${i===0?'<span class="badge">FEATURED</span>':''}</div><h3>${p.t}</h3><p>${p.d}</p><div class="chips">${p.s.map(s=>`<span>${s}</span>`).join('')}</div><div class="foot"><span>${p.r} · ${p.y}</span><span class="go">Buka studi kasus <i>↗</i></span></div></div></article>`).join('');
+dots.innerHTML=P.map((p,i)=>`<button style="--c:${p.sc}" data-i="${i}"></button>`).join('');
+const slides=$$('.slide'),dotBtns=$$('.dots button');let cur=0;
+const slideCtx=slides.map(s=>{const c=s.querySelector('canvas');const d=Math.min(devicePixelRatio||1,2);c.width=400*d;c.height=400*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return x});
+function goTo(i){cur=(i+P.length)%P.length;slides[cur].scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest',inline:'center'})}
+$('#prev').onclick=()=>goTo(cur-1);$('#next').onclick=()=>goTo(cur+1);dotBtns.forEach(b=>b.onclick=()=>goTo(+b.dataset.i));
+function syncDeck(){const c=track.getBoundingClientRect();const mid=c.left+c.width/2;let best=0,bd=1e9;slides.forEach((s,i)=>{const r=s.getBoundingClientRect();const d=Math.abs(r.left+r.width/2-mid);if(d<bd){bd=d;best=i}});cur=best;slides.forEach((s,i)=>s.classList.toggle('on',i===cur));dotBtns.forEach((b,i)=>b.classList.toggle('on',i===cur))}
+track.addEventListener('scroll',syncDeck,{passive:true});syncDeck();
+slides.forEach(s=>s.addEventListener('click',()=>openDetail(+s.dataset.i)));
+addEventListener('keydown',e=>{if(detail.classList.contains('open'))return;if(e.key==='ArrowRight')goTo(cur+1);if(e.key==='ArrowLeft')goTo(cur-1)});
+
+/* ============ extra planets ============ */
+const cpc=$('#cplanet');cpc.width=600;cpc.height=600;const cpx=cpc.getContext('2d');cpx.setTransform(2,0,0,2,0,0);
+const dpc=$('#dplanet'),dpx=dpc.getContext('2d');dpx.setTransform(2,0,0,2,0,0);
+const CP={type:'terra',base:'#3b6ea8',light:'#9cc7ee',dark:'#142a4d',land:'#6f9a72',moons:[{d:2.2,r:.1,s:.5,c:'#cfc9bd'}],speed:.15,atmo:'rgba(124,147,214,.3)'};
+
+/* ============ loop ============ */
+const t0=performance.now();let sy=0;addEventListener('scroll',()=>sy=scrollY,{passive:true});
+function inView(el){const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight}
+function loop(now){const t=(now-t0)/1000;drawStars(t,sy);
+ if(inView(sys))drawSystem(t);
+ slides.forEach((s,i)=>{if(!inView(s))return;const x=slideCtx[i];x.clearRect(0,0,400,400);const p=P[i].pl;const bob=Math.sin(t*.9+i)*5;moonsBack(x,200,200+bob,95,p,t);drawPlanet(x,200,200+bob,95,p,t)});
+ if(inView(cpc)){cpx.clearRect(0,0,300,300);moonsBack(cpx,150,150,90,CP,t);drawPlanet(cpx,150,150,90,CP,t)}
+ if(detail.classList.contains('open')&&dcur>=0){dpx.clearRect(0,0,320,320);const p=P[dcur].pl;moonsBack(dpx,160,160,88,p,t);drawPlanet(dpx,160,160,88,p,t)}
+ if(!document.hidden)requestAnimationFrame(loop);else setTimeout(()=>requestAnimationFrame(loop),400)}
+requestAnimationFrame(loop);
+
+/* ============ detail ============ */
+const detail=$('#detail');let dcur=-1;
+function openDetail(i){dcur=i;const p=P[i];
+ $('#dcount').textContent=`${String(i+1).padStart(2,'0')} / ${String(P.length).padStart(2,'0')}`;
+ $('#dkicker').textContent=p.k;$('#dtitle').textContent=p.t;$('#dlead').textContent=p.d;$('#drole').textContent=p.r;$('#dyear').textContent=p.y;$('#dstack').textContent=p.s.slice(0,3).join(', ');
+ $('#dcover').src=p.img;$('#dchips').innerHTML=p.s.map(s=>`<span>${s}</span>`).join('');
+ $('#dprose').innerHTML=`<h2>Latar belakang</h2><p>${p.d}</p><p>Bagian ini diisi dari field <em>body</em> (Markdown) di panel admin: konteks masalah, keputusan teknis, dan hasil yang dicapai.</p><h2>Yang dibangun</h2><ul><li>Arsitektur dan alur data utama.</li><li>Fitur inti yang dirilis ke pengguna.</li><li>Pelajaran teknis dan trade-off.</li></ul><h2>Galeri</h2><div class="gal">${(p.gal||[p.img,p.img]).map(g=>`<img src="${g}" alt="">`).join('')}</div>`;
+ const n=P[(i+1)%P.length];$('#dnext b').textContent=n.t+' →';$('#dnext span').textContent=n.k;
+ detail.style.setProperty('--amber',p.sc);detail.classList.add('open');detail.scrollTop=0;document.body.classList.add('locked');history.replaceState(null,'','#project-'+(i+1))}
+function closeDetail(){detail.classList.remove('open');document.body.classList.remove('locked');history.replaceState(null,'','#work')}
+$('#close').onclick=closeDetail;addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
+$('#dnext').onclick=()=>openDetail((dcur+1)%P.length);
+
+/* ============ misc ============ */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});$$('.reveal').forEach(el=>io.observe(el));
+const links=$$('.nav .links a');const nio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});$$('section[id]').forEach(s=>nio.observe(s));
+const q=new URLSearchParams(location.search);if(q.get('p')){const max=document.documentElement.scrollHeight-innerHeight,v=+q.get('p');$('.content').style.transform=`translateY(${-max*v}px)`;document.documentElement.style.overflow='hidden';$$('.reveal').forEach(e=>e.classList.add('in'))}
+if(q.get('d')!=null)setTimeout(()=>openDetail(+q.get('d')),300);
+if(q.get('s')!=null)setTimeout(()=>goTo(+q.get('s')),300);
+</script>
+</body>
+</html>

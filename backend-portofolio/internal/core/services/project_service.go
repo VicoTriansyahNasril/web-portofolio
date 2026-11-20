@@ -109,6 +109,7 @@ func (s *projectService) CreateProject(ctx context.Context, req dto.CreateProjec
 		Role:        s.truncate(strings.TrimSpace(req.Role), 40),
 		Status:      req.Status,
 		IsFeatured:  req.IsFeatured,
+		World:       s.truncate(strings.TrimSpace(req.World), 20),
 		GalleryJSON: s.toGalleryJSON(req.Gallery),
 		SortOrder:   &nextOrder,
 		TechStack:   s.truncate(req.TechStack, 500),
@@ -165,6 +166,9 @@ func (s *projectService) UpdateProject(ctx context.Context, id uint, req dto.Upd
 	}
 	if req.IsFeatured != nil {
 		p.IsFeatured = *req.IsFeatured
+	}
+	if req.World != nil {
+		p.World = s.truncate(strings.TrimSpace(*req.World), 20)
 	}
 	if req.Gallery != nil {
 		p.GalleryJSON = s.toGalleryJSON(*req.Gallery)

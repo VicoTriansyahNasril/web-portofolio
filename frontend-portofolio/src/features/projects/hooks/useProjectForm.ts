@@ -27,6 +27,7 @@ export function useProjectForm({ initialData, onSubmit }: UseProjectFormProps) {
     end_date: "",
     is_featured: false,
     status: "draft" as "draft" | "published",
+    world: "", // planet diorama; "" = auto
   });
 
   const [gallery, setGallery] = useState<string[]>([]);
@@ -49,6 +50,7 @@ export function useProjectForm({ initialData, onSubmit }: UseProjectFormProps) {
         end_date: formatDate(initialData.end_date),
         is_featured: initialData.is_featured || false,
         status: initialData.status || "draft",
+        world: initialData.world || "",
       });
       if (Array.isArray(initialData.gallery)) {
         setGallery(initialData.gallery);

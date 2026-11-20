@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · Editor Hero — Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,300&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080f;--bg2:#0e1019;--bg3:#151827;--fg:#ece8df;--fg2:#a8a59c;--fg3:#66655f;--line:rgba(236,232,223,.1);--amber:#e0a458;--sage:#86b59c;--rose:#c98a95;
+ --disp:'Fraunces',Georgia,serif;--sans:'Geist',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg3)}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.side{border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:2px;background:var(--bg2)}
+.side .brand{font-family:var(--disp);font-size:18px;padding:4px 10px 22px}
+.side a{padding:9px 12px;border-radius:8px;font-size:14px;color:var(--fg2)}
+.side a.on{background:var(--bg3);color:var(--fg)}
+.side .grp{padding:16px 12px 6px}
+main{padding:28px 32px;display:grid;grid-template-columns:420px 1fr;gap:24px;align-items:start}
+.head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:end}
+.head h1{font-size:22px;font-weight:600}.head p{color:var(--fg3);font-size:13px;margin-top:4px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:500;border:1px solid rgba(236,232,223,.25);background:transparent;color:var(--fg);cursor:pointer}
+.btn.fill{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:14px}
+.panel .ph{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.pb{padding:18px;display:grid;gap:18px}
+label.f{display:grid;gap:7px;font-size:13px;color:var(--fg2)}
+label.f .hint{font-size:11.5px;color:var(--fg3);line-height:1.5}
+label.f .hint code{font-family:var(--mono);color:var(--amber);background:rgba(224,164,88,.08);padding:1px 5px;border-radius:4px}
+textarea,input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--fg);font:inherit;font-size:14px;outline:none;resize:vertical}
+textarea:focus,input:focus{border-color:var(--amber)}
+textarea.title{font-family:var(--disp);font-size:20px;line-height:1.35;min-height:118px}
+.count{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--fg3)}
+.count .warn{color:#e8a06a}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg2);cursor:pointer}
+.presets button:hover{border-color:var(--amber);color:var(--fg)}
+.sw{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.sw input{display:none}
+.sw i{display:inline-block;width:38px;height:22px;border-radius:999px;background:var(--fg3);position:relative;cursor:pointer;transition:.2s}
+.sw i::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--sage)}.sw input:checked+i::after{left:19px}
+.checks{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--fg2)}
+.checks label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.checks input{accent-color:var(--amber)}
+.note{font-size:12px;color:var(--fg3);line-height:1.6;padding:12px 14px;border:1px dashed var(--line);border-radius:10px}
+.note b{color:var(--fg2);font-weight:500}
+
+/* preview */
+.pv{position:sticky;top:20px}
+.pv .ph .tabs{display:flex;gap:4px}
+.pv .ph .tabs button{font-size:12px;padding:5px 10px;border-radius:6px;border:0;background:transparent;color:var(--fg3);cursor:pointer}
+.pv .ph .tabs button.on{background:var(--bg3);color:var(--fg)}
+.stage{padding:18px;display:grid;place-items:center;background:repeating-linear-gradient(45deg,transparent 0 10px,rgba(255,255,255,.012) 10px 20px)}
+.screen{width:100%;aspect-ratio:16/10;border-radius:10px;overflow:hidden;position:relative;border:1px solid var(--line);background:radial-gradient(70% 90% at 90% 100%,rgba(224,164,88,.28),transparent 60%),#090a12;transition:width .5s cubic-bezier(.2,.8,.2,1),aspect-ratio .5s}
+.screen.mobile{width:300px;aspect-ratio:9/17}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero{position:absolute;inset:0;padding:7% 7%;display:flex;flex-direction:column;justify-content:center;container-type:inline-size}
+.hero .tag{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:max(8px,1.15cqi);letter-spacing:.14em;text-transform:uppercase;color:var(--fg2);margin-bottom:2.2cqi}
+.hero .tag i{width:7px;height:7px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 3px rgba(134,181,156,.2)}
+.hero h1{font-family:var(--disp);font-weight:300;line-height:.98;letter-spacing:-.03em;white-space:nowrap}
+.hero h1 .l{display:block;overflow:hidden;padding-bottom:.04em}
+.hero h1 .l span{display:inline-block;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+.hero h1 .l:nth-child(2) span{animation-delay:.08s}.hero h1 .l:nth-child(3) span{animation-delay:.16s}
+.hero h1 i{font-style:italic;color:var(--amber)}
+@keyframes rise{from{transform:translateY(105%)}to{transform:none}}
+.hero p{font-size:max(10px,1.45cqi);line-height:1.6;color:var(--fg2);max-width:58cqi;margin-top:2.6cqi}
+.hero .cta{display:flex;gap:1.2cqi;margin-top:3cqi;flex-wrap:wrap}
+.hero .cta span{font-size:max(9px,1.2cqi);padding:1.1cqi 2cqi;border-radius:999px;border:1px solid rgba(236,232,223,.3)}
+.hero .cta span.fill{background:var(--fg);color:var(--bg)}
+.saved{position:fixed;right:24px;bottom:24px;padding:12px 16px;border-radius:10px;background:var(--bg3);border:1px solid var(--line);font-size:13px;opacity:0;transform:translateY(10px);transition:.35s}
+.saved.on{opacity:1;transform:none}
+.saved b{color:var(--sage);font-weight:500}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">Admin</div>
+    <a>Dashboard</a>
+    <div class="grp mono">Konten</div>
+    <a>Projects</a><a class="on">Profile · Hero</a><a>Skills</a><a>Experiences</a><a>Achievements</a><a>Testimonials</a>
+    <div class="grp mono">Insight</div><a>Analytics</a>
+  </aside>
+  <main>
+    <div class="head"><div><span class="mono">Profile</span><h1>Hero halaman utama</h1><p>Perubahan langsung tampil di situs setelah disimpan, lewat WebSocket yang sudah ada.</p></div><button class="btn fill" id="save">Simpan</button></div>
+
+    <div style="display:grid;gap:16px">
+      <div class="panel"><div class="ph">Judul besar</div><div class="pb">
+        <label class="f">Teks judul
+          <textarea class="title" id="title"></textarea>
+          <span class="count"><span id="cLines">3 / 3 baris</span><span id="cLong">baris terpanjang 21 karakter</span></span>
+          <span class="hint">Setiap baris baru menjadi satu baris animasi. Apit kata dengan bintang, misalnya <code>*server.*</code>, untuk huruf miring berwarna amber. Ukuran huruf menyesuaikan otomatis dengan panjang teks.</span>
+        </label>
+        <div><span class="mono" style="display:block;margin-bottom:8px">Contoh cepat</span>
+          <div class="presets">
+            <button data-t="Vico Triansyah&#10;*Nasril.*">Nama saja</button>
+            <button data-t="Halo, saya *Vico.*">Sapaan singkat</button>
+            <button data-t="Vico membangun&#10;produk dari antarmuka&#10;sampai *server.*">Kalimat posisi</button>
+            <button data-t="Software Engineer&#10;yang suka hal *rumit*&#10;jadi sederhana.">Kalimat bebas</button>
+          </div></div>
+      </div></div>
+
+      <div class="panel"><div class="ph">Detail pendukung</div><div class="pb">
+        <div class="sw">Tampilkan status "terbuka untuk peluang"<label><input type="checkbox" id="open" checked><i></i></label></div>
+        <label class="f">Teks status<input type="text" id="status" value="Terbuka untuk peluang"><span class="hint">Lokasi diambil dari field Lokasi di profil: <b style="color:var(--fg2)">Bandung</b>.</span></label>
+        <label class="f">Paragraf pembuka
+          <textarea id="intro" rows="3">Software Engineer dengan spesialisasi frontend, fondasi backend Go, Spring Boot dan Laravel, serta mobile Flutter. Saat ini Mobile Developer di PT Neuronworks Indonesia.</textarea>
+          <span class="count"><span>Kosongkan untuk menyembunyikan</span><span id="cIntro">0 / 220</span></span></label>
+        <div><span class="mono" style="display:block;margin-bottom:8px">Tombol sosial di hero</span>
+          <div class="checks"><label><input type="checkbox" class="soc" value="GitHub" checked>GitHub</label><label><input type="checkbox" class="soc" value="LinkedIn" checked>LinkedIn</label><label><input type="checkbox" class="soc" value="Email">Email</label></div></div>
+        <p class="note"><b>Nama lengkap</b> tetap dipakai di loader pembuka, judul tab, dan footer, terpisah dari teks judul ini. Jadi judul hero bebas berisi kalimat apa pun.</p>
+      </div></div>
+    </div>
+
+    <div class="panel pv"><div class="ph">Pratinjau langsung<div class="tabs"><button class="on" data-v="desktop">Desktop</button><button data-v="mobile">Ponsel</button></div></div>
+      <div class="stage"><div class="screen" id="screen"><canvas id="stars"></canvas>
+        <div class="hero" id="hero"><div class="tag" id="pTag"><i></i><span></span></div><h1 id="pTitle"></h1><p id="pIntro"></p><div class="cta" id="pCta"></div></div>
+      </div></div>
+    </div>
+  </main>
+</div>
+<div class="saved" id="savedMsg"><b>Tersimpan.</b> Hero di situs sudah diperbarui.</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const LIMITS={lines:3,chars:28,intro:220};
+// Same parser the React site would use: escape HTML, one line per row, *x* → accent
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function parseTitle(raw){return raw.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,LIMITS.lines).map(l=>esc(l).replace(/\*(.+?)\*/g,'<i>$1</i>'))}
+
+const title=$('#title'),intro=$('#intro'),status=$('#status'),open=$('#open'),screen=$('#screen'),pTitle=$('#pTitle');
+title.value='Vico membangun\nproduk dari antarmuka\nsampai *server.*';
+
+// Auto-fit: biggest size where the longest line fits the hero width, capped so short titles don't explode
+function fit(){const hero=$('#hero');const maxW=hero.clientWidth*.86;let lo=10,hi=Math.min(hero.clientWidth*.16,190);
+ for(let k=0;k<14;k++){const mid=(lo+hi)/2;pTitle.style.fontSize=mid+'px';const w=Math.max(...[...pTitle.querySelectorAll('.l span')].map(s=>s.offsetWidth));(w<=maxW)?lo=mid:hi=mid}
+ pTitle.style.fontSize=lo+'px'}
+
+let last='';
+function render(){const lines=parseTitle(title.value);const key=lines.join('|');
+ if(key!==last){pTitle.innerHTML=lines.map(l=>`<span class="l"><span>${l}</span></span>`).join('');last=key}
+ fit();
+ const raw=title.value.split('\n').map(l=>l.trim()).filter(Boolean);const longest=Math.max(0,...raw.map(l=>l.replace(/\*/g,'').length));
+ $('#cLines').textContent=`${Math.min(raw.length,LIMITS.lines)} / ${LIMITS.lines} baris`+(raw.length>LIMITS.lines?' · baris ke-4 dst. tidak ditampilkan':'');
+ $('#cLines').className=raw.length>LIMITS.lines?'warn':'';
+ $('#cLong').textContent=`baris terpanjang ${longest} karakter`+(longest>LIMITS.chars?' · terlalu panjang, huruf akan mengecil':'');
+ $('#cLong').className=longest>LIMITS.chars?'warn':'';
+ const tag=$('#pTag');tag.style.display=open.checked?'flex':'none';tag.querySelector('span').textContent=`${status.value} · Bandung`;
+ const it=intro.value.trim().slice(0,LIMITS.intro);$('#pIntro').textContent=it;$('#pIntro').style.display=it?'block':'none';$('#cIntro').textContent=`${intro.value.length} / ${LIMITS.intro}`;
+ $('#pCta').innerHTML='<span class="fill">Lihat karya →</span>'+$$('.soc:checked').map(c=>`<span>${c.value}</span>`).join('')}
+[title,intro,status,open,...$$('.soc')].forEach(el=>el.addEventListener('input',render));
+$$('.presets button').forEach(b=>b.onclick=()=>{title.value=b.dataset.t;render()});
+$$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.classList.toggle('on',x===b));screen.classList.toggle('mobile',b.dataset.v==='mobile');setTimeout(fit,520);fit()});
+$('#save').onclick=()=>{$('#savedMsg').classList.add('on');setTimeout(()=>$('#savedMsg').classList.remove('on'),2200)};
+addEventListener('resize',fit);
+document.fonts.ready.then(render);render();
+
+// tiny star field so the preview feels like the real hero
+const cv=$('#stars'),cx=cv.getContext('2d');const S=[...Array(90)].map(()=>({x:Math.random(),y:Math.random(),r:.4+Math.random()*.9,p:Math.random()*6.28}));
+function stars(t){const w=cv.clientWidth,h=cv.clientHeight,d=devicePixelRatio||1;if(cv.width!==w*d){cv.width=w*d;cv.height=h*d}cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,w,h);cx.fillStyle='#ece8df';
+ S.forEach(s=>{cx.globalAlpha=.3+.4*Math.sin(t/900+s.p);cx.beginPath();cx.arc(s.x*w,s.y*h,s.r,0,6.28);cx.fill()});requestAnimationFrame(stars)}
+requestAnimationFrame(stars);
+</script>
+</body>
+</html>

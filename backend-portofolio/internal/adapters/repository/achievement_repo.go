@@ -1,9 +1,9 @@
 package repository
 
 import (
-	"context"
 	"backend-portofolio/internal/core/domain"
 	"backend-portofolio/internal/core/ports"
+	"context"
 	"database/sql"
 	"time"
 
@@ -34,8 +34,19 @@ func (r *achievementRepo) Create(ctx context.Context, achievement *domain.Achiev
 	return r.db.WithContext(ctx).Create(achievement).Error
 }
 
+// Update writes only the editable fields. sort_order is managed by Reorder and
+// created_at must be preserved, so neither is overwritten here.
 func (r *achievementRepo) Update(ctx context.Context, achievement *domain.Achievement) error {
-	return r.db.WithContext(ctx).Save(achievement).Error
+	res := r.db.WithContext(ctx).Model(achievement).
+		Select("*").Omit("id", "sort_order", "created_at").
+		Updates(achievement)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 func (r *achievementRepo) Delete(ctx context.Context, id uint) error {

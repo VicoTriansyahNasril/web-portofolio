@@ -31,3 +31,12 @@ storage/
 coverage/
 .eslintcache
 .gemini/
+# Added by Rudis — keep secrets and build artifacts out of git.
+node_modules/
+__pycache__/
+.venv/
+venv/
+dist/
+build/
+.DS_Store
+.rudis/.current-feature

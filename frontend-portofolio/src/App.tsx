@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, Suspense, lazy } from "react";
+import { useEffect, useMemo, Suspense, lazy } from "react";
 import {
   Container,
   Box,
@@ -15,18 +15,16 @@ import { getTheme } from "@/lib/theme";
 import { api, trackPageVisit } from "@/lib/axios";
 import { initWebSocket } from "./websocket";
 
-import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
 import AdminHeader from "./components/layout/admin/AdminHeader";
-import AnimatedBackground from "./components/ui/AnimatedBackground";
-import InteractiveBackground from "./components/ui/InteractiveBackground";
 import ErrorFallback from "./components/ui/ErrorFallback";
+import AscendLayout from "./features/ascend/components/AscendLayout";
+import Starfield from "./features/ascend/components/Starfield";
 
 import AuthProvider from "./features/auth/context/AuthProvider";
 import PrivateRoute from "./features/auth/components/PrivateRoute";
 import LoginPage from "./features/auth/routes/LoginPage";
 
-const CustomCursor = lazy(() => import("./components/ui/CustomCursor"));
 const Home = lazy(() => import("./pages/Home"));
 const ProjectDetail = lazy(() => import("./pages/ProjectDetail"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -58,41 +56,10 @@ const LoadingScreen = () => (
   </Box>
 );
 
-function PublicLayout({
-  children,
-  mode,
-  toggleMode,
-}: {
-  children: React.ReactNode;
-  mode: "light" | "dark";
-  toggleMode: () => void;
-}) {
-  const location = useLocation();
-  const isHomePage = location.pathname === "/";
-  return (
-    <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      <Header mode={mode} toggleMode={toggleMode} />
-      {isHomePage ? (
-        children
-      ) : (
-        <>
-          <Container
-            component="main"
-            sx={{ flex: 1, position: "relative", zIndex: 1, py: 4 }}
-          >
-            {children}
-          </Container>
-          <Footer />
-        </>
-      )}
-      {isHomePage && <Footer />}
-    </Box>
-  );
-}
-
 function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <Starfield />
       <AdminHeader />
       <Container component="main" sx={{ py: 4, flex: 1 }}>
         {children}
@@ -114,29 +81,29 @@ function WebSocketInitializer() {
   return null;
 }
 
+const adminRoute = (element: React.ReactNode) => (
+  <PrivateRoute>
+    <AdminLayout>{element}</AdminLayout>
+  </PrivateRoute>
+);
+
 function App() {
   const location = useLocation();
   const isHomePage = location.pathname === "/";
   const isAdminPage = location.pathname.startsWith("/admin");
-  const isPublicNonHomePage = !isHomePage && !isAdminPage;
 
-  const [mode, setMode] = useState<"light" | "dark">(() => {
-    return (localStorage.getItem("theme") as "light" | "dark") || "dark";
-  });
-
-  const theme = useMemo(() => getTheme(mode), [mode]);
+  // The public site has its own dark design; the MUI theme only drives the admin panel.
+  const theme = useMemo(() => getTheme("dark"), []);
 
   useEffect(() => {
-    localStorage.setItem("theme", mode);
-    document.body.setAttribute("data-color-mode", mode);
-    document.body.classList.add("bg-noise");
-    if (isAdminPage) document.body.classList.add("admin-background");
-    else document.body.classList.remove("admin-background");
-  }, [mode, isAdminPage]);
+    document.body.setAttribute("data-color-mode", "dark");
+    document.body.classList.toggle("bg-noise", isAdminPage);
+    document.body.classList.toggle("admin-background", isAdminPage);
+  }, [isAdminPage]);
 
   useEffect(() => {
     if (!isAdminPage && !isHomePage) {
-      trackPageVisit(location.pathname);
+      void trackPageVisit(location.pathname);
     }
   }, [location.pathname, isAdminPage, isHomePage]);
 
@@ -153,48 +120,23 @@ function App() {
           <WebSocketInitializer />
 
           <AuthProvider>
-            {isPublicNonHomePage && (
-              <>
-                <AnimatedBackground />
-                <Suspense fallback={null}>
-                  <InteractiveBackground />
-                </Suspense>
-              </>
-            )}
-
-            {!isAdminPage && (
-              <Suspense fallback={null}>
-                <CustomCursor />
-              </Suspense>
-            )}
-
             <AnimatePresence mode="wait">
               <Suspense fallback={<LoadingScreen />}>
                 <Routes location={location} key={location.pathname}>
                   <Route
                     path="/"
                     element={
-                      <PublicLayout
-                        mode={mode}
-                        toggleMode={() =>
-                          setMode((m) => (m === "light" ? "dark" : "light"))
-                        }
-                      >
+                      <AscendLayout>
                         <Home />
-                      </PublicLayout>
+                      </AscendLayout>
                     }
                   />
                   <Route
                     path="/projects/:slug"
                     element={
-                      <PublicLayout
-                        mode={mode}
-                        toggleMode={() =>
-                          setMode((m) => (m === "light" ? "dark" : "light"))
-                        }
-                      >
+                      <AscendLayout>
                         <ProjectDetail />
-                      </PublicLayout>
+                      </AscendLayout>
                     }
                   />
 
@@ -216,119 +158,53 @@ function App() {
                   />
 
                   <Route path="/admin/login" element={<LoginPage />} />
-
                   <Route
                     path="/admin"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <DashboardPage />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
+                    element={adminRoute(<DashboardPage />)}
                   />
                   <Route
                     path="/admin/projects"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AdminProjects />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
+                    element={adminRoute(<AdminProjects />)}
                   />
                   <Route
                     path="/admin/projects/new"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <ProjectEdit mode="create" />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
+                    element={adminRoute(<ProjectEdit mode="create" />)}
                   />
                   <Route
                     path="/admin/projects/:id"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <ProjectEdit mode="edit" />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
+                    element={adminRoute(<ProjectEdit mode="edit" />)}
                   />
                   <Route
                     path="/admin/profile"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AdminProfile />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
+                    element={adminRoute(<AdminProfile />)}
                   />
                   <Route
                     path="/admin/skills"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AdminSkills />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
+                    element={adminRoute(<AdminSkills />)}
                   />
                   <Route
                     path="/admin/experiences"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AdminExperiences />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
+                    element={adminRoute(<AdminExperiences />)}
                   />
                   <Route
                     path="/admin/achievements"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AdminAchievements />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
+                    element={adminRoute(<AdminAchievements />)}
                   />
                   <Route
                     path="/admin/testimonials"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AdminTestimonials />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
+                    element={adminRoute(<AdminTestimonials />)}
                   />
                   <Route
                     path="/admin/analytics"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AnalyticsPage />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
+                    element={adminRoute(<AnalyticsPage />)}
                   />
 
                   <Route
                     path="*"
                     element={
-                      <PublicLayout
-                        mode={mode}
-                        toggleMode={() =>
-                          setMode((m) => (m === "light" ? "dark" : "light"))
-                        }
-                      >
+                      <AscendLayout>
                         <NotFound />
-                      </PublicLayout>
+                      </AscendLayout>
                     }
                   />
                 </Routes>

@@ -1,9 +1,9 @@
 package repository
 
 import (
-	"context"
 	"backend-portofolio/internal/core/domain"
 	"backend-portofolio/internal/core/ports"
+	"context"
 	"time"
 
 	"gorm.io/gorm"
@@ -33,8 +33,19 @@ func (r *skillRepo) Create(ctx context.Context, skill *domain.Skill) error {
 	return r.db.WithContext(ctx).Create(skill).Error
 }
 
+// Update writes only the editable fields. sort_order is managed by Reorder and
+// created_at must be preserved, so neither is overwritten here.
 func (r *skillRepo) Update(ctx context.Context, skill *domain.Skill) error {
-	return r.db.WithContext(ctx).Save(skill).Error
+	res := r.db.WithContext(ctx).Model(skill).
+		Select("*").Omit("id", "sort_order", "created_at").
+		Updates(skill)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 func (r *skillRepo) Delete(ctx context.Context, id uint) error {

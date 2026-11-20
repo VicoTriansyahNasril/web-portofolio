@@ -18,6 +18,7 @@ type CreateProjectReq struct {
 	Role       string   `json:"role"`
 	Status     string   `json:"status"`
 	IsFeatured bool     `json:"is_featured"`
+	World      string   `json:"world"`
 	Gallery    []string `json:"gallery"`
 	TechStack  string   `json:"tech_stack"`
 	StartDate  string   `json:"start_date"`
@@ -35,6 +36,7 @@ type UpdateProjectReq struct {
 	Role       *string   `json:"role"`
 	Status     *string   `json:"status"`
 	IsFeatured *bool     `json:"is_featured"`
+	World      *string   `json:"world"`
 	Gallery    *[]string `json:"gallery"`
 	SortOrder  *int      `json:"sort_order"`
 	TechStack  *string   `json:"tech_stack"`

@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preview Desain Baru — Portofolio Vico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0c0e; --bg2:#121216; --card:#17171c; --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+  --fg:#f3f2ee; --fg2:#a7a7ad; --fg3:#6d6d75;
+  --accent:#e8ff5a; --accent-fg:#0c0c0e; --accent2:#8ab4ff;
+  --ok:#5be39b; --warn:#ffb454;
+  --serif:'Instrument Serif',Georgia,serif; --sans:'Geist',Inter,system-ui,sans-serif; --mono:'Geist Mono',ui-monospace,monospace;
+  --r:18px;
+}
+[data-theme="light"]{
+  --bg:#f4f2ec; --bg2:#ece9e1; --card:#fffdf8; --line:rgba(20,20,20,.09); --line2:rgba(20,20,20,.16);
+  --fg:#141414; --fg2:#55555c; --fg3:#8a8a92;
+  --accent:#1f3bff; --accent-fg:#ffffff; --accent2:#c0571e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.serif{font-family:var(--serif);font-weight:400;letter-spacing:-.01em}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--fg3)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;font-size:13px;color:var(--fg2)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:600;font-size:14px;border:1px solid var(--line2);transition:.2s;cursor:pointer;background:transparent;color:var(--fg)}
+.btn:hover{border-color:var(--fg);transform:translateY(-1px)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:transparent}
+.btn.sm{padding:8px 14px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.grid{display:grid;gap:16px}
+hr.sep{border:0;border-top:1px solid var(--line);margin:0}
+
+/* ===== preview chrome (bukan bagian desain) ===== */
+.previewbar{position:fixed;top:0;left:0;right:0;z-index:100;background:#000;color:#fff;font-size:13px;display:flex;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid #222;font-family:var(--sans)}
+.previewbar b{color:#e8ff5a;margin-right:8px}
+.previewbar .tab{padding:6px 12px;border-radius:8px;background:#1a1a1a;color:#ddd;cursor:pointer;border:1px solid #333}
+.previewbar .tab.active{background:#e8ff5a;color:#000;border-color:#e8ff5a}
+.previewbar .right{margin-left:auto;display:flex;gap:8px}
+.previewbar .tab.ghost{background:transparent}
+.screen{display:none;padding-top:46px}
+.screen.active{display:block}
+
+/* ===== header ===== */
+.nav{position:sticky;top:46px;z-index:50;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600}
+.brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+.navlinks{display:flex;gap:4px}
+.navlinks a{padding:8px 14px;border-radius:999px;font-size:14px;color:var(--fg2)}
+.navlinks a.on,.navlinks a:hover{color:var(--fg);background:var(--bg2)}
+
+/* ===== hero ===== */
+.hero{padding:88px 0 56px;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:end}
+.hero h1{font-family:var(--serif);font-size:clamp(52px,7.2vw,96px);line-height:.98;letter-spacing:-.02em;font-weight:400}
+.hero h1 em{font-style:italic;color:var(--accent)}
+.hero .lead{font-size:18px;color:var(--fg2);max-width:560px;margin-top:24px}
+.hero .cta{display:flex;gap:12px;margin-top:32px;flex-wrap:wrap}
+.avail{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--fg2);margin-bottom:22px}
+.avail i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent);animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px transparent}}
+.hero-side{display:grid;gap:14px}
+.photo{aspect-ratio:4/5;border-radius:24px;background:#222 url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_700,c_fill,g_face,ar_4:5/v1759648131/portfolio/t9jhylosk5omv6b4az6b.jpg) center/cover;position:relative;overflow:hidden;border:1px solid var(--line)}
+.photo .tag{position:absolute;left:14px;bottom:14px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);padding:8px 12px;border-radius:12px;font-size:13px;border:1px solid var(--line2)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.stat b{display:block;font-family:var(--serif);font-size:32px;line-height:1}
+.stat span{font-size:12px;color:var(--fg3)}
+.marquee{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;overflow:hidden;white-space:nowrap;background:var(--bg2)}
+.marquee div{display:inline-block;animation:mq 40s linear infinite}
+.marquee span{display:inline-block;padding:0 28px;font-family:var(--mono);font-size:13px;color:var(--fg2);letter-spacing:.06em;text-transform:uppercase}
+.marquee span::after{content:'✦';margin-left:56px;color:var(--accent)}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* ===== sections ===== */
+section.sec{padding:96px 0}
+.sechead{display:flex;align-items:end;justify-content:space-between;margin-bottom:40px;gap:24px}
+.sechead h2{font-family:var(--serif);font-size:clamp(36px,4.6vw,56px);line-height:1;letter-spacing:-.02em;font-weight:400}
+.sechead p{color:var(--fg2);max-width:420px}
+.num{font-family:var(--mono);font-size:12px;color:var(--fg3);display:block;margin-bottom:12px}
+
+/* projects */
+.projects{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.proj{grid-column:span 4;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:.25s}
+.proj:hover{transform:translateY(-4px);border-color:var(--line2);box-shadow:0 24px 60px -30px rgba(0,0,0,.6)}
+.proj.feat{grid-column:span 8;flex-direction:row}
+.proj .cover{aspect-ratio:16/10;background:#222 center/cover;position:relative}
+.proj.feat .cover{aspect-ratio:auto;flex:1.25;min-height:320px}
+.proj .cover::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.35))}
+.proj .body{padding:20px;display:flex;flex-direction:column;gap:10px;flex:1}
+.proj .body h3{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.proj.feat .body h3{font-family:var(--serif);font-size:34px;font-weight:400}
+.proj .body p{color:var(--fg2);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tech{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}
+.tech span{font-family:var(--mono);font-size:11px;padding:4px 8px;border-radius:6px;background:var(--bg2);color:var(--fg2);border:1px solid var(--line)}
+.proj .meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--fg3)}
+.proj .arrow{width:34px;height:34px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-size:16px}
+.proj:hover .arrow{background:var(--accent);color:var(--accent-fg);border-color:transparent}
+
+/* about */
+.about{display:grid;grid-template-columns:5fr 7fr;gap:48px}
+.about .bio{font-family:var(--serif);font-size:26px;line-height:1.35;color:var(--fg)}
+.about .bio + p{margin-top:18px;color:var(--fg2)}
+.facts{display:grid;gap:10px;margin-top:28px}
+.facts div{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.facts div span:first-child{color:var(--fg3)}
+.tl{position:relative;padding-left:28px}
+.tl::before{content:'';position:absolute;left:7px;top:6px;bottom:6px;width:1px;background:var(--line2)}
+.tl .it{position:relative;padding:0 0 28px}
+.tl .it::before{content:'';position:absolute;left:-25px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--bg);border:2px solid var(--fg3)}
+.tl .it.now::before{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+.tl .when{font-family:var(--mono);font-size:12px;color:var(--fg3);margin-bottom:4px}
+.tl h4{font-size:17px;font-weight:600}
+.tl .org{color:var(--fg2);font-size:14px}
+.tl .type{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--fg2);margin-left:8px;vertical-align:middle}
+.tl ul{margin-top:10px;color:var(--fg2);font-size:14px;padding-left:16px;display:grid;gap:4px}
+
+/* skills */
+.skillgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sk{padding:22px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.sk h4{font-family:var(--mono);font-size:12px;color:var(--fg3);margin-bottom:14px;display:flex;justify-content:space-between}
+.sk .chips{display:flex;flex-wrap:wrap;gap:8px}
+.sk .chips span{padding:8px 12px;border-radius:10px;background:var(--bg2);font-size:14px;font-weight:500;border:1px solid var(--line)}
+
+/* achievements */
+.ach{display:grid;grid-template-columns:repeat(2,1fr);gap:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ach a{display:grid;grid-template-columns:72px 1fr auto;gap:16px;align-items:center;padding:20px 22px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);background:var(--card);transition:.2s}
+.ach a:hover{background:var(--bg2)}
+.ach .yr{font-family:var(--serif);font-size:28px;color:var(--fg2)}
+.ach h4{font-size:15px;font-weight:600}
+.ach p{font-size:13px;color:var(--fg3)}
+.ach .go{font-size:18px;color:var(--fg3)}
+
+/* testimonial */
+.testi{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tq{padding:26px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;gap:18px}
+.tq q{font-family:var(--serif);font-size:20px;line-height:1.4;quotes:'“' '”'}
+.tq .who{display:flex;gap:12px;align-items:center;margin-top:auto}
+.tq .who i{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.tq .who b{display:block;font-size:14px}
+.tq .who span{font-size:12px;color:var(--fg3)}
+.stars{color:var(--warn);font-size:13px;letter-spacing:2px}
+
+/* contact */
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+.contact h2{font-family:var(--serif);font-size:clamp(44px,6vw,80px);line-height:.98;letter-spacing:-.02em;font-weight:400}
+.contact h2 em{font-style:italic;color:var(--accent)}
+.contact .links{margin-top:28px;display:grid;gap:10px}
+.contact .links a{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
+.contact .links a span{color:var(--fg3)}
+.form{padding:28px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);display:grid;gap:14px}
+.form label{display:grid;gap:6px;font-size:13px;color:var(--fg2)}
+.form input,.form textarea{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--fg);font:inherit;font-size:14px;outline:none}
+.form input:focus,.form textarea:focus{border-color:var(--accent)}
+.form .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+footer{border-top:1px solid var(--line);padding:28px 0;font-size:13px;color:var(--fg3)}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.live{display:inline-flex;gap:8px;align-items:center;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-family:var(--mono);font-size:11px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+
+/* ===== project detail ===== */
+.detail{padding:48px 0 96px}
+.crumb{font-size:13px;color:var(--fg3);margin-bottom:28px;display:flex;gap:8px}
+.detail h1{font-family:var(--serif);font-size:clamp(44px,6vw,76px);line-height:1;letter-spacing:-.02em;font-weight:400;max-width:900px}
+.detail .sub{font-size:18px;color:var(--fg2);max-width:720px;margin-top:18px}
+.dmeta{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);border-radius:14px;margin:32px 0;overflow:hidden}
+.dmeta div{padding:16px 20px;border-right:1px solid var(--line);background:var(--card)}
+.dmeta div:last-child{border-right:0}
+.dmeta small{display:block;font-family:var(--mono);font-size:11px;color:var(--fg3);margin-bottom:6px}
+.dcover{aspect-ratio:21/9;border-radius:24px;background:#222 url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_1600/v1759649762/portfolio/prdnpikydtshqk08tn5b.jpg) center/cover;border:1px solid var(--line)}
+.dbody{display:grid;grid-template-columns:7fr 4fr;gap:48px;margin-top:48px}
+.prose h2{font-family:var(--serif);font-size:34px;font-weight:400;margin:32px 0 12px}
+.prose p{color:var(--fg2);margin-bottom:14px;font-size:16px}
+.prose ul{color:var(--fg2);padding-left:18px;display:grid;gap:6px}
+.gal{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:28px}
+.gal div{aspect-ratio:16/10;border-radius:14px;background:#222 center/cover;border:1px solid var(--line)}
+.side{position:sticky;top:130px;display:grid;gap:14px}
+.side .card{padding:22px}
+.side h5{font-family:var(--mono);font-size:11px;color:var(--fg3);margin-bottom:12px}
+
+/* ===== admin ===== */
+.admin{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:calc(100vh - 46px)}
+.sidebar{border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:4px;background:var(--bg2);position:sticky;top:46px;height:calc(100vh - 46px)}
+.sidebar .brand{padding:6px 10px 20px}
+.sidebar a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:14px;color:var(--fg2)}
+.sidebar a.on{background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.sidebar a .ic{width:18px;text-align:center;opacity:.7}
+.sidebar .grp{font-family:var(--mono);font-size:10px;color:var(--fg3);padding:16px 12px 6px}
+.sidebar .bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:12px}
+.main{padding:28px 32px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.topbar h1{font-size:24px;font-weight:600;letter-spacing:-.01em}
+.topbar p{color:var(--fg3);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.kpi{padding:18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.kpi small{font-family:var(--mono);font-size:11px;color:var(--fg3)}
+.kpi b{display:block;font-size:30px;font-weight:600;margin-top:6px;letter-spacing:-.02em}
+.kpi em{font-style:normal;font-size:12px;color:var(--ok)}
+.two{display:grid;grid-template-columns:7fr 5fr;gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.panel .ph{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px}
+.panel .ph a{font-size:12px;color:var(--fg3);font-weight:500}
+.list .row{display:grid;grid-template-columns:28px 56px 1fr auto auto;gap:14px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);font-size:14px}
+.list .row:last-child{border-bottom:0}
+.list .row .drag{color:var(--fg3);cursor:grab;font-size:16px}
+.list .row .thumb{width:56px;height:40px;border-radius:8px;background:#333 center/cover}
+.list .row .t b{display:block;font-weight:600}
+.list .row .t span{font-size:12px;color:var(--fg3)}
+.badge{font-family:var(--mono);font-size:10px;padding:4px 8px;border-radius:6px;border:1px solid var(--line2);color:var(--fg2)}
+.badge.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.badge.acc{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+.acts{display:flex;gap:6px}
+.acts button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg2);cursor:pointer}
+.acts button:hover{color:var(--fg);border-color:var(--line2)}
+.activity{padding:6px 18px}
+.activity div{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--fg2)}
+.activity div:last-child{border-bottom:0}
+.activity time{font-family:var(--mono);font-size:11px;color:var(--fg3);min-width:64px}
+
+/* admin editor */
+.editor{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}
+.fld{display:grid;gap:6px;font-size:13px;color:var(--fg2)}
+.fld input,.fld textarea,.fld select{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--fg);font:inherit;font-size:14px;outline:none;width:100%}
+.fld input:focus,.fld textarea:focus{border-color:var(--accent)}
+.fld .hint{font-size:11px;color:var(--fg3)}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fld input,.fld select{min-width:0}
+.pbody{padding:18px;display:grid;gap:14px}
+.drop{border:1px dashed var(--line2);border-radius:12px;padding:24px;text-align:center;color:var(--fg3);font-size:13px;background:var(--bg2)}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.thumbs div{aspect-ratio:16/10;border-radius:8px;background:#333 center/cover;position:relative}
+.thumbs div::after{content:'×';position:absolute;top:4px;right:6px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:12px;display:grid;place-items:center}
+.sw{display:flex;align-items:center;justify-content:space-between;font-size:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sw i{width:36px;height:20px;border-radius:999px;background:var(--accent);position:relative;display:inline-block}
+.sw i::after{content:'';position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sw i.off{background:var(--fg3)}.sw i.off::after{right:auto;left:2px}
+.savebar{position:sticky;bottom:0;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:12px 0;margin-top:14px;display:flex;justify-content:space-between;align-items:center}
+.savebar small{color:var(--fg3);font-size:12px}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.tabs span{padding:6px 12px;border-radius:8px;font-size:13px;color:var(--fg3)}
+.tabs span.on{background:var(--bg2);color:var(--fg)}
+.mdpreview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+.mdpreview textarea{border:0;border-right:1px solid var(--line);border-radius:0;min-height:220px;font-family:var(--mono);font-size:13px;line-height:1.6}
+.mdpreview .pv{padding:12px 14px;font-size:14px;color:var(--fg2)}
+.mdpreview .pv h3{color:var(--fg);font-size:18px;margin-bottom:6px}
+
+.note{margin:40px auto 0;max-width:1180px;padding:0 28px 60px;color:var(--fg3);font-size:13px}
+@media(max-width:900px){
+  .hero .wrap,.about,.contact,.dbody,.two,.editor{grid-template-columns:1fr}
+  .proj,.proj.feat{grid-column:span 12;flex-direction:column}
+  .skillgrid,.testi{grid-template-columns:1fr}
+  .ach{grid-template-columns:1fr}
+  .admin{grid-template-columns:1fr}.sidebar{display:none}
+  .dmeta{grid-template-columns:1fr 1fr}
+  .navlinks{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ======= PREVIEW BAR (hanya untuk review, bukan bagian desain) ======= -->
+<div class="previewbar">
+  <b>PREVIEW</b>
+  <span class="tab active" data-s="home">Home (publik)</span>
+  <span class="tab" data-s="detail">Detail Proyek</span>
+  <span class="tab" data-s="admin">Admin · Dashboard</span>
+  <span class="tab" data-s="editor">Admin · Edit Proyek</span>
+  <div class="right">
+    <span class="tab ghost" id="themeBtn">☾ Dark / ☼ Light</span>
+  </div>
+</div>
+
+<!-- ================= HOME ================= -->
+<div class="screen active" id="s-home">
+  <nav class="nav"><div class="wrap">
+    <a class="brand" href="#"><span class="dot"></span>vico.dev</a>
+    <div class="navlinks"><a class="on">Home</a><a>Projects</a><a>About</a><a>Contact</a></div>
+    <div style="display:flex;gap:8px"><a class="btn sm">Download CV ↓</a></div>
+  </div></nav>
+
+  <section class="hero"><div class="wrap">
+    <div>
+      <div class="avail"><i></i> Terbuka untuk peluang Frontend / Backend / Fullstack</div>
+      <h1>Vico Triansyah Nasril<br><em>Software Engineer</em> yang membangun produk end-to-end.</h1>
+      <p class="lead">Fokus pada antarmuka yang intuitif, dengan fondasi backend (Go, Spring Boot, Laravel) dan mobile (Flutter). Saat ini Mobile Developer di PT Neuronworks Indonesia.</p>
+      <div class="cta">
+        <a class="btn primary">Lihat Proyek →</a>
+        <a class="btn">GitHub</a>
+        <a class="btn">LinkedIn</a>
+      </div>
+    </div>
+    <div class="hero-side">
+      <div class="photo"><span class="tag">📍 Sukabumi, Jawa Barat</span></div>
+      <div class="stats">
+        <div class="stat"><b>9</b><span>Proyek</span></div>
+        <div class="stat"><b>2+</b><span>Tahun pengalaman</span></div>
+        <div class="stat"><b>5</b><span>Sertifikasi &amp; HKI</span></div>
+      </div>
+    </div>
+  </div></section>
+
+  <div class="marquee"><div>
+    <span>React</span><span>Vue.js</span><span>Next.js</span><span>Flutter</span><span>Go</span><span>Spring Boot</span><span>Laravel</span><span>Python</span><span>PostgreSQL</span><span>Docker</span><span>CI/CD</span>
+    <span>React</span><span>Vue.js</span><span>Next.js</span><span>Flutter</span><span>Go</span><span>Spring Boot</span><span>Laravel</span><span>Python</span><span>PostgreSQL</span><span>Docker</span><span>CI/CD</span>
+  </div></div>
+
+  <section class="sec" id="projects"><div class="wrap">
+    <div class="sechead">
+      <div><span class="num">01 — PROJECTS</span><h2>Karya pilihan.</h2></div>
+      <p>Proyek yang ditandai <i>Featured</i> di admin tampil lebih besar; sisanya mengikuti urutan drag-and-drop.</p>
+    </div>
+    <div class="projects">
+      <a class="proj feat">
+        <div class="cover" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_1000/v1759649762/portfolio/prdnpikydtshqk08tn5b.jpg)"></div>
+        <div class="body">
+          <div class="meta"><span class="badge acc">FEATURED</span><span>Fullstack · 2024</span></div>
+          <h3>EduTracer</h3>
+          <p>Aplikasi mobile untuk memantau perkembangan akademik anak secara real-time. Lolos pendanaan PKM-KI 2024.</p>
+          <div class="tech"><span>Flutter</span><span>Laravel</span><span>Firebase</span></div>
+          <div class="meta"><span>Lihat studi kasus</span><span class="arrow">↗</span></div>
+        </div>
+      </a>
+      <a class="proj">
+        <div class="cover" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_800/v1759647874/portfolio/wozra1cfw7hlnh5pubch.jpg)"></div>
+        <div class="body">
+          <div class="meta"><span>Fullstack</span><span>2025</span></div>
+          <h3>Talenta Talk</h3>
+          <p>Platform belajar bahasa Inggris berbasis AI dengan analisis pengucapan.</p>
+          <div class="tech"><span>React</span><span>Python</span><span>Wav2vec2</span><span>Ollama</span></div>
+          <div class="meta"><span></span><span class="arrow">↗</span></div>
+        </div>
+      </a>
+      <a class="proj">
+        <div class="cover" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_800/v1768289313/portfolio/bpb7tesvrrovq5tcye9f.jpg)"></div>
+        <div class="body">
+          <div class="meta"><span>Fullstack</span><span>2026</span></div>
+          <h3>Kosify</h3>
+          <p>SaaS headless yang menghubungkan pencari kos dengan pemilik properti.</p>
+          <div class="tech"><span>Laravel 12</span><span>Vue 3</span><span>Redis</span></div>
+          <div class="meta"><span></span><span class="arrow">↗</span></div>
+        </div>
+      </a>
+      <a class="proj">
+        <div class="cover" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_800/v1759649257/portfolio/oexzsuaxmizxr5cfmdbx.png)"></div>
+        <div class="body">
+          <div class="meta"><span>Fullstack</span><span>2024</span></div>
+          <h3>Presensi Karyawan</h3>
+          <p>Sistem presensi multi-role (karyawan, admin, superadmin).</p>
+          <div class="tech"><span>Spring Boot</span><span>React</span><span>PostgreSQL</span></div>
+          <div class="meta"><span></span><span class="arrow">↗</span></div>
+        </div>
+      </a>
+      <a class="proj">
+        <div class="cover" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_800/v1759649623/portfolio/zzi4txdsafcsuxnkkzcm.png)"></div>
+        <div class="body">
+          <div class="meta"><span>Fullstack</span><span>2024</span></div>
+          <h3>MyRoti</h3>
+          <p>Sistem B2B untuk mengelola rantai pasok dan distribusi roti.</p>
+          <div class="tech"><span>React</span><span>Laravel</span><span>Postgres</span></div>
+          <div class="meta"><span></span><span class="arrow">↗</span></div>
+        </div>
+      </a>
+    </div>
+    <div style="text-align:center;margin-top:32px"><a class="btn">Semua proyek (9) →</a></div>
+  </div></section>
+
+  <hr class="sep">
+
+  <section class="sec" id="about"><div class="wrap">
+    <div class="sechead"><div><span class="num">02 — ABOUT</span><h2>Tentang saya.</h2></div></div>
+    <div class="about">
+      <div>
+        <p class="bio">Full-stack developer lulusan D3 Teknik Komputer dan Informatika, dengan spesialisasi frontend dan fondasi kuat di backend serta mobile.</p>
+        <p>Saya percaya pemahaman end-to-end membuat developer lebih adaptif dan solutif. Saat ini memperdalam backend modern serta deployment dengan Docker dan CI/CD.</p>
+        <div class="facts">
+          <div><span>Lokasi</span><span>Sukabumi, Jawa Barat</span></div>
+          <div><span>Posisi saat ini</span><span>Mobile Developer · Neuronworks</span></div>
+          <div><span>Pendidikan</span><span>D3 TKI · POLBAN</span></div>
+          <div><span>Bahasa</span><span>Indonesia · English</span></div>
+        </div>
+      </div>
+      <div class="tl">
+        <div class="it now"><div class="when">JAN 2026 — SEKARANG</div><h4>Mobile Developer <span class="type">Penuh waktu</span></h4><div class="org">PT Neuronworks Indonesia · Bandung</div>
+          <ul><li>Marker clustering + background isolates untuk ribuan titik di Google Maps, stabil 60fps.</li><li>State management modular (GetX) untuk multi-step dynamic form ratusan input.</li><li>RASP, SSL pinning, anti-screenshot dengan startup tetap cepat.</li></ul></div>
+        <div class="it"><div class="when">MEI 2024 — SEP 2024</div><h4>Fullstack Developer Intern <span class="type">Magang</span></h4><div class="org">PT Padepokan Tujuh Sembilan · Bandung</div></div>
+        <div class="it"><div class="when">MEI 2024 — JUN 2024</div><h4>Technical Writer Intern <span class="type">Magang</span></h4><div class="org">PT Padepokan Tujuh Sembilan · Bandung</div></div>
+        <div class="it"><div class="when">DES 2023 — DES 2024</div><h4>Wakil Ketua Dept. Riset, Pendidikan &amp; Teknologi <span class="type">Organisasi</span></h4><div class="org">HIMAKOM POLBAN</div></div>
+        <div class="it"><div class="when">JUL 2022 — JUN 2025</div><h4>D3 Teknik Komputer dan Informatika <span class="type">Pendidikan</span></h4><div class="org">Politeknik Negeri Bandung</div></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="sec" style="padding-top:0"><div class="wrap">
+    <div class="sechead"><div><span class="num">03 — SKILLS</span><h2>Perangkat kerja.</h2></div><p>Dikelompokkan sesuai <i>group</i> di admin; urutan grup mengikuti pengaturan Profil.</p></div>
+    <div class="skillgrid">
+      <div class="sk"><h4>FRONTEND <span>03</span></h4><div class="chips"><span>React</span><span>Vue.js</span><span>Next.js</span></div></div>
+      <div class="sk"><h4>BACKEND <span>06</span></h4><div class="chips"><span>Go</span><span>Spring Boot</span><span>Laravel</span><span>Python</span><span>NodeJS</span><span>RESTful API</span></div></div>
+      <div class="sk"><h4>MOBILE <span>01</span></h4><div class="chips"><span>Flutter</span></div></div>
+      <div class="sk"><h4>DATABASE <span>04</span></h4><div class="chips"><span>PostgreSQL</span><span>MySQL</span><span>SQLAlchemy</span><span>GORM</span></div></div>
+      <div class="sk"><h4>DEVOPS &amp; INFRA <span>03</span></h4><div class="chips"><span>Docker</span><span>CI/CD</span><span>Git &amp; GitHub</span></div></div>
+    </div>
+  </div></section>
+
+  <section class="sec" style="padding-top:0"><div class="wrap">
+    <div class="sechead"><div><span class="num">04 — ACHIEVEMENTS</span><h2>Sertifikasi &amp; pengakuan.</h2></div></div>
+    <div class="ach">
+      <a><span class="yr">2025</span><div><h4>Arutala Junior Back End Spring Boot Developer</h4><p>Arutala Lab</p></div><span class="go">↗</span></a>
+      <a><span class="yr">2025</span><div><h4>TalentaTalk — Hak Kekayaan Intelektual</h4><p>DJKI Kemenkumham</p></div><span class="go">↗</span></a>
+      <a><span class="yr">2024</span><div><h4>Program Kreativitas Mahasiswa — Karya Inovasi</h4><p>Kemendikbudristek</p></div><span class="go">↗</span></a>
+      <a><span class="yr">2024</span><div><h4>EduTracer — Hak Kekayaan Intelektual</h4><p>DJKI Kemenkumham</p></div><span class="go">↗</span></a>
+      <a><span class="yr">2024</span><div><h4>JobReady Employability Skill Certificate</h4><p>Wadhwani Foundation</p></div><span class="go">↗</span></a>
+    </div>
+  </div></section>
+
+  <section class="sec" style="padding-top:0"><div class="wrap">
+    <div class="sechead"><div><span class="num">05 — TESTIMONIALS</span><h2>Kata mereka.</h2></div><p>Section ini otomatis disembunyikan jika belum ada testimoni (saat ini kosong di data live).</p></div>
+    <div class="testi">
+      <div class="tq"><div class="stars">★★★★★</div><q>Vico cepat memahami kebutuhan produk dan mengeksekusi dengan rapi. Komunikasinya jelas.</q><div class="who"><i></i><div><b>Nama Pemberi Testimoni</b><span>Product Manager · Perusahaan</span></div></div></div>
+      <div class="tq"><div class="stars">★★★★★</div><q>Dokumentasi API yang dibuat sangat membantu tim backend dan QA.</q><div class="who"><i></i><div><b>Nama Pemberi Testimoni</b><span>Tech Lead · Perusahaan</span></div></div></div>
+      <div class="tq"><div class="stars">★★★★☆</div><q>Inisiatif tinggi, mampu belajar mandiri untuk menyelesaikan masalah teknis.</q><div class="who"><i></i><div><b>Nama Pemberi Testimoni</b><span>Dosen Pembimbing</span></div></div></div>
+    </div>
+  </div></section>
+
+  <hr class="sep">
+
+  <section class="sec" id="contact"><div class="wrap contact">
+    <div>
+      <span class="num">06 — CONTACT</span>
+      <h2>Punya ide?<br><em>Mari bicara.</em></h2>
+      <div class="links">
+        <a>Email <span>halo@vico.dev →</span></a>
+        <a>GitHub <span>github.com/VicoTriansyahNasril →</span></a>
+        <a>LinkedIn <span>/in/vico-triansyah-nasril →</span></a>
+      </div>
+    </div>
+    <form class="form">
+      <div class="row"><label>Nama<input placeholder="Nama Anda"></label><label>Email<input placeholder="nama@contoh.com"></label></div>
+      <label>Pesan<textarea rows="5" placeholder="Ceritakan tentang proyek Anda..."></textarea></label>
+      <div><a class="btn primary">Kirim pesan →</a></div>
+    </form>
+  </div></section>
+
+  <footer><div class="wrap">
+    <span>© 2026 Vico Triansyah Nasril · Dibangun dengan Go &amp; React</span>
+    <span class="live"><i></i> 3 ONLINE</span>
+  </div></footer>
+</div>
+
+<!-- ================= PROJECT DETAIL ================= -->
+<div class="screen" id="s-detail">
+  <nav class="nav"><div class="wrap">
+    <a class="brand" href="#"><span class="dot"></span>vico.dev</a>
+    <div class="navlinks"><a>Home</a><a class="on">Projects</a><a>About</a><a>Contact</a></div>
+    <a class="btn sm">Download CV ↓</a>
+  </div></nav>
+  <div class="detail wrap">
+    <div class="crumb"><span>← Semua proyek</span><span>/</span><span>EduTracer</span></div>
+    <h1>EduTracer</h1>
+    <p class="sub">Aplikasi mobile yang menjembatani sekolah dan rumah: presensi digital, rekap nilai, manajemen tugas, dan surat izin online untuk guru, siswa, dan orang tua.</p>
+    <div class="dmeta">
+      <div><small>PERAN</small>Fullstack</div>
+      <div><small>PERIODE</small>Feb 2024 — Nov 2024</div>
+      <div><small>STATUS</small>Pendanaan PKM-KI 2024</div>
+      <div><small>TAUTAN</small><a style="color:var(--accent)">Demo ↗</a></div>
+    </div>
+    <div class="dcover"></div>
+    <div class="dbody">
+      <div class="prose">
+        <h2>Latar belakang</h2>
+        <p>Orang tua sulit memantau perkembangan akademik anak secara real-time. EduTracer hadir sebagai platform terintegrasi yang menghubungkan guru, siswa, dan orang tua dalam satu aplikasi.</p>
+        <h2>Yang dibangun</h2>
+        <ul><li>Presensi digital dengan notifikasi ke orang tua.</li><li>Rekap nilai dan manajemen tugas per kelas.</li><li>Surat izin online dengan alur persetujuan.</li></ul>
+        <h2>Galeri</h2>
+        <div class="gal">
+          <div style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_700/v1759650158/portfolio/h5u0vdjucarxrwwm0fhc.png)"></div>
+          <div style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_700/v1759650159/portfolio/l3iqebjbehlcsa5qmncp.png)"></div>
+          <div style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_700/v1759650160/portfolio/b1e0iyyebggrpslxk8xa.png)"></div>
+          <div style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_700/v1759650161/portfolio/ius0aputfpkeppbmyt9r.png)"></div>
+        </div>
+      </div>
+      <div class="side">
+        <div class="card"><h5>TEKNOLOGI</h5><div class="tech"><span>Flutter</span><span>Laravel</span><span>Firebase</span><span>Ngrok</span></div></div>
+        <div class="card"><h5>TAUTAN</h5><div style="display:grid;gap:8px"><a class="btn primary" style="justify-content:center">Lihat demo ↗</a><a class="btn" style="justify-content:center">Source code</a></div></div>
+        <div class="card"><h5>PROYEK BERIKUTNYA</h5><b>Talenta Talk →</b><p style="font-size:13px;color:var(--fg3)">Platform belajar bahasa Inggris berbasis AI</p></div>
+      </div>
+    </div>
+  </div>
+  <footer><div class="wrap"><span>© 2026 Vico Triansyah Nasril</span><span class="live"><i></i> 3 ONLINE</span></div></footer>
+</div>
+
+<!-- ================= ADMIN DASHBOARD ================= -->
+<div class="screen" id="s-admin">
+  <div class="admin">
+    <aside class="sidebar">
+      <div class="brand"><span class="dot"></span>Admin</div>
+      <a class="on"><span class="ic">▦</span>Dashboard</a>
+      <div class="grp">KONTEN</div>
+      <a><span class="ic">◧</span>Projects <span class="badge" style="margin-left:auto">9</span></a>
+      <a><span class="ic">◉</span>Profile</a>
+      <a><span class="ic">◆</span>Skills</a>
+      <a><span class="ic">◷</span>Experiences</a>
+      <a><span class="ic">★</span>Achievements</a>
+      <a><span class="ic">❝</span>Testimonials</a>
+      <div class="grp">INSIGHT</div>
+      <a><span class="ic">∿</span>Analytics</a>
+      <div class="bottom"><a><span class="ic">↗</span>Lihat situs</a><a style="color:#ff7b7b"><span class="ic">⏻</span>Logout</a></div>
+    </aside>
+    <main class="main">
+      <div class="topbar"><div><h1>Selamat datang kembali, Vico</h1><p>Perubahan tersimpan langsung tampil di situs publik lewat WebSocket.</p></div><a class="btn primary sm">+ Proyek baru</a></div>
+      <div class="kpis">
+        <div class="kpi"><small>PROYEK</small><b>9</b><em>8 published · 1 draft</em></div>
+        <div class="kpi"><small>SKILLS</small><b>17</b><em>5 grup</em></div>
+        <div class="kpi"><small>PENGUNJUNG 7 HARI</small><b>128</b><em>▲ 12% vs minggu lalu</em></div>
+        <div class="kpi"><small>ONLINE SEKARANG</small><b>3</b><em style="color:var(--fg3)">live</em></div>
+      </div>
+      <div class="two">
+        <div class="panel list">
+          <div class="ph">Proyek <span class="mono" style="text-transform:none">seret ≡ untuk mengatur urutan</span><a>Kelola semua →</a></div>
+          <div class="row"><span class="drag">≡</span><div class="thumb" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_200/v1759649762/portfolio/prdnpikydtshqk08tn5b.jpg)"></div><div class="t"><b>EduTracer</b><span>Flutter, Laravel · diubah 2 hari lalu</span></div><span class="badge ok">PUBLISHED</span><div class="acts"><button>✎</button><button>🗑</button></div></div>
+          <div class="row"><span class="drag">≡</span><div class="thumb" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_200/v1759647874/portfolio/wozra1cfw7hlnh5pubch.jpg)"></div><div class="t"><b>Talenta Talk</b><span>React, Python · diubah 1 minggu lalu</span></div><span class="badge ok">PUBLISHED</span><div class="acts"><button>✎</button><button>🗑</button></div></div>
+          <div class="row"><span class="drag">≡</span><div class="thumb" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_200/v1768289313/portfolio/bpb7tesvrrovq5tcye9f.jpg)"></div><div class="t"><b>Kosify</b><span>Laravel 12, Vue 3</span></div><span class="badge ok">PUBLISHED</span><div class="acts"><button>✎</button><button>🗑</button></div></div>
+          <div class="row"><span class="drag">≡</span><div class="thumb"></div><div class="t"><b>Coba</b><span>belum ada cover</span></div><span class="badge warn">DRAFT</span><div class="acts"><button>✎</button><button>🗑</button></div></div>
+        </div>
+        <div style="display:grid;gap:14px">
+          <div class="panel"><div class="ph">Aktivitas terakhir</div><div class="activity">
+            <div><time>2 hari</time><span>Memperbarui proyek <b>EduTracer</b></span></div>
+            <div><time>4 hari</time><span>Menambah pengalaman <b>Mobile Developer</b></span></div>
+            <div><time>1 mgg</time><span>Mengurutkan ulang 17 skill</span></div>
+            <div><time>2 mgg</time><span>Menambah sertifikasi <b>Arutala</b></span></div>
+          </div></div>
+          <div class="panel"><div class="ph">Perlu perhatian</div><div class="activity">
+            <div><span style="color:var(--warn)">●</span><span>1 proyek masih <b>draft</b> (“Coba”)</span></div>
+            <div><span style="color:var(--warn)">●</span><span>Resume/CV belum diunggah di Profil</span></div>
+            <div><span style="color:var(--fg3)">●</span><span>Belum ada testimoni; section publik disembunyikan</span></div>
+          </div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ================= ADMIN EDITOR ================= -->
+<div class="screen" id="s-editor">
+  <div class="admin">
+    <aside class="sidebar">
+      <div class="brand"><span class="dot"></span>Admin</div>
+      <a><span class="ic">▦</span>Dashboard</a>
+      <div class="grp">KONTEN</div>
+      <a class="on"><span class="ic">◧</span>Projects</a>
+      <a><span class="ic">◉</span>Profile</a>
+      <a><span class="ic">◆</span>Skills</a>
+      <a><span class="ic">◷</span>Experiences</a>
+      <a><span class="ic">★</span>Achievements</a>
+      <a><span class="ic">❝</span>Testimonials</a>
+      <div class="grp">INSIGHT</div>
+      <a><span class="ic">∿</span>Analytics</a>
+      <div class="bottom"><a><span class="ic">↗</span>Lihat situs</a><a style="color:#ff7b7b"><span class="ic">⏻</span>Logout</a></div>
+    </aside>
+    <main class="main">
+      <div class="topbar"><div><p>Projects / Edit</p><h1>EduTracer</h1></div><div style="display:flex;gap:8px"><span class="badge ok" style="align-self:center">PUBLISHED</span><a class="btn sm">Lihat di situs ↗</a></div></div>
+      <div class="editor">
+        <div style="display:grid;gap:14px">
+          <div class="panel"><div class="ph">Informasi dasar</div><div class="pbody">
+            <div class="fgrid">
+              <div class="fld">Judul<input value="EduTracer"></div>
+              <div class="fld">Slug<input value="edutracer"><span class="hint">Otomatis dari judul; URL: /projects/edutracer</span></div>
+            </div>
+            <div class="fgrid">
+              <div class="fld">Peran<input value="Fullstack"></div>
+              <div class="fld">Tech stack<input value="Flutter, Laravel, Firebase, Ngrok"><span class="hint">Pisahkan dengan koma</span></div>
+            </div>
+            <div class="fld">Ringkasan (tampil di kartu)<textarea rows="3">EduTracer adalah aplikasi mobile inovatif yang dirancang untuk merevolusi cara orang tua memantau perkembangan akademik anak secara real-time.</textarea></div>
+          </div></div>
+          <div class="panel"><div class="ph">Isi (Markdown)</div>
+            <div class="tabs"><span class="on">Tulis</span><span>Pratinjau</span><span style="margin-left:auto">B · I · H2 · Link · List</span></div>
+            <div class="mdpreview">
+              <textarea>## Latar belakang
+Orang tua sulit memantau perkembangan akademik anak secara real-time...
+
+## Yang dibangun
+- Presensi digital dengan notifikasi
+- Rekap nilai dan manajemen tugas
+- Surat izin online</textarea>
+              <div class="pv"><h3>Latar belakang</h3>Orang tua sulit memantau perkembangan akademik anak secara real-time...<h3 style="margin-top:12px">Yang dibangun</h3>• Presensi digital dengan notifikasi<br>• Rekap nilai dan manajemen tugas<br>• Surat izin online</div>
+            </div>
+          </div>
+          <div class="panel"><div class="ph">Galeri <span class="mono" style="text-transform:none">seret untuk mengurutkan</span></div><div class="pbody">
+            <div class="thumbs">
+              <div style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_300/v1759650158/portfolio/h5u0vdjucarxrwwm0fhc.png)"></div>
+              <div style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_300/v1759650159/portfolio/l3iqebjbehlcsa5qmncp.png)"></div>
+              <div style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_300/v1759650160/portfolio/b1e0iyyebggrpslxk8xa.png)"></div>
+            </div>
+            <div class="drop">Tarik gambar ke sini atau <u>pilih file</u> · unggah ke Cloudinary · bisa crop</div>
+          </div></div>
+        </div>
+        <div style="display:grid;gap:14px;align-content:start">
+          <div class="panel"><div class="ph">Publikasi</div><div class="pbody" style="gap:0">
+            <div class="sw">Status: Published <i></i></div>
+            <div class="sw">Featured (kartu besar) <i class="off"></i></div>
+            <div class="fld" style="padding-top:12px">Periode<div class="fgrid"><input type="month" value="2024-02"><input type="month" value="2024-11"></div></div>
+          </div></div>
+          <div class="panel"><div class="ph">Cover</div><div class="pbody">
+            <div style="aspect-ratio:16/10;border-radius:10px;background:#333 url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_500/v1759649762/portfolio/prdnpikydtshqk08tn5b.jpg) center/cover"></div>
+            <div style="display:flex;gap:8px"><a class="btn sm">Ganti</a><a class="btn sm">Crop 16:10</a></div>
+          </div></div>
+          <div class="panel"><div class="ph">Tautan</div><div class="pbody">
+            <div class="fld">Demo URL<input value="https://youtu.be/2mkRvr5yZSw"></div>
+            <div class="fld">Repo URL<input placeholder="https://github.com/..."></div>
+          </div></div>
+        </div>
+      </div>
+      <div class="savebar"><small>Perubahan belum disimpan · validasi: judul, slug, ringkasan, isi, tech stack wajib</small><div style="display:flex;gap:8px"><a class="btn sm">Batal</a><a class="btn primary sm">Simpan perubahan</a></div></div>
+    </main>
+  </div>
+</div>
+
+<script>
+const tabs=[...document.querySelectorAll('.previewbar .tab[data-s]')];
+tabs.forEach(t=>t.onclick=()=>{tabs.forEach(x=>x.classList.remove('active'));t.classList.add('active');
+ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('s-'+t.dataset.s).classList.add('active');window.scrollTo(0,0)});
+const h0=location.hash.slice(1);if(h0){const [sc,th]=h0.split('.');const t=tabs.find(x=>x.dataset.s===sc);if(t)t.click();if(th)document.documentElement.dataset.theme=th}
+document.getElementById('themeBtn').onclick=()=>{const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'};
+</script>
+</body>
+</html>

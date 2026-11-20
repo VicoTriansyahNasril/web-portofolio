@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Descent — Preview Portofolio Vico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --fg:#f4f3ee; --fg2:rgba(244,243,238,.72); --fg3:rgba(244,243,238,.45);
+  --line:rgba(255,255,255,.12); --glass:rgba(10,12,30,.35);
+  --accent:#ffd27a; --accent2:#8fd3ff;
+  --serif:'Instrument Serif',Georgia,serif; --sans:'Geist',Inter,system-ui,sans-serif; --mono:'Geist Mono',ui-monospace,monospace;
+}
+body[data-tone="dark"]{
+  --fg:#101428; --fg2:rgba(16,20,40,.72); --fg3:rgba(16,20,40,.45);
+  --line:rgba(16,20,40,.14); --glass:rgba(255,255,255,.42); --accent:#1f3bff; --accent2:#c0571e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:auto}
+body{font-family:var(--sans);color:var(--fg);background:#03030c;-webkit-font-smoothing:antialiased;overflow-x:hidden;transition:color .8s}
+a{color:inherit;text-decoration:none}
+#bg{position:fixed;inset:0;z-index:0}
+#grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.content{position:relative;z-index:2}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3)}
+
+/* nav */
+.nav{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:22px 32px;mix-blend-mode:difference;color:#fff}
+.nav .brand{font-weight:600;display:flex;gap:10px;align-items:center}
+.nav .brand i{width:8px;height:8px;border-radius:50%;background:#fff;display:inline-block}
+.nav .links{display:flex;gap:26px;font-size:14px}
+.nav .links a{opacity:.7;transition:.2s}.nav .links a:hover,.nav .links a.on{opacity:1}
+
+/* altitude HUD */
+.hud{position:fixed;left:32px;top:50%;transform:translateY(-50%);z-index:10;display:flex;flex-direction:column;gap:18px;mix-blend-mode:difference;color:#fff}
+.hud div{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;opacity:.35;transition:.4s}
+.hud div.on{opacity:1}
+.hud div::before{content:'';width:18px;height:1px;background:#fff;transition:.4s}
+.hud div.on::before{width:34px}
+.hud .alt{font-family:var(--mono);font-size:11px;opacity:.6;margin-top:10px;letter-spacing:.1em}
+
+/* hero */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;position:relative}
+.hero .eyebrow{display:inline-flex;gap:10px;align-items:center;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg2);margin-bottom:28px}
+.hero .eyebrow i{width:8px;height:8px;border-radius:50%;background:#5be39b;box-shadow:0 0 12px #5be39b}
+.hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(56px,9vw,132px);line-height:.92;letter-spacing:-.025em}
+.hero h1 .l{display:block;overflow:hidden}
+.hero h1 .l span{display:block;transform:translateY(110%);animation:rise 1.2s cubic-bezier(.2,.8,.2,1) forwards}
+.hero h1 .l:nth-child(2) span{animation-delay:.12s}
+.hero h1 em{font-style:italic;background:linear-gradient(90deg,#fff 0%,#ffd27a 50%,#8fd3ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes rise{to{transform:none}}
+.hero p{max-width:540px;font-size:18px;color:var(--fg2);margin-top:32px;opacity:0;animation:fade 1s .6s forwards}
+.hero .cta{display:flex;gap:12px;margin-top:36px;opacity:0;animation:fade 1s .8s forwards}
+@keyframes fade{to{opacity:1}}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:999px;font-weight:600;font-size:14px;border:1px solid var(--line);backdrop-filter:blur(10px);background:var(--glass);transition:.25s;cursor:pointer}
+.btn:hover{transform:translateY(-2px);border-color:var(--fg)}
+.btn.primary{background:var(--fg);color:#03030c;border-color:transparent}
+body[data-tone="dark"] .btn.primary{color:#fff}
+.scrollhint{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--fg3)}
+.scrollhint i{width:1px;height:48px;background:linear-gradient(var(--fg3),transparent);display:block;animation:drop 1.8s infinite}
+@keyframes drop{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* sections */
+section.sec{padding:22vh 0;position:relative}
+.sechead{margin-bottom:56px;max-width:720px}
+.sechead h2{font-family:var(--serif);font-weight:400;font-size:clamp(40px,6vw,84px);line-height:.95;letter-spacing:-.02em}
+.sechead h2 em{font-style:italic;color:var(--accent)}
+.sechead p{color:var(--fg2);font-size:17px;margin-top:18px;max-width:520px}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* projects */
+.projects{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.proj{grid-column:span 4;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--glass);backdrop-filter:blur(18px);display:flex;flex-direction:column;transition:transform .5s cubic-bezier(.2,.8,.2,1),border-color .3s;transform-style:preserve-3d;position:relative}
+.proj.feat{grid-column:span 8;flex-direction:row}
+.proj::after{content:'';position:absolute;inset:0;background:radial-gradient(600px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.12),transparent 40%);opacity:0;transition:.3s;pointer-events:none}
+.proj:hover::after{opacity:1}
+.proj:hover{border-color:rgba(255,255,255,.35)}
+.proj .cover{aspect-ratio:16/10;background:#222 center/cover;position:relative}
+.proj.feat .cover{aspect-ratio:auto;flex:1.2;min-height:330px}
+.proj .cover::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 50%,rgba(3,3,12,.5))}
+.proj .body{padding:22px;display:flex;flex-direction:column;gap:10px;flex:1}
+.proj h3{font-size:21px;font-weight:600;letter-spacing:-.01em}
+.proj.feat h3{font-family:var(--serif);font-weight:400;font-size:40px;line-height:1}
+.proj p{color:var(--fg2);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.proj .meta{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3)}
+.tech{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:10px}
+.tech span{font-family:var(--mono);font-size:11px;padding:5px 9px;border-radius:7px;border:1px solid var(--line);color:var(--fg2)}
+.star{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;transition:.3s}
+.proj:hover .star{background:var(--accent);color:#03030c;border-color:transparent;box-shadow:0 0 24px var(--accent)}
+.badge{font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:4px 9px;border-radius:6px;border:1px solid var(--accent);color:var(--accent)}
+
+/* about */
+.about{display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start}
+.about .bio{font-family:var(--serif);font-size:30px;line-height:1.3}
+.about .bio+p{margin-top:20px;color:var(--fg2)}
+.facts{display:grid;margin-top:32px}
+.facts div{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px}
+.facts span:first-child{color:var(--fg3)}
+.tl{position:relative;padding-left:34px}
+.tl::before{content:'';position:absolute;left:8px;top:8px;bottom:8px;width:1px;background:linear-gradient(var(--accent),var(--line) 40%,var(--line))}
+.tl .it{position:relative;padding-bottom:34px}
+.tl .it::before{content:'';position:absolute;left:-30px;top:7px;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--fg3);background:transparent}
+.tl .it.now::before{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 25%,transparent),0 0 18px var(--accent)}
+.tl .when{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--fg3);margin-bottom:6px}
+.tl h4{font-size:18px;font-weight:600}
+.tl .org{color:var(--fg2);font-size:14px}
+.tl .type{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--fg2);margin-left:8px;vertical-align:middle}
+.tl ul{margin-top:10px;color:var(--fg2);font-size:14px;padding-left:16px;display:grid;gap:5px}
+
+/* skills */
+.skillgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sk{padding:24px;border:1px solid var(--line);border-radius:22px;background:var(--glass);backdrop-filter:blur(18px)}
+.sk h4{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--fg3);margin-bottom:16px;display:flex;justify-content:space-between}
+.sk .chips{display:flex;flex-wrap:wrap;gap:8px}
+.sk .chips span{padding:9px 13px;border-radius:12px;font-size:14px;font-weight:500;border:1px solid var(--line);background:rgba(255,255,255,.06);transition:.3s}
+body[data-tone="dark"] .sk .chips span{background:rgba(255,255,255,.5)}
+.sk .chips span:hover{transform:translateY(-3px);border-color:var(--fg)}
+
+/* achievements */
+.ach{display:grid;grid-template-columns:repeat(2,1fr);border:1px solid var(--line);border-radius:22px;overflow:hidden;backdrop-filter:blur(18px);background:var(--glass)}
+.ach a{display:grid;grid-template-columns:72px 1fr auto;gap:16px;align-items:center;padding:22px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);transition:.2s}
+.ach a:hover{background:rgba(255,255,255,.08)}
+.ach .yr{font-family:var(--serif);font-size:30px;color:var(--fg2)}
+.ach h4{font-size:15px;font-weight:600}.ach p{font-size:13px;color:var(--fg3)}
+
+/* contact */
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start}
+.contact h2{font-family:var(--serif);font-weight:400;font-size:clamp(48px,7vw,96px);line-height:.95;letter-spacing:-.02em}
+.contact h2 em{font-style:italic;color:var(--accent)}
+.contact .links{margin-top:32px;display:grid}
+.contact .links a{display:flex;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line);font-size:15px}
+.contact .links a span{color:var(--fg3)}
+.form{padding:30px;border:1px solid var(--line);border-radius:22px;background:var(--glass);backdrop-filter:blur(18px);display:grid;gap:14px}
+.form label{display:grid;gap:6px;font-size:13px;color:var(--fg2)}
+.form input,.form textarea{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--fg);font:inherit;font-size:14px;outline:none}
+body[data-tone="dark"] .form input,body[data-tone="dark"] .form textarea{background:rgba(255,255,255,.6)}
+.form input:focus,.form textarea:focus{border-color:var(--accent)}
+.form .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+footer{padding:40px 0 60px;font-size:13px;color:var(--fg3)}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.live{display:inline-flex;gap:8px;align-items:center;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-family:var(--mono);font-size:11px}
+.live i{width:7px;height:7px;border-radius:50%;background:#5be39b;box-shadow:0 0 10px #5be39b}
+.landing{min-height:40vh}
+@media(max-width:900px){.about,.contact{grid-template-columns:1fr}.proj,.proj.feat{grid-column:span 12;flex-direction:column}.skillgrid,.ach{grid-template-columns:1fr}.hud,.nav .links{display:none}}
+@media(prefers-reduced-motion:reduce){.reveal{transition:none;opacity:1;transform:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body data-tone="light">
+<canvas id="bg"></canvas>
+<div id="grain"></div>
+
+<nav class="nav">
+  <a class="brand" href="#top"><i></i>vico.dev</a>
+  <div class="links"><a href="#top" class="on">Home</a><a href="#projects">Projects</a><a href="#about">About</a><a href="#skills">Skills</a><a href="#contact">Contact</a></div>
+  <a href="#" style="font-size:14px;opacity:.8">Download CV ↓</a>
+</nav>
+
+<div class="hud">
+  <div data-st="0">DEEP SPACE</div>
+  <div data-st="1">CONSTELLATIONS</div>
+  <div data-st="2">AURORA</div>
+  <div data-st="3">STRATOSPHERE</div>
+  <div data-st="4">EARTH</div>
+  <span class="alt" id="alt">ALT 400 000 KM</span>
+</div>
+
+<div class="content">
+  <section class="hero wrap" id="top">
+    <div class="eyebrow"><i></i>Terbuka untuk peluang Frontend · Backend · Fullstack</div>
+    <h1><span class="l"><span>Vico Triansyah</span></span><span class="l"><span><em>Software Engineer.</em></span></span></h1>
+    <p>Membangun produk end-to-end: antarmuka yang intuitif, backend Go / Spring Boot / Laravel, dan mobile Flutter. Saat ini Mobile Developer di PT Neuronworks Indonesia.</p>
+    <div class="cta"><a class="btn primary" href="#projects">Mulai perjalanan ↓</a><a class="btn">GitHub</a><a class="btn">LinkedIn</a></div>
+    <div class="scrollhint"><i></i>SCROLL UNTUK TURUN</div>
+  </section>
+
+  <section class="sec wrap" id="projects" data-st="1">
+    <div class="sechead reveal"><span class="mono">01 — Rasi bintang karya</span><h2>Setiap proyek,<br><em>satu konstelasi.</em></h2><p>Proyek <i>featured</i> dari admin menjadi rasi terbesar. Urutan mengikuti drag-and-drop di panel admin.</p></div>
+    <div class="projects">
+      <a class="proj feat reveal"><div class="cover" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_1000/v1759649762/portfolio/prdnpikydtshqk08tn5b.jpg)"></div>
+        <div class="body"><div class="meta"><span class="badge">FEATURED</span><span>Fullstack · 2024</span></div><h3>EduTracer</h3><p>Aplikasi mobile untuk memantau perkembangan akademik anak secara real-time. Lolos pendanaan PKM-KI 2024.</p><div class="tech"><span>Flutter</span><span>Laravel</span><span>Firebase</span></div><div class="meta"><span>Lihat studi kasus</span><span class="star">↗</span></div></div></a>
+      <a class="proj reveal"><div class="cover" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_800/v1759647874/portfolio/wozra1cfw7hlnh5pubch.jpg)"></div>
+        <div class="body"><div class="meta"><span>Fullstack</span><span>2025</span></div><h3>Talenta Talk</h3><p>Platform belajar bahasa Inggris berbasis AI dengan analisis pengucapan.</p><div class="tech"><span>React</span><span>Python</span><span>Wav2vec2</span></div><div class="meta"><span></span><span class="star">↗</span></div></div></a>
+      <a class="proj reveal"><div class="cover" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_800/v1768289313/portfolio/bpb7tesvrrovq5tcye9f.jpg)"></div>
+        <div class="body"><div class="meta"><span>Fullstack</span><span>2026</span></div><h3>Kosify</h3><p>SaaS headless yang menghubungkan pencari kos dengan pemilik properti.</p><div class="tech"><span>Laravel 12</span><span>Vue 3</span><span>Redis</span></div><div class="meta"><span></span><span class="star">↗</span></div></div></a>
+      <a class="proj reveal"><div class="cover" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_800/v1759649257/portfolio/oexzsuaxmizxr5cfmdbx.png)"></div>
+        <div class="body"><div class="meta"><span>Fullstack</span><span>2024</span></div><h3>Presensi Karyawan</h3><p>Sistem presensi multi-role (karyawan, admin, superadmin).</p><div class="tech"><span>Spring Boot</span><span>React</span><span>PostgreSQL</span></div><div class="meta"><span></span><span class="star">↗</span></div></div></a>
+      <a class="proj reveal"><div class="cover" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_800/v1759649623/portfolio/zzi4txdsafcsuxnkkzcm.png)"></div>
+        <div class="body"><div class="meta"><span>Fullstack</span><span>2024</span></div><h3>MyRoti</h3><p>Sistem B2B untuk rantai pasok dan distribusi roti.</p><div class="tech"><span>React</span><span>Laravel</span><span>Postgres</span></div><div class="meta"><span></span><span class="star">↗</span></div></div></a>
+    </div>
+    <div class="reveal" style="text-align:center;margin-top:36px"><a class="btn">Semua proyek (9) →</a></div>
+  </section>
+
+  <section class="sec wrap" id="about" data-st="2">
+    <div class="sechead reveal"><span class="mono">02 — Di bawah aurora</span><h2>Tentang <em>saya.</em></h2></div>
+    <div class="about">
+      <div class="reveal">
+        <p class="bio">Full-stack developer lulusan D3 Teknik Komputer dan Informatika, spesialisasi frontend dengan fondasi kuat di backend dan mobile.</p>
+        <p>Saya percaya pemahaman end-to-end membuat developer lebih adaptif dan solutif. Saat ini memperdalam backend modern serta deployment dengan Docker dan CI/CD.</p>
+        <div class="facts"><div><span>Lokasi</span><span>Sukabumi, Jawa Barat</span></div><div><span>Posisi</span><span>Mobile Developer · Neuronworks</span></div><div><span>Pendidikan</span><span>D3 TKI · POLBAN</span></div></div>
+      </div>
+      <div class="tl reveal">
+        <div class="it now"><div class="when">JAN 2026 — SEKARANG</div><h4>Mobile Developer <span class="type">Penuh waktu</span></h4><div class="org">PT Neuronworks Indonesia · Bandung</div><ul><li>Marker clustering + background isolates untuk ribuan titik di Google Maps, stabil 60fps.</li><li>State management modular (GetX) untuk multi-step dynamic form ratusan input.</li><li>RASP, SSL pinning, anti-screenshot dengan startup tetap cepat.</li></ul></div>
+        <div class="it"><div class="when">MEI 2024 — SEP 2024</div><h4>Fullstack Developer Intern <span class="type">Magang</span></h4><div class="org">PT Padepokan Tujuh Sembilan · Bandung</div></div>
+        <div class="it"><div class="when">MEI 2024 — JUN 2024</div><h4>Technical Writer Intern <span class="type">Magang</span></h4><div class="org">PT Padepokan Tujuh Sembilan · Bandung</div></div>
+        <div class="it"><div class="when">DES 2023 — DES 2024</div><h4>Wakil Ketua Dept. Riset, Pendidikan &amp; Teknologi <span class="type">Organisasi</span></h4><div class="org">HIMAKOM POLBAN</div></div>
+        <div class="it"><div class="when">JUL 2022 — JUN 2025</div><h4>D3 Teknik Komputer dan Informatika <span class="type">Pendidikan</span></h4><div class="org">Politeknik Negeri Bandung</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="skills" data-st="3" data-tone="dark">
+    <div class="sechead reveal"><span class="mono">03 — Di antara awan</span><h2>Perangkat <em>kerja.</em></h2><p>Dikelompokkan sesuai grup di admin; urutan grup mengikuti pengaturan Profil.</p></div>
+    <div class="skillgrid">
+      <div class="sk reveal"><h4>FRONTEND <span>03</span></h4><div class="chips"><span>React</span><span>Vue.js</span><span>Next.js</span></div></div>
+      <div class="sk reveal"><h4>BACKEND <span>06</span></h4><div class="chips"><span>Go</span><span>Spring Boot</span><span>Laravel</span><span>Python</span><span>NodeJS</span><span>RESTful API</span></div></div>
+      <div class="sk reveal"><h4>MOBILE <span>01</span></h4><div class="chips"><span>Flutter</span></div></div>
+      <div class="sk reveal"><h4>DATABASE <span>04</span></h4><div class="chips"><span>PostgreSQL</span><span>MySQL</span><span>SQLAlchemy</span><span>GORM</span></div></div>
+      <div class="sk reveal"><h4>DEVOPS &amp; INFRA <span>03</span></h4><div class="chips"><span>Docker</span><span>CI/CD</span><span>Git &amp; GitHub</span></div></div>
+    </div>
+    <div class="sechead reveal" style="margin-top:120px"><span class="mono">04 — Sertifikasi &amp; pengakuan</span><h2>Jejak yang <em>tercatat.</em></h2></div>
+    <div class="ach reveal">
+      <a><span class="yr">2025</span><div><h4>Arutala Junior Back End Spring Boot Developer</h4><p>Arutala Lab</p></div><span>↗</span></a>
+      <a><span class="yr">2025</span><div><h4>TalentaTalk — Hak Kekayaan Intelektual</h4><p>DJKI Kemenkumham</p></div><span>↗</span></a>
+      <a><span class="yr">2024</span><div><h4>PKM — Karya Inovasi</h4><p>Kemendikbudristek</p></div><span>↗</span></a>
+      <a><span class="yr">2024</span><div><h4>EduTracer — Hak Kekayaan Intelektual</h4><p>DJKI Kemenkumham</p></div><span>↗</span></a>
+      <a><span class="yr">2024</span><div><h4>JobReady Employability Skill</h4><p>Wadhwani Foundation</p></div><span>↗</span></a>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="contact" data-st="4" data-tone="dark">
+    <div class="contact">
+      <div class="reveal"><span class="mono">05 — Mendarat</span><h2>Punya ide?<br><em>Mari bicara.</em></h2>
+        <div class="links"><a>Email <span>halo@vico.dev →</span></a><a>GitHub <span>VicoTriansyahNasril →</span></a><a>LinkedIn <span>/in/vico-triansyah-nasril →</span></a></div></div>
+      <form class="form reveal"><div class="row"><label>Nama<input placeholder="Nama Anda"></label><label>Email<input placeholder="nama@contoh.com"></label></div><label>Pesan<textarea rows="5" placeholder="Ceritakan tentang proyek Anda..."></textarea></label><div><a class="btn primary">Kirim pesan →</a></div></form>
+    </div>
+  </section>
+  <div class="landing" data-tone="dark"></div>
+  <footer data-tone="dark"><div class="wrap"><span>© 2026 Vico Triansyah Nasril · Dibangun dengan Go &amp; React</span><span class="live"><i></i> 3 ONLINE</span></div></footer>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+const canvas=document.getElementById('bg');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,400);
+const DEPTH=90; // total camera travel on Y
+const clock=new THREE.Clock();
+
+/* ---------- helpers ---------- */
+const NOISE=`
+vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);}
+vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}
+float snoise(vec3 v){const vec2 C=vec2(1.0/6.0,1.0/3.0);const vec4 D=vec4(0.0,0.5,1.0,2.0);
+vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.0-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);
+vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;i=mod289(i);
+vec4 p=permute(permute(permute(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));
+float n_=0.142857142857;vec3 ns=n_*D.wyz-D.xzx;vec4 j=p-49.0*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.0*x_);
+vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.0-abs(x)-abs(y);vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);
+vec4 s0=floor(b0)*2.0+1.0;vec4 s1=floor(b1)*2.0+1.0;vec4 sh=-step(h,vec4(0.0));vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);
+vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;
+vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0);m=m*m;return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
+float fbm(vec3 p){float f=0.0,a=0.5;for(int i=0;i<5;i++){f+=a*snoise(p);p*=2.02;a*=0.5;}return f;}`;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+const rand=(a,b)=>a+Math.random()*(b-a);
+
+/* ---------- stars (twinkle shader) ---------- */
+const N=5000, pos=new Float32Array(N*3), ph=new Float32Array(N), sz=new Float32Array(N), col=new Float32Array(N*3);
+for(let i=0;i<N;i++){pos[i*3]=rand(-90,90);pos[i*3+1]=rand(30,-DEPTH-20);pos[i*3+2]=rand(-70,8);ph[i]=Math.random()*6.28;sz[i]=Math.random()<.08?rand(2.2,3.6):rand(.6,1.6);
+ const c=new THREE.Color().setHSL(rand(.55,.68),rand(.2,.6),rand(.75,1));if(Math.random()<.12)c.setHSL(.09,.6,.85);col.set([c.r,c.g,c.b],i*3);}
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(pos,3));sg.setAttribute('phase',new THREE.BufferAttribute(ph,1));sg.setAttribute('size',new THREE.BufferAttribute(sz,1));sg.setAttribute('color',new THREE.BufferAttribute(col,3));
+const starMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:{value:0},uOpacity:{value:1},uPR:{value:renderer.getPixelRatio()}},
+ vertexShader:`attribute float phase;attribute float size;attribute vec3 color;uniform float uTime;uniform float uPR;varying float vA;varying vec3 vC;
+ void main(){vC=color;vec4 mv=modelViewMatrix*vec4(position,1.0);float tw=0.65+0.35*sin(uTime*1.5+phase*7.0);vA=tw;gl_PointSize=size*uPR*tw*(220.0/-mv.z);gl_Position=projectionMatrix*mv;}`,
+ fragmentShader:`uniform float uOpacity;varying float vA;varying vec3 vC;void main(){float d=length(gl_PointCoord-0.5);float a=smoothstep(0.5,0.05,d);gl_FragColor=vec4(vC,a*vA*uOpacity);}`});
+scene.add(new THREE.Points(sg,starMat));
+
+/* ---------- nebula ---------- */
+function nebula(y,z,scale,c1,c2){
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  uniforms:{uTime:{value:0},uOp:{value:1},c1:{value:new THREE.Color(c1)},c2:{value:new THREE.Color(c2)}},
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:NOISE+`uniform float uTime,uOp;uniform vec3 c1,c2;varying vec2 vUv;void main(){vec2 p=vUv-0.5;float r=length(p);float n=fbm(vec3(vUv*2.2,uTime*0.04));float n2=fbm(vec3(vUv*4.0+3.0,uTime*0.03));float a=smoothstep(0.55,0.0,r)*smoothstep(-0.2,0.6,n)*0.9;vec3 c=mix(c1,c2,n2*0.5+0.5);gl_FragColor=vec4(c,a*uOp);}`});
+ const mesh=new THREE.Mesh(new THREE.PlaneGeometry(scale,scale),m);mesh.position.set(rand(-14,14),y,z);mesh.rotation.z=Math.random()*6;scene.add(mesh);return m;}
+const nebs=[nebula(2,-40,120,'#5b2bb0','#0d7f9c'),nebula(-10,-55,150,'#2a1a7a','#b23a7a'),nebula(-18,-30,90,'#0f6c8a','#6a2fb8')];
+
+/* ---------- constellations (projects) ---------- */
+const PROJECTS=9, cPts=[], cSeg=[];
+for(let k=0;k<PROJECTS;k++){const cx=rand(-28,28),cy=rand(-22,-40),cz=rand(-22,-10),n=5+Math.floor(Math.random()*3);const pts=[];
+ for(let i=0;i<n;i++)pts.push(new THREE.Vector3(cx+rand(-5,5),cy+rand(-4,4),cz+rand(-2,2)));
+ for(let i=0;i<n;i++){cPts.push(pts[i]);if(i>0)cSeg.push(pts[i-1],pts[i]);}
+ if(n>5)cSeg.push(pts[1],pts[n-1]);}
+const lg=new THREE.BufferGeometry().setFromPoints(cSeg);
+const lineMat=new THREE.LineBasicMaterial({color:0xbfe3ff,transparent:true,opacity:.55,blending:THREE.AdditiveBlending});
+const lines=new THREE.LineSegments(lg,lineMat);scene.add(lines);
+const cg=new THREE.BufferGeometry().setFromPoints(cPts);
+const cMat=new THREE.PointsMaterial({color:0xffffff,size:1.3,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false,map:dotTex(),sizeAttenuation:true});
+scene.add(new THREE.Points(cg,cMat));
+function dotTex(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.3,'rgba(255,255,255,.6)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);}
+function softTex(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');const r=g.createRadialGradient(128,128,0,128,128,128);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(.45,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,256,256);return new THREE.CanvasTexture(c);}
+
+/* ---------- aurora ---------- */
+const auroraMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+ uniforms:{uTime:{value:0},uOp:{value:0}},
+ vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+ fragmentShader:NOISE+`uniform float uTime,uOp;varying vec2 vUv;void main(){float x=vUv.x*3.0;float n=fbm(vec3(x*1.2,uTime*0.12,0.0));float curtain=smoothstep(0.15,0.85,n*0.5+0.5);float n3=snoise(vec3(x*6.0+uTime*0.3,vUv.y*2.0,uTime*0.1))*0.5+0.5;float v=pow(1.0-vUv.y,1.4)*smoothstep(0.0,0.25,vUv.y);float a=curtain*v*(0.6+0.4*n3);vec3 c=mix(vec3(0.1,0.95,0.55),vec3(0.55,0.2,0.95),smoothstep(0.2,0.9,vUv.y+n*0.3));c=mix(c,vec3(0.2,0.6,1.0),n3*0.3);gl_FragColor=vec4(c,a*uOp*1.9);}`});
+const aurora=new THREE.Mesh(new THREE.PlaneGeometry(200,64,1,1),auroraMat);aurora.position.set(0,-38,-48);aurora.rotation.x=-.25;scene.add(aurora);
+
+/* ---------- clouds ---------- */
+const cloudTex=softTex();const clouds=[];
+for(let i=0;i<110;i++){const m=new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:0,depthWrite:false,color:i%3?0xffffff:0xffe6cc});const s=new THREE.Sprite(m);
+ const sc=rand(14,44);s.scale.set(sc*rand(1.4,2.6),sc,1);s.position.set(rand(-90,90),rand(-50,-96),rand(-55,-4));s.userData={base:rand(.25,.6),dx:rand(-.3,.3)};clouds.push(s);scene.add(s);}
+
+/* ---------- sun + horizon glow ---------- */
+const sun=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex(),color:0xffd9a0,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));sun.scale.set(120,120,1);sun.position.set(44,-82,-70);scene.add(sun);
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex(),color:0xff9a5c,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));glow.scale.set(420,140,1);glow.position.set(10,-86,-75);scene.add(glow);
+
+/* ---------- earth ---------- */
+const earthMat=new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uSun:{value:new THREE.Vector3(.5,.6,.6).normalize()}},
+ vertexShader:`varying vec3 vN;varying vec3 vP;varying vec3 vW;void main(){vN=normalize(normalMatrix*normal);vP=position;vW=normalize((modelMatrix*vec4(normal,0.0)).xyz);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+ fragmentShader:NOISE+`uniform float uTime;uniform vec3 uSun;varying vec3 vN;varying vec3 vP;varying vec3 vW;
+ void main(){vec3 p=normalize(vP);float n=fbm(p*2.3+vec3(1.7,0.0,0.0));float land=smoothstep(0.02,0.10,n);float n2=fbm(p*9.0);
+ vec3 ocean=mix(vec3(0.02,0.18,0.45),vec3(0.05,0.35,0.65),n2*0.5+0.5);vec3 earth=mix(vec3(0.12,0.38,0.14),vec3(0.55,0.5,0.28),smoothstep(0.1,0.35,n2+n));
+ float ice=smoothstep(0.78,0.92,abs(p.y));vec3 base=mix(ocean,earth,land);base=mix(base,vec3(0.92,0.95,1.0),ice);
+ float cl=smoothstep(0.25,0.6,fbm(p*4.0+vec3(uTime*0.01,0.0,0.0)));base=mix(base,vec3(1.0),cl*0.75);
+ float diff=max(dot(vW,uSun),0.0);float rim=pow(1.0-max(dot(vN,vec3(0.0,0.0,1.0)),0.0),2.5);
+ vec3 c=base*(0.08+diff*1.1)+vec3(0.35,0.6,1.0)*rim*0.9;gl_FragColor=vec4(c,1.0);}`});
+const earth=new THREE.Mesh(new THREE.SphereGeometry(34,96,96),earthMat);earth.position.set(0,-DEPTH-46,-28);scene.add(earth);
+const atmo=new THREE.Mesh(new THREE.SphereGeometry(36.5,64,64),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false,
+ vertexShader:`varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+ fragmentShader:`varying vec3 vN;void main(){float i=pow(0.72-dot(vN,vec3(0,0,1.0)),3.0);gl_FragColor=vec4(0.4,0.7,1.0,1.0)*i*1.6;}`}));atmo.position.copy(earth.position);scene.add(atmo);
+
+/* ---------- background keyframes ---------- */
+const KEY=[[0,'#03030c'],[.32,'#06072a'],[.5,'#0b1548'],[.66,'#2b4aa6'],[.78,'#6f9fe0'],[.88,'#b9c6e6'],[.95,'#e8cfc0'],[1,'#dfe6f0']].map(([t,c])=>[t,new THREE.Color(c)]);
+const bgC=new THREE.Color();function bgAt(p){for(let i=1;i<KEY.length;i++){if(p<=KEY[i][0]){const t=(p-KEY[i-1][0])/(KEY[i][0]-KEY[i-1][0]);return bgC.copy(KEY[i-1][1]).lerp(KEY[i][1],t)}}return bgC.copy(KEY.at(-1)[1])}
+scene.fog=new THREE.Fog(0x03030c,60,200);
+
+/* ---------- scroll + mouse ---------- */
+let target=0,p=0,mx=0,my=0,smx=0,smy=0;
+function onScroll(){const max=document.documentElement.scrollHeight-innerHeight;target=max>0?scrollY/max:0}
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+const qp=new URLSearchParams(location.search).get('p');if(qp){const max=document.documentElement.scrollHeight-innerHeight;const v=parseFloat(qp);target=v;p=v;document.querySelector('.content').style.transform=`translateY(${-max*v}px)`;document.documentElement.style.overflow='hidden';document.querySelectorAll('.reveal').forEach(e=>e.classList.add('in'));document.querySelectorAll('[data-tone]').forEach(sec=>{const r=sec.getBoundingClientRect();if(r.top<innerHeight*.55&&r.bottom>innerHeight*.45)document.body.dataset.tone=sec.dataset.tone});}
+addEventListener('pointermove',e=>{mx=(e.clientX/innerWidth-.5)*2;my=(e.clientY/innerHeight-.5)*2});
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+
+const hud=[...document.querySelectorAll('.hud div')],altEl=document.getElementById('alt');
+function tick(){
+ const t=clock.getElapsedTime();
+ p+=(target-p)*0.07;smx+=(mx-smx)*.05;smy+=(my-smy)*.05;
+ camera.position.set(smx*2.5,-p*DEPTH-smy*1.5,12-p*4);
+ camera.rotation.set(-smoothL(p)*0.35- smy*0.03,-smx*0.04,0);
+ starMat.uniforms.uTime.value=t;starMat.uniforms.uOpacity.value=1-smooth(.62,.86,p);
+ nebs.forEach((m,i)=>{m.uniforms.uTime.value=t+i*7;m.uniforms.uOp.value=(1-smooth(.3,.52,p))*.9});
+ const segs=cSeg.length/2;lg.setDrawRange(0,Math.floor(segs*smooth(.1,.38,p)));lineMat.opacity=.55*(1-smooth(.5,.62,p));cMat.opacity=smooth(.05,.2,p)*(1-smooth(.52,.65,p));
+ auroraMat.uniforms.uTime.value=t;auroraMat.uniforms.uOp.value=smooth(.34,.5,p)*(1-smooth(.68,.8,p));
+ const cv=smooth(.58,.72,p)*(1-smooth(.93,1,p)*.5);clouds.forEach((s,i)=>{s.material.opacity=s.userData.base*cv;s.position.x+=s.userData.dx*.01;if(s.position.x>90)s.position.x=-90;if(s.position.x<-90)s.position.x=90});
+ sun.material.opacity=smooth(.72,.9,p)*.95;glow.material.opacity=smooth(.7,.92,p)*.7;
+ earthMat.uniforms.uTime.value=t;earth.rotation.y=t*.02;
+ bgAt(p);scene.background=bgC;scene.fog.color.copy(bgC);scene.fog.near=lerp(70,30,smooth(.6,.9,p));scene.fog.far=lerp(220,140,smooth(.6,.9,p));
+ // HUD
+ const st=p<.12?0:p<.42?1:p<.62?2:p<.85?3:4;hud.forEach((h,i)=>h.classList.toggle('on',i===st));
+ const km=Math.round(lerp(400000,0,Math.pow(p,1.6)));altEl.textContent='ALT '+km.toLocaleString('id-ID').replace(/\./g,' ')+' KM';
+ renderer.render(scene,camera);requestAnimationFrame(tick);
+}
+function smoothL(p){return smooth(.8,1,p)}
+tick();
+
+/* ---------- reveal + tone ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+const tones=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)document.body.dataset.tone=e.target.dataset.tone||'light'}),{rootMargin:'-45% 0px -45% 0px'});
+document.querySelectorAll('section,.landing,footer').forEach(s=>tones.observe(s));
+const navLinks=[...document.querySelectorAll('.nav .links a')];
+const navIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){navLinks.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('section[id]').forEach(s=>navIO.observe(s));
+document.querySelectorAll('.proj').forEach(c=>{c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;c.style.setProperty('--mx',x*100+'%');c.style.setProperty('--my',y*100+'%');c.style.transform=`perspective(900px) rotateX(${(0.5-y)*6}deg) rotateY(${(x-0.5)*6}deg) translateY(-4px)`});c.addEventListener('pointerleave',()=>c.style.transform='')});
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const el=document.querySelector(a.getAttribute('href'));if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth'})}}));
+</script>
+</body>
+</html>

@@ -16,6 +16,7 @@ type Project struct {
 	Role        string     `json:"role" gorm:"size:40"`
 	Status      string     `json:"status" gorm:"size:20;default:published;index"`
 	IsFeatured  bool       `json:"is_featured" gorm:"default:false"`
+	World       string     `json:"world" gorm:"size:20"` // planet diorama on the public site; empty = auto
 	ViewCount   int        `json:"view_count" gorm:"default:0"`
 	SortOrder   *int       `json:"sort_order" gorm:"index"`
 	StartDate   *time.Time `json:"start_date"`
