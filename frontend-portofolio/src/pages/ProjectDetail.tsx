@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Link as RouterLink,
   useLocation,
@@ -18,11 +18,7 @@ import {
   type ProjectView,
 } from "@/features/ascend/useAscendData";
 import { BODY_COLOR, bodyForIndex } from "@/features/ascend/engine/realPlanets";
-import {
-  acquireWorlds,
-  drawPlanet,
-  releaseWorlds,
-} from "@/features/ascend/engine/planets";
+import Planet3D from "@/features/ascend/stage3d/Planet3D";
 
 export default function ProjectDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -38,7 +34,6 @@ export default function ProjectDetail() {
   const [lightbox, setLightbox] = useState(false);
   const [photo, setPhoto] = useState(0);
   const [shown, setShown] = useState(false);
-  const planetRef = useRef<HTMLCanvasElement>(null);
 
   // where this project sits in the orbit, and its body
   const index = useMemo(
@@ -69,26 +64,6 @@ export default function ProjectDetail() {
     const t = setTimeout(() => setShown(true), 40);
     return () => clearTimeout(t);
   }, [slug]);
-  useEffect(() => {
-    void acquireWorlds();
-    const cv = planetRef.current;
-    if (!cv || !view) return () => releaseWorlds();
-    const x = cv.getContext("2d")!;
-    x.setTransform(2, 0, 0, 2, 0, 0);
-    let raf = 0;
-    const t0 = performance.now();
-    const f = (now: number) => {
-      x.clearRect(0, 0, 320, 320);
-      drawPlanet(x, view.body, 160, 160, 88, (now - t0) / 1000);
-      raf = requestAnimationFrame(f);
-    };
-    raf = requestAnimationFrame(f);
-    return () => {
-      cancelAnimationFrame(raf);
-      releaseWorlds();
-    };
-    // isLoading/data: the canvas only mounts once loading ends, which may be after `view` settles
-  }, [view, isLoading, data]);
 
   const gallery = useMemo(() => data?.gallery || [], [data]);
   const images = useMemo(
@@ -172,7 +147,7 @@ export default function ProjectDetail() {
             </p>
           )}
         </div>
-        <canvas ref={planetRef} width={640} height={640} aria-hidden="true" />
+        <Planet3D body={view.body} label={data.title} />
       </div>
       <div className="dmeta">
         <div>

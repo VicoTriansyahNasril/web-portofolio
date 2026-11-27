@@ -1497,14 +1497,14 @@ section.sec {
   transform: none;
   transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s;
 }
-.asc .dhead canvas {
+.asc .dhead .dplanet {
   opacity: 0;
   transform: scale(0.35) rotate(-30deg);
   transition:
     opacity 0.3s,
     transform 0.3s;
 }
-.asc .detail.in .dhead canvas {
+.asc .detail.in .dhead .dplanet {
   opacity: 1;
   transform: none;
   transition:
@@ -1603,7 +1603,7 @@ section.sec {
   max-width: 680px;
   margin-top: 22px;
 }
-.asc .dhead canvas {
+.asc .dhead .dplanet {
   width: 320px;
   height: 320px;
   justify-self: end;
@@ -1743,7 +1743,7 @@ section.sec {
   .asc .dhead {
     grid-template-columns: 1fr;
   }
-  .asc .dhead canvas {
+  .asc .dhead .dplanet {
     justify-self: start;
     width: 200px;
     height: 200px;
@@ -1774,14 +1774,14 @@ section.sec {
   .asc .detail.open,
   .asc .detail .st,
   .asc .dhead h1 span,
-  .asc .dhead canvas,
+  .asc .dhead .dplanet,
   .asc .dmeta div,
   .asc .dcover .frame img {
     transition: none !important;
   }
   .asc .detail .st,
   .asc .dhead h1 span,
-  .asc .dhead canvas,
+  .asc .dhead .dplanet,
   .asc .dmeta div,
   .asc .dcover .frame img {
     opacity: 1;
@@ -1811,7 +1811,7 @@ section.sec {
   transform: none;
   transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s;
 }
-.asc .dpage.in .dhead canvas {
+.asc .dpage.in .dhead .dplanet {
   opacity: 1;
   transform: none;
   transition:
@@ -1876,7 +1876,7 @@ section.sec {
 @media (prefers-reduced-motion: reduce) {
   .asc .dpage .st,
   .asc .dpage .dhead h1 span,
-  .asc .dpage .dhead canvas,
+  .asc .dpage .dhead .dplanet,
   .asc .dpage .dmeta div,
   .asc .dpage .dcover .frame img {
     transition: none !important;
@@ -2233,7 +2233,8 @@ body.asc-body {
 }
 
 /* 3D planet stage: the highlighted planet (stage3d) and what sits above it (front), both under the content */
-.asc #stage3d {
+.asc #stage3d,
+.asc .stage3d {
   position: fixed;
   z-index: 0;
   pointer-events: none;
@@ -2365,4 +2366,10 @@ body.asc-inspecting .asc .nexthint {
     font-size: 9px;
     max-width: calc(100vw - 32px);
   }
+}
+
+.asc .dplanet canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
