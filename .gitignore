@@ -40,3 +40,4 @@ dist/
 build/
 .DS_Store
 .rudis/.current-feature
+.superpowers/
