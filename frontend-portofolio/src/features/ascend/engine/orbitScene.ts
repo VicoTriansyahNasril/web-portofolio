@@ -19,6 +19,7 @@ import { SystemScene } from "./scene/system";
 import { drawNextPreview, workPlanet } from "./scene/flyThrough";
 import { Ground, drawDuskSky, drawHorizon } from "./scene/landing";
 import { runDive } from "./scene/dive";
+import { isScrollLocked } from "../stage3d/scrollLock";
 
 export interface ScenePlanet {
   key: BodyKey;
@@ -217,8 +218,8 @@ export class OrbitScene {
       else if (scrollY < this.VH * 0.25 && !this.reduce)
         this.system.meteors.spawn(e.clientX + 90, e.clientY - 60, true); // wish on the sky
     });
-    const blocked = () =>
-      this.warping || document.body.dataset.ascLocked === "1";
+    // while a planet is inspected the scroll lock cancels the input itself; the scene just ignores it
+    const blocked = () => this.warping || isScrollLocked();
     this.on(
       "wheel",
       (e) => {
