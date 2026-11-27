@@ -2231,3 +2231,138 @@ body.asc-body {
     -webkit-line-clamp: 3;
   }
 }
+
+/* 3D planet stage: the highlighted planet (stage3d) and what sits above it (front), both under the content */
+.asc #stage3d {
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  visibility: hidden; /* the stage shows it once it draws */
+}
+.asc #front {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+/* keyboard entry to turn the planet: invisible until focused (pointer clicks are hit-tested by the scene) */
+.asc .inspect-btn {
+  position: fixed;
+  z-index: 5;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+.asc .inspect-btn.on {
+  visibility: visible;
+}
+.asc .inspect-btn:focus-visible {
+  opacity: 1;
+  outline: 1px dashed var(--amber);
+  outline-offset: 8px;
+}
+.asc .inspect-tip {
+  position: fixed;
+  z-index: 16;
+  pointer-events: none;
+  transform: translate(14px, 14px);
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(7, 8, 15, 0.7);
+  backdrop-filter: blur(6px);
+  color: var(--fg2);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.asc .inspect-tip.on {
+  opacity: 1;
+}
+.asc .inspect-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(224, 164, 88, 0.45);
+  background: rgba(7, 8, 15, 0.7);
+  backdrop-filter: blur(6px);
+  color: var(--fg2);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.asc .inspect-bar.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+.asc .inspect-bar button {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--fg);
+  font-size: 12px;
+  cursor: pointer;
+}
+.asc .inspect-bar button:hover,
+.asc .inspect-bar button:focus-visible {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+body.asc-can-inspect {
+  cursor: pointer;
+}
+body.asc-inspecting,
+body.asc-inspecting .asc * {
+  cursor: grab;
+}
+body.asc-grabbing,
+body.asc-grabbing .asc * {
+  cursor: grabbing;
+}
+body.asc-inspecting .asc .inspect-bar button {
+  cursor: pointer;
+}
+body.asc-inspecting .asc .nexthint {
+  opacity: 0;
+  pointer-events: none;
+}
+.asc .inspect-bar .k-touch {
+  display: none;
+}
+@media (hover: none) {
+  .asc .inspect-bar .k-mouse {
+    display: none;
+  }
+  .asc .inspect-bar .k-touch {
+    display: inline;
+  }
+}
+@media (max-width: 720px) {
+  .asc .inspect-bar {
+    font-size: 9px;
+    max-width: calc(100vw - 32px);
+  }
+}

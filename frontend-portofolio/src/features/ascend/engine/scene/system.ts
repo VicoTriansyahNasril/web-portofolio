@@ -128,11 +128,21 @@ export class SystemScene {
     return { pos, sysc, base, sysA };
   }
 
-  /** draw the hero + overview; returns the body positions (used for hover hit-tests and the dive) */
-  draw(cx: CanvasRenderingContext2D, f: SystemFrame): Pos[] {
+  /**
+   * Draw the hero + overview from `positions()`. `front` receives what must sit above the hero planet
+   * (the dawn on its limb, the rover) because the planet itself may be drawn by the 3D stage in between;
+   * with `skipHero` the 2D hero planet is left out for that reason.
+   */
+  draw(
+    cx: CanvasRenderingContext2D,
+    front: CanvasRenderingContext2D,
+    f: SystemFrame,
+    P: ReturnType<SystemScene["positions"]>,
+    skipHero: boolean,
+  ) {
     const { W, H, t, h, dawn } = f,
       L = this.L;
-    const { pos, sysc, base, sysA } = this.positions(f);
+    const { pos, sysc, base, sysA } = P;
     const sunR = Math.min(W, H) * 0.05,
       live = f.reduce ? 0 : 1;
     const op = pos[0];
@@ -218,9 +228,11 @@ export class SystemScene {
         );
       if (o.i === 0 && sysA > 0)
         drawProbe(cx, o.x, o.y, o.r * 1.9, t, sysA, true);
-      cx.globalAlpha = o.a * depth;
-      drawPlanet(cx, this.planets[o.i].key, o.x, o.y, o.r, t, o.l);
-      cx.globalAlpha = 1;
+      if (!(skipHero && o.i === 0)) {
+        cx.globalAlpha = o.a * depth;
+        drawPlanet(cx, this.planets[o.i].key, o.x, o.y, o.r, t, o.l);
+        cx.globalAlpha = 1;
+      }
       if (o.i === 0 && sysA > 0)
         drawProbe(cx, o.x, o.y, o.r * 1.9, t, sysA, false);
     };
@@ -246,7 +258,7 @@ export class SystemScene {
     // camper rover parked on the hero planet's limb, fading as the camera pulls back
     if (op && dawn > 0)
       drawDawnLimb(
-        cx,
+        front,
         op.x,
         op.y,
         op.r,
@@ -255,7 +267,7 @@ export class SystemScene {
       );
     if (op && h < 0.3)
       drawRover(
-        cx,
+        front,
         op.x,
         op.y,
         op.r,
@@ -265,6 +277,5 @@ export class SystemScene {
         t,
         1 - sm(0.02, 0.25, h),
       );
-    return pos;
   }
 }

@@ -4,13 +4,15 @@
  *   → landing on a home planet → descent through the atmosphere into a dusk sky with mountains + city lights.
  *
  * This class wires the pieces together (scene/*): the cinematic scroll controller, the star field, the
- * hero + overview, the fly-through, the landing and the dive. React renders the DOM; this class only reads
- * layout and toggles classes / inline opacity on it.
+ * hero + overview, the fly-through, the landing and the dive. The highlighted planet (hero Earth, the active
+ * project) is handed to the 3D stage (stage3d/FocusStage), which the visitor can click and turn; when it
+ * cannot draw, the planet is drawn in 2D here. React renders the DOM; this class only reads layout and
+ * toggles classes / inline opacity on it.
  * DOM contract: elements inside `root` carrying the data-* attributes queried in `bind()`.
  */
 import { clamp, ease, sm, prefersReducedMotion } from "./math";
 import { dawnLevel } from "./heroVista";
-import type { BodyKey } from "./bodies";
+import { DEFAULT_LIGHT, type BodyKey } from "./bodies";
 import { drawPlanet } from "./planets";
 import { layoutFor, type Layout, type Pos } from "./scene/layout";
 import { CinematicScroll, HOLD_MS } from "./scene/cinematicScroll";
@@ -19,7 +21,12 @@ import { SystemScene } from "./scene/system";
 import { drawNextPreview, workPlanet } from "./scene/flyThrough";
 import { Ground, drawDuskSky, drawHorizon } from "./scene/landing";
 import { runDive } from "./scene/dive";
-import { isScrollLocked } from "../stage3d/scrollLock";
+import { isScrollLocked, unlockAll } from "../stage3d/scrollLock";
+import { FocusStage } from "../stage3d/FocusStage";
+
+/** the hero planet is 3D until this pull-back progress, cross-fading to 2D from HERO_FADE */
+const HERO_FADE = 0.12,
+  HERO_3D_END = 0.2;
 
 export interface ScenePlanet {
   key: BodyKey;
@@ -29,6 +36,8 @@ export interface ScenePlanet {
 export interface SceneOptions {
   onOpen: (index: number) => void;
   forcedSy?: number | null;
+  /** keep every planet 2D (dev: ?no3d=1) */
+  no3d?: boolean;
 }
 
 export class OrbitScene {
@@ -56,10 +65,14 @@ export class OrbitScene {
   private hoverSys = -1;
   private curWork: { i: number; x: number; y: number; r: number } | null = null;
   private warping = false;
+  /** the warp overlay is up (the 2D copy of the planet has taken over) */
+  private diving = false;
+  private dead = false;
   private stars = new Starfield();
   private ground = new Ground();
   private system: SystemScene;
   private scroll: CinematicScroll;
+  private fx!: FocusStage;
   private touchY: number | null = null;
   private off: Array<() => void> = [];
   // DOM
@@ -93,6 +106,18 @@ export class OrbitScene {
       vh: () => this.VH,
     });
     this.bind();
+    this.fx = new FocusStage(
+      {
+        stage: this.q<HTMLCanvasElement>("[data-stage3d]"),
+        front: this.q<HTMLCanvasElement>("[data-front]"),
+        button: this.q<HTMLButtonElement>("[data-inspect]"),
+        tip: this.q("[data-inspect-tip]"),
+        bar: this.q("[data-inspect-bar]"),
+        close: this.q<HTMLButtonElement>("[data-inspect-close]"),
+      },
+      [...new Set(planets.map((p) => p.key))],
+      { reduce: this.reduce, disabled: !!opts.no3d },
+    );
     this.size();
     this.listen();
     this.sy = opts.forcedSy ?? scrollY;
@@ -103,6 +128,9 @@ export class OrbitScene {
     cancelAnimationFrame(this.raf);
     this.off.forEach((f) => f());
     this.off = [];
+    this.dead = true;
+    this.fx.destroy();
+    unlockAll();
     document.body.style.cursor = "";
   }
 
@@ -110,6 +138,7 @@ export class OrbitScene {
 
   /** fly to scene i: 0 = hero, 1 = solar system, 2.. = projects, last = landing */
   goIndex(i: number) {
+    this.fx.exitInspect();
     const s = this.stops();
     this.scroll.glideTo(s[clamp(i, 0, s.length - 1)]);
   }
@@ -120,11 +149,13 @@ export class OrbitScene {
   }
   /** jump to an absolute scroll position without animation */
   setScroll(y: number) {
+    this.fx.exitInspect();
     scrollTo(0, y);
     this.sy = y;
     this.scroll.release();
   }
   next() {
+    this.fx.exitInspect();
     this.scroll.go(1);
   }
   /** swap the open handler without rebuilding the scene */
@@ -136,9 +167,18 @@ export class OrbitScene {
   dive(i: number) {
     if (this.warping) return;
     if (this.reduce) {
+      this.fx.exitInspect();
       this.opts.onOpen(i);
       return;
     }
+    // the dive is drawn in 2D: let a turned 3D planet ease back to its normal pose first, so the handover
+    // to the 2D copy on the warp canvas does not jump
+    this.warping = true;
+    void this.fx.settle(500).then(() => this.startDive(i));
+  }
+  private startDive(i: number) {
+    if (this.dead) return;
+    this.diving = true;
     const origin =
       this.curWork && this.curWork.i === i
         ? this.curWork
@@ -147,7 +187,6 @@ export class OrbitScene {
             y: this.H * 0.52,
             r: Math.min(this.W, this.H) * 0.2,
           });
-    this.warping = true;
     runDive(
       this.warpCv,
       this.W,
@@ -156,7 +195,7 @@ export class OrbitScene {
       this.planets[i].key,
       this.t0,
       () => this.opts.onOpen(i),
-      () => (this.warping = false),
+      () => (this.warping = this.diving = false),
     );
   }
 
@@ -192,6 +231,7 @@ export class OrbitScene {
     this.cv.width = this.W * D;
     this.cv.height = this.H * D;
     this.cx.setTransform(D, 0, 0, D, 0, 0);
+    this.fx.size(this.W, this.H, D);
   };
   private on<K extends keyof WindowEventMap>(
     type: K,
@@ -209,10 +249,12 @@ export class OrbitScene {
         this.tmx = e.clientX / this.W - 0.5;
         this.tmy = e.clientY / this.H - 0.5;
         this.hover(e);
+        this.fx.hover(e);
       },
       { passive: true },
     );
     this.on("click", (e) => {
+      if (this.fx.click(e)) return; // click on the highlighted planet: turn it
       if ((e.target as HTMLElement).closest("a,button")) return;
       if (this.hoverSys >= 0) this.dive(this.hoverSys);
       else if (scrollY < this.VH * 0.25 && !this.reduce)
@@ -402,6 +444,16 @@ export class OrbitScene {
     const after = clamp((sy - wTop - wLen) / OUT, 0, 1);
     const post = Math.max(0, (sy - wTop - wLen - OUT) / VH);
     cx.clearRect(0, 0, W, H);
+    const heroOn = wRaw < 0 || N === 0;
+    this.fx.beginFront(heroOn && h < 0.36, W, H); // rover + dawn limb live above the planet
+    this.fx.step(
+      dt,
+      h > 0.02 || (inWork && wRaw >= 0 && (loc < 0.3 || loc > 0.65)),
+    );
+    // settled = the page is not gliding, so the visitor can stop and turn the planet
+    const settled =
+      !this.scroll.ctl.active && Math.abs(scrollY - sy) < 2 && !this.diving;
+    let focused = false;
     // night → dawn cycle, only while the hero is on screen
     const dawn =
       this.reduce || (N > 0 && wRaw >= 0)
@@ -442,12 +494,13 @@ export class OrbitScene {
     this.progEl.style.opacity = wRaw < 0.995 ? "1" : "0";
     if (after >= 1) {
       this.clearWork();
+      this.fx.show(null, { label: "", canInspect: false });
       return;
     }
 
     // hero close-up planet pulling back into the solar system
-    if (wRaw < 0 || N === 0) {
-      this.sysPos = this.system.draw(cx, {
+    if (heroOn) {
+      const sf = {
         W,
         H,
         VH,
@@ -461,7 +514,31 @@ export class OrbitScene {
         dawn,
         reduce: this.reduce,
         hoverSys: this.hoverSys,
-      });
+      };
+      const P = this.system.positions(sf),
+        op = P.pos[0];
+      let skipHero = false;
+      if (op && h < HERO_3D_END && !this.diving) {
+        // the close-up planet is 3D; it cross-fades over the full 2D planet before the overview takes over
+        focused = this.fx.show(
+          {
+            body: this.planets[0].key,
+            x: op.x,
+            y: op.y,
+            r: op.r,
+            alpha: op.a * (1 - sm(HERO_FADE, HERO_3D_END, h)),
+            light: op.l,
+            t,
+          },
+          {
+            label: this.planets[0].title,
+            canInspect: settled && scrollY < 4,
+          },
+        );
+        skipHero = focused && h < HERO_FADE;
+      }
+      this.system.draw(cx, this.fx.front, sf, P, skipHero);
+      this.sysPos = P.pos;
       this.heroText.style.opacity = String(1 - sm(0.05, 0.4, h));
       this.heroText.style.transform = `translateY(${-h * 60}px)`;
       if (this.scrollHint)
@@ -478,9 +555,28 @@ export class OrbitScene {
     if (inWork && wRaw >= 0) {
       this.workhead.classList.toggle("on", wRaw < 1);
       const wp = workPlanet(W, H, mx, my, loc);
-      cx.globalAlpha = wp.alpha;
-      drawPlanet(cx, this.planets[seg].key, wp.x, wp.y, wp.r, t);
-      cx.globalAlpha = 1;
+      focused =
+        !this.diving &&
+        this.fx.show(
+          {
+            body: this.planets[seg].key,
+            x: wp.x,
+            y: wp.y,
+            r: wp.r,
+            alpha: wp.alpha,
+            light: DEFAULT_LIGHT,
+            t,
+          },
+          {
+            label: this.planets[seg].title,
+            canInspect: settled && loc > 0.3 && loc < 0.65,
+          },
+        );
+      if (!focused) {
+        cx.globalAlpha = wp.alpha;
+        drawPlanet(cx, this.planets[seg].key, wp.x, wp.y, wp.r, t);
+        cx.globalAlpha = 1;
+      }
       this.curWork = { i: seg, x: wp.x, y: wp.y, r: wp.r };
       if (seg < N - 1)
         drawNextPreview(cx, W, H, this.planets[seg + 1].key, loc, t);
@@ -489,6 +585,7 @@ export class OrbitScene {
       );
       this.progs.forEach((b, i) => b.classList.toggle("on", i === seg));
     } else this.clearWork();
+    if (!focused) this.fx.show(null, { label: "", canInspect: false });
   }
   private clearWork() {
     this.curWork = null;

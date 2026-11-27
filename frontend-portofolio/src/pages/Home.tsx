@@ -48,6 +48,8 @@ export default function Home() {
   const debugY = import.meta.env.DEV
     ? new URLSearchParams(location.search).get("y")
     : null; // dev only: ?y=<px> skips the intro and opens at a scroll position
+  const no3d =
+    import.meta.env.DEV && new URLSearchParams(location.search).has("no3d"); // dev only: 2D planets
   const [introDone, setIntroDone] = useState(
     () => introAlreadyShown() || !!debugY,
   );
@@ -83,7 +85,7 @@ export default function Home() {
     const scene = new OrbitScene(
       rootRef.current,
       projects.map((p) => ({ key: p.body, color: p.color, title: p.title })),
-      { onOpen: openProject },
+      { onOpen: openProject, no3d },
     );
     sceneRef.current = scene;
     return () => {
@@ -179,7 +181,33 @@ export default function Home() {
       {ready && (
         <>
           <canvas id="scene" data-scene aria-hidden="true" />
+          <canvas id="stage3d" data-stage3d aria-hidden="true" />
+          <canvas id="front" data-front aria-hidden="true" />
           <canvas id="warp" data-warp aria-hidden="true" />
+          <button
+            type="button"
+            className="inspect-btn"
+            data-inspect
+            aria-label="Putar planet"
+          />
+          <div className="inspect-tip" data-inspect-tip aria-hidden="true">
+            Klik untuk memutar
+          </div>
+          <div className="inspect-bar" data-inspect-bar role="status">
+            <span className="k-mouse">
+              Seret untuk memutar · Esc untuk keluar
+            </span>
+            <span className="k-touch">
+              Geser untuk memutar · ketuk ✕ untuk keluar
+            </span>
+            <button
+              type="button"
+              data-inspect-close
+              aria-label="Tutup mode putar"
+            >
+              ✕
+            </button>
+          </div>
           <div className="syslbl" data-syslbl />
           <button
             type="button"
