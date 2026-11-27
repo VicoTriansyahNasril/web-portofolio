@@ -1,7 +1,6 @@
 /**
  * Planet drawing for the 2D scene: realistic solar-system bodies (see realPlanets.ts).
  * Textures load in the background; until they arrive a shaded disk in the body's colour is drawn.
- * The admin world picker still uses the engraved "atlas" worlds (atlasPlanets.ts).
  */
 import {
   BODY_KEYS,

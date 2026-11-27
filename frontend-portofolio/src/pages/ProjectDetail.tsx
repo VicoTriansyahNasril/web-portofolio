@@ -17,7 +17,6 @@ import {
   monthYear,
   type ProjectView,
 } from "@/features/ascend/useAscendData";
-import { assignWorlds } from "@/features/ascend/worldKeys";
 import { BODY_COLOR, bodyForIndex } from "@/features/ascend/engine/realPlanets";
 import {
   acquireWorlds,
@@ -41,7 +40,7 @@ export default function ProjectDetail() {
   const [shown, setShown] = useState(false);
   const planetRef = useRef<HTMLCanvasElement>(null);
 
-  // where this project sits in the orbit, and its world
+  // where this project sits in the orbit, and its body
   const index = useMemo(
     () => projects.findIndex((p) => p.slug === slug),
     [projects, slug],
@@ -49,10 +48,8 @@ export default function ProjectDetail() {
   const view: ProjectView | null = useMemo(() => {
     if (index >= 0) return projects[index];
     if (!data) return null;
-    const w = assignWorlds([data])[0];
     return {
       ...data,
-      world: w,
       body: bodyForIndex(0),
       color: BODY_COLOR[bodyForIndex(0)],
       stack: (data.tech_stack || "")

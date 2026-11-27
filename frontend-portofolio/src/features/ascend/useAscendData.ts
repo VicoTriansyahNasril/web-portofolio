@@ -6,11 +6,9 @@ import type { Skill } from "@/features/skills/types";
 import type { Experience } from "@/features/experiences/types";
 import type { Achievement } from "@/features/achievements/types";
 import type { Testimonial } from "@/features/testimonials/types";
-import { assignWorlds, type WorldKey } from "./worldKeys";
 import { BODY_COLOR, bodyForIndex, type BodyKey } from "./engine/realPlanets";
 
 export interface ProjectView extends Project {
-  world: WorldKey;
   /** the real solar-system body that represents this project (by list order; the first is Earth) */
   body: BodyKey;
   color: string;
@@ -38,10 +36,8 @@ export function useProjects() {
   const { data, isLoading } = usePublicData<Project[]>("/api/projects");
   const projects = useMemo<ProjectView[]>(() => {
     const list = arr<Project>(data).filter((p) => p.status !== "draft");
-    const worlds = assignWorlds(list);
     return list.map((p, i) => ({
       ...p,
-      world: worlds[i],
       body: bodyForIndex(i),
       color: BODY_COLOR[bodyForIndex(i)],
       stack: (p.tech_stack || "")

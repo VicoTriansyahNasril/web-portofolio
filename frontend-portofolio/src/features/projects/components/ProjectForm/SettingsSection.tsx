@@ -1,25 +1,18 @@
 import { ChangeEvent } from "react";
-import WorldPicker from "@/features/ascend/components/WorldPicker";
 
 interface SettingsSectionProps {
   formData: {
     is_featured: boolean;
     status: string;
-    world?: string;
-    title?: string;
-    summary?: string;
-    tech_stack?: string;
   };
   onStatusChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onFeaturedChange: (e: ChangeEvent<HTMLInputElement>) => void;
-  onWorldChange: (world: string) => void;
 }
 
 export default function SettingsSection({
   formData,
   onStatusChange,
   onFeaturedChange,
-  onWorldChange,
 }: SettingsSectionProps) {
   return (
     <section className="space-y-6">
@@ -63,21 +56,6 @@ export default function SettingsSection({
             </label>
           ))}
         </div>
-      </div>
-
-      <div>
-        <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-          Planet di situs publik
-        </h4>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 mb-3">
-          Setiap project tampil sebagai satu dunia 3D di tata surya. Pilih yang
-          paling menggambarkan produknya, atau biarkan otomatis.
-        </p>
-        <WorldPicker
-          value={formData.world || ""}
-          onChange={onWorldChange}
-          hintText={`${formData.title || ""} ${formData.summary || ""} ${formData.tech_stack || ""}`}
-        />
       </div>
     </section>
   );

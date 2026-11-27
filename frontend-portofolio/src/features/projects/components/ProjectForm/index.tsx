@@ -54,9 +54,6 @@ export default function ProjectForm({
         formData={formData}
         onStatusChange={handleChange}
         onFeaturedChange={handleCheckbox}
-        onWorldChange={(world) =>
-          setFormData((prev: any) => ({ ...prev, world }))
-        }
       />
 
       <div className="sticky bottom-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md p-4 border-t border-gray-200 dark:border-gray-700 flex gap-4 -mx-4 -mb-4 z-10">

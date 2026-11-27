@@ -27,7 +27,7 @@ export function useProjectForm({ initialData, onSubmit }: UseProjectFormProps) {
     end_date: "",
     is_featured: false,
     status: "draft" as "draft" | "published",
-    world: "", // planet diorama; "" = auto
+    world: "", // legacy planet style, no longer editable; kept so saving does not clear the stored value
   });
 
   const [gallery, setGallery] = useState<string[]>([]);
