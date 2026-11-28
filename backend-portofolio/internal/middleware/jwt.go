@@ -18,9 +18,11 @@ func JWTAuth(secret string) gin.HandlerFunc {
 			return
 		}
 
+		// Only accept the algorithm tokens are signed with (HS256, see
+		// auth_service.go) to rule out alg-confusion / "none" tokens.
 		token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (interface{}, error) {
 			return []byte(secret), nil
-		})
+		}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
 		if err != nil || !token.Valid {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
 			return

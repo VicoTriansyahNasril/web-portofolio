@@ -1,6 +1,9 @@
 package config
 
-import "os"
+import (
+	"os"
+	"strconv"
+)
 
 type Config struct {
 	AppPort       string
@@ -21,6 +24,10 @@ type Config struct {
 	SMTPUser      string
 	SMTPPass      string
 	ContactEmail  string
+	// CookieSecure sets the Secure attribute on the admin session cookie.
+	// Enable (COOKIE_SECURE=true) in production behind HTTPS; default false
+	// so local http dev keeps working.
+	CookieSecure bool
 }
 
 func getenv(k, def string) string {
@@ -28,6 +35,14 @@ func getenv(k, def string) string {
 		return v
 	}
 	return def
+}
+
+func getbool(k string, def bool) bool {
+	v, err := strconv.ParseBool(os.Getenv(k))
+	if err != nil {
+		return def
+	}
+	return v
 }
 
 func Load() Config {
@@ -50,5 +65,6 @@ func Load() Config {
 		SMTPUser:      getenv("SMTP_USER", ""),
 		SMTPPass:      getenv("SMTP_PASS", ""),
 		ContactEmail:  getenv("CONTACT_EMAIL", getenv("ADMIN_EMAIL", "")),
+		CookieSecure:  getbool("COOKIE_SECURE", false),
 	}
 }

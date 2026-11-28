@@ -28,7 +28,14 @@ func (r *projectRepo) Update(ctx context.Context, project *domain.Project) error
 }
 
 func (r *projectRepo) Delete(ctx context.Context, id uint) error {
-	return r.db.WithContext(ctx).Delete(&domain.Project{}, id).Error
+	res := r.db.WithContext(ctx).Delete(&domain.Project{}, id)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 func (r *projectRepo) FindByID(ctx context.Context, id uint) (*domain.Project, error) {

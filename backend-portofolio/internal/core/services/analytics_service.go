@@ -1,12 +1,11 @@
 package services
 
 import (
-	"context"
 	"backend-portofolio/internal/core/domain"
 	"backend-portofolio/internal/core/ports"
+	"backend-portofolio/internal/visitor"
 	"backend-portofolio/internal/websocket"
-	"crypto/sha256"
-	"encoding/base64"
+	"context"
 	"sort"
 	"time"
 )
@@ -19,11 +18,9 @@ func NewAnalyticsService(repo ports.AnalyticsRepository) ports.AnalyticsService 
 	return &analyticsService{repo: repo}
 }
 
-func (s *analyticsService) TrackVisitor(ctx context.Context, ip, userAgent, path string) error {
-	const salt = "your-very-secret-static-salt-for-hashing-visitors"
-	rawIdentifier := ip + "-" + userAgent + "-" + salt
-	hash := sha256.Sum256([]byte(rawIdentifier))
-	visitorHash := base64.URLEncoding.EncodeToString(hash[:])
+func (s *analyticsService) TrackVisitor(ctx context.Context, visitorID, ip, userAgent, path string) error {
+	// same identity as live presence: the browser's random id when present
+	visitorHash := visitor.Hash(visitorID, ip, userAgent)
 
 	visit := domain.PageVisit{
 		Path:        path,
@@ -92,6 +89,36 @@ func (s *analyticsService) GetVisitorsSummary(ctx context.Context) ([]map[string
 	})
 
 	return result, nil
+}
+
+func (s *analyticsService) GetPresence(ctx context.Context) ([]map[string]interface{}, error) {
+	live := websocket.GetHub().Presence()
+	numbers := map[string]int{}
+	if summaries, err := s.GetVisitorsSummary(ctx); err == nil {
+		for _, sm := range summaries {
+			if h, ok := sm["visitorHash"].(string); ok {
+				numbers[h], _ = sm["visitorNumber"].(int)
+			}
+		}
+	}
+	out := make([]map[string]interface{}, 0, len(live))
+	for _, p := range live {
+		var number interface{} // nil: no recorded visit yet (brand new)
+		if n, ok := numbers[p.VisitorHash]; ok && p.VisitorHash != "" {
+			number = n
+		}
+		out = append(out, map[string]interface{}{
+			"visitorHash":   p.VisitorHash,
+			"visitorNumber": number,
+			"path":          p.Path,
+			"device":        p.Device,
+			"tabs":          p.Tabs,
+			"idle":          p.Idle,
+			"since":         p.Since,
+			"onPathSince":   p.OnPathSince,
+		})
+	}
+	return out, nil
 }
 
 func (s *analyticsService) GetVisitorDetail(ctx context.Context, hash string) (map[string]interface{}, error) {

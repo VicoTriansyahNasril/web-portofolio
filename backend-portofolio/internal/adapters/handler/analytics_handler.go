@@ -2,6 +2,8 @@ package handler
 
 import (
 	"backend-portofolio/internal/core/ports"
+	"backend-portofolio/internal/dto"
+	"backend-portofolio/internal/visitor"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -16,15 +18,18 @@ func NewAnalyticsHandler(svc ports.AnalyticsService) *AnalyticsHandler {
 }
 
 func (h *AnalyticsHandler) TrackVisit(c *gin.Context) {
-	var req struct {
-		Path string `json:"path"`
-	}
+	var req dto.TrackVisitReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid body"})
 		return
 	}
+	path, ok := visitor.CleanPath(req.Path)
+	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid path"})
+		return
+	}
 
-	if err := h.svc.TrackVisitor(c.Request.Context(), c.ClientIP(), c.Request.UserAgent(), req.Path); err != nil {
+	if err := h.svc.TrackVisitor(c.Request.Context(), req.VisitorID, c.ClientIP(), c.Request.UserAgent(), path); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to track"})
 		return
 	}
@@ -52,6 +57,16 @@ func (h *AnalyticsHandler) GetVisitorDetail(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, detail)
+}
+
+// GetPresence lists who is on the site right now (admin only).
+func (h *AnalyticsHandler) GetPresence(c *gin.Context) {
+	list, err := h.svc.GetPresence(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": list})
 }
 
 func (h *AnalyticsHandler) GetPublicStats(c *gin.Context) {

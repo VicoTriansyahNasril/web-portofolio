@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 )
 
 type ProjectHandler struct {
@@ -42,8 +41,7 @@ func (h *ProjectHandler) ListPublic(c *gin.Context) {
 
 	items, err := h.svc.GetPublicList(c.Request.Context())
 	if err != nil {
-		log.Printf("[ProjectHandler] ListPublic Error: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+		respondError(c, "project.GetPublicList", err)
 		return
 	}
 
@@ -122,8 +120,7 @@ func (h *ProjectHandler) GetBySlug(c *gin.Context) {
 func (h *ProjectHandler) AdminList(c *gin.Context) {
 	items, err := h.svc.GetAdminList(c.Request.Context())
 	if err != nil {
-		log.Printf("[ProjectHandler] AdminList Error: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "db error"})
+		respondError(c, "project.GetAdminList", err)
 		return
 	}
 
@@ -164,12 +161,7 @@ func (h *ProjectHandler) GetAdminByID(c *gin.Context) {
 
 	p, err := h.svc.GetAdminByID(c.Request.Context(), uint(id))
 	if err != nil {
-		if err == gorm.ErrRecordNotFound {
-			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
-			return
-		}
-		log.Printf("[ProjectHandler] GetAdminByID Error: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "db error"})
+		respondError(c, "project.GetAdminByID", err)
 		return
 	}
 
@@ -207,8 +199,7 @@ func (h *ProjectHandler) Create(c *gin.Context) {
 
 	p, err := h.svc.CreateProject(c.Request.Context(), req)
 	if err != nil {
-		log.Printf("[ProjectHandler] CreateProject Error: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "project.CreateProject", err)
 		return
 	}
 	c.JSON(http.StatusCreated, p)
@@ -229,8 +220,7 @@ func (h *ProjectHandler) Update(c *gin.Context) {
 	}
 
 	if err := h.svc.UpdateProject(c.Request.Context(), uint(id), req); err != nil {
-		log.Printf("[ProjectHandler] UpdateProject Error: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "project.UpdateProject", err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
@@ -245,8 +235,7 @@ func (h *ProjectHandler) Delete(c *gin.Context) {
 	}
 
 	if err := h.svc.DeleteProject(c.Request.Context(), uint(id)); err != nil {
-		log.Printf("[ProjectHandler] DeleteProject Error: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "delete error"})
+		respondError(c, "project.DeleteProject", err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
@@ -260,8 +249,7 @@ func (h *ProjectHandler) Reorder(c *gin.Context) {
 	}
 
 	if err := h.svc.ReorderProjects(c.Request.Context(), req); err != nil {
-		log.Printf("[ProjectHandler] ReorderProjects Error: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "project.ReorderProjects", err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})

@@ -36,6 +36,9 @@ func Init(cfg config.Config) *gorm.DB {
 	for {
 		db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{
 			Logger: logger.Default.LogMode(logger.Info),
+			// Map driver errors (e.g. unique violation 23505) to gorm
+			// sentinels such as gorm.ErrDuplicatedKey.
+			TranslateError: true,
 		})
 
 		if err == nil {
@@ -51,10 +54,14 @@ func Init(cfg config.Config) *gorm.DB {
 					&domain.Project{}, &domain.Profile{}, &domain.SocialLink{},
 					&domain.Skill{}, &domain.Experience{}, &domain.Achievement{},
 					&domain.PageVisit{}, &domain.Testimonial{},
+					&domain.JournalEntry{},
 				)
 				if err != nil {
 					log.Printf("⚠️ Migration warning: %v", err)
 				}
+
+				// Never fatal: logs and continues on error.
+				SeedJournal(db)
 
 				mu.Lock()
 				Conn = db

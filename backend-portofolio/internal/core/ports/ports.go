@@ -36,6 +36,7 @@ type SkillRepository interface {
 		ID        uint `json:"id"`
 		SortOrder int  `json:"sort_order"`
 	}) error
+	GetMaxSortOrder(ctx context.Context) (int, error)
 }
 
 type AchievementRepository interface {
@@ -57,6 +58,8 @@ type ExperienceRepository interface {
 	Create(ctx context.Context, experience *domain.Experience) error
 	Update(ctx context.Context, experience *domain.Experience) error
 	Delete(ctx context.Context, id uint) error
+	Reorder(ctx context.Context, orders []dto.ReorderItem) error
+	GetMaxSortOrder(ctx context.Context) (int, error)
 }
 
 type AnalyticsRepository interface {
@@ -74,6 +77,16 @@ type TestimonialRepository interface {
 	Delete(ctx context.Context, id uint) error
 	Reorder(ctx context.Context, orders []dto.ReorderItem) error
 	GetMaxSortOrder(ctx context.Context) (int, error)
+}
+
+type JournalRepository interface {
+	ListPublic(ctx context.Context) ([]domain.JournalEntry, error)
+	ListAdmin(ctx context.Context) ([]domain.JournalEntry, error)
+	FindPublishedBySlug(ctx context.Context, slug string) (*domain.JournalEntry, error)
+	FindByID(ctx context.Context, id uint) (*domain.JournalEntry, error)
+	Create(ctx context.Context, entry *domain.JournalEntry) error
+	Update(ctx context.Context, entry *domain.JournalEntry) error
+	Delete(ctx context.Context, id uint) error
 }
 
 // --- Services ---
@@ -124,10 +137,13 @@ type ExperienceService interface {
 	CreateExperience(ctx context.Context, req dto.ExperienceReq) error
 	UpdateExperience(ctx context.Context, id uint, req dto.ExperienceReq) error
 	DeleteExperience(ctx context.Context, id uint) error
+	ReorderExperiences(ctx context.Context, req dto.ReorderReq) error
 }
 
 type AnalyticsService interface {
-	TrackVisitor(ctx context.Context, ip, userAgent, path string) error
+	TrackVisitor(ctx context.Context, visitorID, ip, userAgent, path string) error
+	// visitors on the site right now, with their Visitor # where known
+	GetPresence(ctx context.Context) ([]map[string]interface{}, error)
 	GetVisitorsSummary(ctx context.Context) ([]map[string]interface{}, error)
 	GetVisitorDetail(ctx context.Context, hash string) (map[string]interface{}, error)
 	GetPublicStats(ctx context.Context) (map[string]interface{}, error)
@@ -152,4 +168,13 @@ type TestimonialService interface {
 	UpdateTestimonial(ctx context.Context, id uint, req dto.TestimonialReq) error
 	DeleteTestimonial(ctx context.Context, id uint) error
 	ReorderTestimonials(ctx context.Context, req dto.ReorderReq) error
+}
+
+type JournalService interface {
+	GetPublicList(ctx context.Context) ([]domain.JournalEntry, error)
+	GetPublicBySlug(ctx context.Context, slug string) (*domain.JournalEntry, error)
+	GetAdminList(ctx context.Context) ([]domain.JournalEntry, error)
+	CreateEntry(ctx context.Context, req dto.JournalReq) (*domain.JournalEntry, error)
+	UpdateEntry(ctx context.Context, id uint, req dto.JournalReq) (*domain.JournalEntry, error)
+	DeleteEntry(ctx context.Context, id uint) error
 }

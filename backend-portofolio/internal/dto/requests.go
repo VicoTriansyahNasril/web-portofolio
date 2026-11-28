@@ -104,6 +104,8 @@ type ProfileReq struct {
 // --- Analytics ---
 type TrackVisitReq struct {
 	Path string `json:"path" binding:"required"`
+	// random per-browser id from localStorage (preferred visitor identity)
+	VisitorID string `json:"visitorId"`
 }
 
 // --- Contact ---
@@ -123,4 +125,26 @@ type TestimonialReq struct {
 	Rating    *int   `json:"rating"`
 	IsVisible *bool  `json:"is_visible"`
 	SortOrder *int   `json:"sort_order"`
+}
+
+// --- Journal ---
+type JournalBlockReq struct {
+	T     string   `json:"t"`
+	Text  string   `json:"text"`
+	Items []string `json:"items"`
+	Lang  string   `json:"lang"`
+}
+
+// JournalReq is the body of POST/PUT /api/admin/journal. Validation happens in
+// the service so errors can be human readable.
+type JournalReq struct {
+	Slug        string            `json:"slug"`
+	Title       string            `json:"title"`
+	Excerpt     string            `json:"excerpt"`
+	Kind        string            `json:"kind"`
+	Date        string            `json:"date"`
+	ReadMinutes int               `json:"read_minutes"`
+	Tags        []string          `json:"tags"`
+	Body        []JournalBlockReq `json:"body"`
+	Published   *bool             `json:"published"`
 }

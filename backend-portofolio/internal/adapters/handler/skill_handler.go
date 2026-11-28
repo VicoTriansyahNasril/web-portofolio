@@ -21,7 +21,7 @@ func NewSkillHandler(svc ports.SkillService) *SkillHandler {
 func (h *SkillHandler) ListPublic(c *gin.Context) {
 	items, err := h.svc.GetPublicSkills(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+		respondError(c, "skill.GetPublicSkills", err)
 		return
 	}
 	c.JSON(http.StatusOK, items)
@@ -30,7 +30,7 @@ func (h *SkillHandler) ListPublic(c *gin.Context) {
 func (h *SkillHandler) ListAdmin(c *gin.Context) {
 	items, err := h.svc.GetAdminSkills(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+		respondError(c, "skill.GetAdminSkills", err)
 		return
 	}
 	c.JSON(http.StatusOK, items)
@@ -49,7 +49,7 @@ func (h *SkillHandler) Create(c *gin.Context) {
 	}
 
 	if err := h.svc.CreateSkill(c.Request.Context(), skill); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "skill.CreateSkill", err)
 		return
 	}
 	c.JSON(http.StatusCreated, skill)
@@ -74,7 +74,7 @@ func (h *SkillHandler) Update(c *gin.Context) {
 	}
 
 	if err := h.svc.UpdateSkill(c.Request.Context(), uint(id), skill); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "skill.UpdateSkill", err)
 		return
 	}
 	c.JSON(http.StatusOK, skill)
@@ -88,7 +88,7 @@ func (h *SkillHandler) Delete(c *gin.Context) {
 		return
 	}
 	if err := h.svc.DeleteSkill(c.Request.Context(), uint(id)); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "skill.DeleteSkill", err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
@@ -116,7 +116,7 @@ func (h *SkillHandler) Reorder(c *gin.Context) {
 	}
 
 	if err := h.svc.ReorderSkills(c.Request.Context(), serviceOrders); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "skill.ReorderSkills", err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})

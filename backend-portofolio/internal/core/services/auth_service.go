@@ -1,8 +1,10 @@
 package services
 
 import (
-	"context"
 	"backend-portofolio/internal/core/ports"
+	"context"
+	"crypto/sha256"
+	"crypto/subtle"
 	"errors"
 	"time"
 
@@ -24,7 +26,7 @@ func NewAuthService(secret, email, pass string) ports.AuthService {
 }
 
 func (s *authService) Login(ctx context.Context, email, password string) (string, error) {
-	if email != s.adminEmail || password != s.adminPass {
+	if !s.credentialsMatch(email, password) {
 		return "", errors.New("invalid credentials")
 	}
 
@@ -40,4 +42,18 @@ func (s *authService) Login(ctx context.Context, email, password string) (string
 	}
 
 	return tstr, nil
+}
+
+// credentialsMatch compares in constant time. Inputs are hashed first so the
+// comparison does not leak the configured lengths, and both fields are always
+// compared (no short-circuit).
+func (s *authService) credentialsMatch(email, password string) bool {
+	if s.adminEmail == "" || s.adminPass == "" {
+		return false
+	}
+	eh, ewant := sha256.Sum256([]byte(email)), sha256.Sum256([]byte(s.adminEmail))
+	ph, pwant := sha256.Sum256([]byte(password)), sha256.Sum256([]byte(s.adminPass))
+	emailOK := subtle.ConstantTimeCompare(eh[:], ewant[:])
+	passOK := subtle.ConstantTimeCompare(ph[:], pwant[:])
+	return emailOK&passOK == 1
 }

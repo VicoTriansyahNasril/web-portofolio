@@ -1,9 +1,11 @@
 package services
 
 import (
+	"backend-portofolio/internal/cache"
 	"backend-portofolio/internal/core/domain"
 	"backend-portofolio/internal/core/ports"
 	"backend-portofolio/internal/dto"
+	"backend-portofolio/internal/websocket"
 	"context"
 )
 
@@ -13,6 +15,12 @@ type testimonialService struct {
 
 func NewTestimonialService(repo ports.TestimonialRepository) ports.TestimonialService {
 	return &testimonialService{repo: repo}
+}
+
+func (s *testimonialService) invalidateCache() {
+	cache.DelByPattern("public_testimonials*")
+	hub := websocket.GetHub()
+	hub.BroadcastEvent("change", "/api/testimonials")
 }
 
 func (s *testimonialService) GetPublicTestimonials(ctx context.Context) ([]domain.Testimonial, error) {
@@ -51,7 +59,11 @@ func (s *testimonialService) CreateTestimonial(ctx context.Context, req dto.Test
 		testimonial.IsVisible = true
 	}
 
-	return s.repo.Create(ctx, testimonial)
+	if err := s.repo.Create(ctx, testimonial); err != nil {
+		return err
+	}
+	s.invalidateCache()
+	return nil
 }
 
 func (s *testimonialService) UpdateTestimonial(ctx context.Context, id uint, req dto.TestimonialReq) error {
@@ -83,13 +95,25 @@ func (s *testimonialService) UpdateTestimonial(ctx context.Context, id uint, req
 		testimonial.SortOrder = req.SortOrder
 	}
 
-	return s.repo.Update(ctx, testimonial)
+	if err := s.repo.Update(ctx, testimonial); err != nil {
+		return err
+	}
+	s.invalidateCache()
+	return nil
 }
 
 func (s *testimonialService) DeleteTestimonial(ctx context.Context, id uint) error {
-	return s.repo.Delete(ctx, id)
+	if err := s.repo.Delete(ctx, id); err != nil {
+		return err
+	}
+	s.invalidateCache()
+	return nil
 }
 
 func (s *testimonialService) ReorderTestimonials(ctx context.Context, req dto.ReorderReq) error {
-	return s.repo.Reorder(ctx, req.Orders)
+	if err := s.repo.Reorder(ctx, req.Orders); err != nil {
+		return err
+	}
+	s.invalidateCache()
+	return nil
 }

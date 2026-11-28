@@ -60,7 +60,7 @@ func (h *ProfileHandler) Upsert(c *gin.Context) {
 	}
 
 	if err := h.svc.UpdateProfile(c.Request.Context(), profile, socials); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "profile.UpdateProfile", err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})

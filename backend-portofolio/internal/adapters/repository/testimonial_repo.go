@@ -52,7 +52,14 @@ func (r *testimonialRepo) Update(ctx context.Context, testimonial *domain.Testim
 }
 
 func (r *testimonialRepo) Delete(ctx context.Context, id uint) error {
-	return r.db.WithContext(ctx).Delete(&domain.Testimonial{}, id).Error
+	res := r.db.WithContext(ctx).Delete(&domain.Testimonial{}, id)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 func (r *testimonialRepo) GetMaxSortOrder(ctx context.Context) (int, error) {

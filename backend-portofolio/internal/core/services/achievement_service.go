@@ -1,12 +1,12 @@
 package services
 
 import (
-	"context"
 	"backend-portofolio/internal/cache"
 	"backend-portofolio/internal/core/domain"
 	"backend-portofolio/internal/core/ports"
 	"backend-portofolio/internal/dto"
 	"backend-portofolio/internal/websocket"
+	"context"
 	"encoding/json"
 	"log"
 	"time"
@@ -56,7 +56,7 @@ func (s *achievementService) CreateAchievement(ctx context.Context, req dto.Achi
 		date, err = time.Parse("2006-01-02", req.Date)
 		if err != nil {
 			log.Printf("Date parsing error: %v", err)
-			return err
+			return domain.NewValidationError("invalid date")
 		}
 	}
 
@@ -92,7 +92,7 @@ func (s *achievementService) UpdateAchievement(ctx context.Context, id uint, req
 	if err != nil {
 		date, err = time.Parse("2006-01-02", req.Date)
 		if err != nil {
-			return err
+			return domain.NewValidationError("invalid date")
 		}
 	}
 

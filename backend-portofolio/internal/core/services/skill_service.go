@@ -1,12 +1,13 @@
 package services
 
 import (
-	"context"
 	"backend-portofolio/internal/cache"
 	"backend-portofolio/internal/core/domain"
 	"backend-portofolio/internal/core/ports"
 	"backend-portofolio/internal/websocket"
+	"context"
 	"encoding/json"
+	"log"
 	"sort"
 	"time"
 )
@@ -96,6 +97,13 @@ func (s *skillService) GetAdminSkills(ctx context.Context) ([]domain.Skill, erro
 }
 
 func (s *skillService) CreateSkill(ctx context.Context, reqSkill domain.Skill) error {
+	// New skills are appended; order is managed by Reorder afterwards.
+	maxOrder, err := s.repo.GetMaxSortOrder(ctx)
+	if err != nil {
+		log.Printf("Warning: GetMaxSortOrder failed: %v", err)
+		maxOrder = 0
+	}
+	reqSkill.SortOrder = maxOrder + 1
 	if err := s.repo.Create(ctx, &reqSkill); err != nil {
 		return err
 	}

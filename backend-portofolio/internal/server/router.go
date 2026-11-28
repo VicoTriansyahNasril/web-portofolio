@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"net/http"
 	"time"
 
@@ -24,17 +25,28 @@ var upgrader = gows.Upgrader{
 	CheckOrigin:     func(r *http.Request) bool { return true },
 }
 
+// wsIdle drops tabs that went silent (closed laptop, dead network): the
+// frontend pings every ~25 s, so 70 s without a message means it is gone.
+const wsIdle = 70 * time.Second
+
 func wsHandler(c *gin.Context) {
 	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
 		return
 	}
 	hub := websocket.GetHub()
-	hub.RegisterClient(conn)
+	hub.Register(conn, c.ClientIP(), c.Request.UserAgent())
 	defer hub.UnregisterClient(conn)
+	conn.SetReadLimit(2048)
 	for {
-		if _, _, err := conn.NextReader(); err != nil {
+		_ = conn.SetReadDeadline(time.Now().Add(wsIdle))
+		_, data, err := conn.ReadMessage()
+		if err != nil {
 			break
+		}
+		var msg websocket.ClientMessage
+		if json.Unmarshal(data, &msg) == nil && msg.Type != "" {
+			hub.Update(conn, msg)
 		}
 	}
 }
@@ -108,8 +120,12 @@ func SetupRouter(cfg *config.Config, dbConn *gorm.DB) *gin.Engine {
 	testimonialSvc := services.NewTestimonialService(testimonialRepo)
 	testimonialHdl := handler.NewTestimonialHandler(testimonialSvc)
 
+	journalRepo := repository.NewJournalRepo(dbConn)
+	journalSvc := services.NewJournalService(journalRepo)
+	journalHdl := handler.NewJournalHandler(journalSvc)
+
 	authSvc := services.NewAuthService(cfg.JWTSecret, cfg.AdminEmail, cfg.AdminPassword)
-	authHdl := handler.NewAuthHandler(authSvc)
+	authHdl := handler.NewAuthHandler(authSvc, cfg.CookieSecure)
 
 	uploadSvc := services.NewUploadService(cfg.CloudinaryURL)
 	uploadHdl := handler.NewUploadHandler(uploadSvc)
@@ -127,6 +143,8 @@ func SetupRouter(cfg *config.Config, dbConn *gorm.DB) *gin.Engine {
 		publicAPI.GET("/experiences", experienceHdl.ListPublic)
 		publicAPI.GET("/achievements", achievementHdl.ListPublic)
 		publicAPI.GET("/testimonials", testimonialHdl.ListPublic)
+		publicAPI.GET("/journal", journalHdl.ListPublic)
+		publicAPI.GET("/journal/:slug", journalHdl.GetBySlug)
 		publicAPI.GET("/analytics/stats", analyticsHdl.GetPublicStats)
 	}
 
@@ -134,6 +152,7 @@ func SetupRouter(cfg *config.Config, dbConn *gorm.DB) *gin.Engine {
 	r.POST("/api/contact", contactHdl.SendMessage)
 	r.POST("/api/auth/login", middleware.LoginLimit, authHdl.Login)
 	r.POST("/api/auth/logout", authHdl.Logout)
+	r.GET("/api/auth/me", middleware.JWTAuth(cfg.JWTSecret), authHdl.Me)
 
 	admin := r.Group("/api/admin", middleware.JWTAuth(cfg.JWTSecret), middleware.CSRFProtection())
 	{
@@ -156,6 +175,7 @@ func SetupRouter(cfg *config.Config, dbConn *gorm.DB) *gin.Engine {
 		admin.POST("/experiences", experienceHdl.Create)
 		admin.PUT("/experiences/:id", experienceHdl.Update)
 		admin.DELETE("/experiences/:id", experienceHdl.Delete)
+		admin.POST("/experiences/reorder", experienceHdl.Reorder)
 
 		admin.GET("/achievements", achievementHdl.ListAdmin)
 		admin.POST("/achievements", achievementHdl.Create)
@@ -169,7 +189,13 @@ func SetupRouter(cfg *config.Config, dbConn *gorm.DB) *gin.Engine {
 		admin.DELETE("/testimonials/:id", testimonialHdl.Delete)
 		admin.POST("/testimonials/reorder", testimonialHdl.Reorder)
 
+		admin.GET("/journal", journalHdl.ListAdmin)
+		admin.POST("/journal", journalHdl.Create)
+		admin.PUT("/journal/:id", journalHdl.Update)
+		admin.DELETE("/journal/:id", journalHdl.Delete)
+
 		admin.GET("/analytics/visitors", analyticsHdl.GetVisitorsSummary)
+		admin.GET("/analytics/presence", analyticsHdl.GetPresence)
 		admin.GET("/analytics/visitors/:visitorHash", analyticsHdl.GetVisitorDetail)
 
 		admin.GET("/upload/signature", uploadHdl.GetSignature)

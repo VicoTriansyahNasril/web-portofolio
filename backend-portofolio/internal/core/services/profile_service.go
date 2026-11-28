@@ -1,11 +1,11 @@
 package services
 
 import (
-	"context"
 	"backend-portofolio/internal/cache"
 	"backend-portofolio/internal/core/domain"
 	"backend-portofolio/internal/core/ports"
 	"backend-portofolio/internal/websocket"
+	"context"
 	"encoding/json"
 	"time"
 )
@@ -22,8 +22,12 @@ const publicProfileCacheKey = "public_profile"
 
 func (s *profileService) invalidateCache() {
 	cache.DelByPattern(publicProfileCacheKey + "*")
+	// Skill group order is stored on the profile, so the sorted public skills
+	// cache (public_skills_sorted) is stale too.
+	cache.DelByPattern("public_skills*")
 	hub := websocket.GetHub()
 	hub.BroadcastEvent("change", "/api/profile")
+	hub.BroadcastEvent("change", "/api/skills")
 }
 
 func (s *profileService) GetPublicProfile(ctx context.Context) (*domain.Profile, error) {

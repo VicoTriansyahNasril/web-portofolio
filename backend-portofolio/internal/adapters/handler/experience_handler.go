@@ -20,7 +20,7 @@ func NewExperienceHandler(svc ports.ExperienceService) *ExperienceHandler {
 func (h *ExperienceHandler) ListPublic(c *gin.Context) {
 	items, err := h.svc.GetPublicExperiences(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+		respondError(c, "experience.GetPublicExperiences", err)
 		return
 	}
 	c.JSON(http.StatusOK, items)
@@ -29,7 +29,7 @@ func (h *ExperienceHandler) ListPublic(c *gin.Context) {
 func (h *ExperienceHandler) ListAdmin(c *gin.Context) {
 	items, err := h.svc.GetAdminExperiences(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+		respondError(c, "experience.GetAdminExperiences", err)
 		return
 	}
 	c.JSON(http.StatusOK, items)
@@ -42,7 +42,7 @@ func (h *ExperienceHandler) Create(c *gin.Context) {
 		return
 	}
 	if err := h.svc.CreateExperience(c.Request.Context(), req); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "experience.CreateExperience", err)
 		return
 	}
 	c.JSON(http.StatusCreated, gin.H{"message": "experience created"})
@@ -61,7 +61,7 @@ func (h *ExperienceHandler) Update(c *gin.Context) {
 		return
 	}
 	if err := h.svc.UpdateExperience(c.Request.Context(), uint(id), req); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "experience.UpdateExperience", err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "experience updated"})
@@ -75,8 +75,21 @@ func (h *ExperienceHandler) Delete(c *gin.Context) {
 		return
 	}
 	if err := h.svc.DeleteExperience(c.Request.Context(), uint(id)); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "experience.DeleteExperience", err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "experience deleted"})
+}
+
+func (h *ExperienceHandler) Reorder(c *gin.Context) {
+	var req dto.ReorderReq
+	if err := c.ShouldBindJSON(&req); err != nil || len(req.Orders) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid body"})
+		return
+	}
+	if err := h.svc.ReorderExperiences(c.Request.Context(), req); err != nil {
+		respondError(c, "experience.ReorderExperiences", err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "experiences reordered"})
 }

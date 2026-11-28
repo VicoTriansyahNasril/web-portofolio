@@ -20,7 +20,7 @@ func NewAchievementHandler(svc ports.AchievementService) *AchievementHandler {
 func (h *AchievementHandler) ListPublic(c *gin.Context) {
 	items, err := h.svc.GetPublicAchievements(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+		respondError(c, "achievement.GetPublicAchievements", err)
 		return
 	}
 	c.JSON(http.StatusOK, items)
@@ -29,7 +29,7 @@ func (h *AchievementHandler) ListPublic(c *gin.Context) {
 func (h *AchievementHandler) ListAdmin(c *gin.Context) {
 	items, err := h.svc.GetAdminAchievements(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+		respondError(c, "achievement.GetAdminAchievements", err)
 		return
 	}
 	c.JSON(http.StatusOK, items)
@@ -42,7 +42,7 @@ func (h *AchievementHandler) Create(c *gin.Context) {
 		return
 	}
 	if err := h.svc.CreateAchievement(c.Request.Context(), req); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "achievement.CreateAchievement", err)
 		return
 	}
 	c.JSON(http.StatusCreated, gin.H{"message": "achievement created"})
@@ -61,7 +61,7 @@ func (h *AchievementHandler) Update(c *gin.Context) {
 		return
 	}
 	if err := h.svc.UpdateAchievement(c.Request.Context(), uint(id), req); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "achievement.UpdateAchievement", err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "achievement updated"})
@@ -75,7 +75,7 @@ func (h *AchievementHandler) Delete(c *gin.Context) {
 		return
 	}
 	if err := h.svc.DeleteAchievement(c.Request.Context(), uint(id)); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "achievement.DeleteAchievement", err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "achievement deleted"})
@@ -93,7 +93,7 @@ func (h *AchievementHandler) Reorder(c *gin.Context) {
 		return
 	}
 	if err := h.svc.ReorderAchievements(c.Request.Context(), req.Orders); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "achievement.ReorderAchievements", err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "achievements reordered"})

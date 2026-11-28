@@ -50,7 +50,14 @@ func (r *achievementRepo) Update(ctx context.Context, achievement *domain.Achiev
 }
 
 func (r *achievementRepo) Delete(ctx context.Context, id uint) error {
-	return r.db.WithContext(ctx).Delete(&domain.Achievement{}, id).Error
+	res := r.db.WithContext(ctx).Delete(&domain.Achievement{}, id)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 func (r *achievementRepo) Reorder(ctx context.Context, orders []struct {
