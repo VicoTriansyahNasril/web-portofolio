@@ -1,7 +1,8 @@
 /**
  * Page scroll lock used while a planet is being inspected: wheel, touch scrolling and scroll keys are
  * cancelled, and the scrollbar / resizes cannot move the page away from where it was locked.
- * Locks stack; the page unlocks when every holder released (or on unlockAll, e.g. when leaving the page).
+ * Each lock is a token; the page is locked while any token is held. unlockAll (e.g. when leaving the page)
+ * drops them all, so release functions handed out before it do nothing.
  */
 const SCROLL_KEYS = new Set([
   " ",
@@ -13,56 +14,53 @@ const SCROLL_KEYS = new Set([
   "ArrowDown",
 ]);
 
-let holders = 0;
+const tokens = new Set<symbol>();
 let y = 0;
-/** bumped by unlockAll so release functions handed out before it do nothing */
-let generation = 0;
 
 const cancel = (e: Event) => {
   if (e.cancelable) e.preventDefault();
 };
-const onKey = (e: KeyboardEvent) => {
-  const t = e.target as HTMLElement | null;
-  if (t?.closest?.("input,textarea,select,[contenteditable]")) return;
-  if (SCROLL_KEYS.has(e.key)) e.preventDefault();
+const onKey = (e: Event) => {
+  const t = e.target instanceof Element ? e.target : null;
+  if (t?.closest("input,textarea,select,[contenteditable]")) return;
+  if (SCROLL_KEYS.has((e as KeyboardEvent).key)) e.preventDefault();
 };
 const hold = () => {
   if (scrollY !== y) scrollTo(0, y);
 };
-const opts = { capture: true, passive: false } as const;
+
+const capture = { capture: true, passive: false } as const;
+const LISTENERS: Array<
+  [string, EventListener, AddEventListenerOptions | boolean]
+> = [
+  ["wheel", cancel, capture],
+  ["touchmove", cancel, capture],
+  ["keydown", onKey, capture],
+  ["scroll", hold, true],
+  ["resize", hold, false],
+];
 
 function attach() {
   y = scrollY;
-  addEventListener("wheel", cancel, opts);
-  addEventListener("touchmove", cancel, opts);
-  addEventListener("keydown", onKey, opts);
-  addEventListener("scroll", hold, true);
-  addEventListener("resize", hold);
+  for (const [type, fn, o] of LISTENERS) addEventListener(type, fn, o);
 }
 function detach() {
-  removeEventListener("wheel", cancel, opts);
-  removeEventListener("touchmove", cancel, opts);
-  removeEventListener("keydown", onKey, opts);
-  removeEventListener("scroll", hold, true);
-  removeEventListener("resize", hold);
+  for (const [type, fn, o] of LISTENERS) removeEventListener(type, fn, o);
 }
 
 /** lock the page scroll; returns the release function (safe to call twice) */
 export function lockScroll(): () => void {
-  if (holders++ === 0) attach();
-  const gen = generation;
-  let released = false;
+  const token = Symbol("scroll-lock");
+  if (tokens.size === 0) attach();
+  tokens.add(token);
   return () => {
-    if (released || gen !== generation || holders === 0) return;
-    released = true;
-    if (--holders === 0) detach();
+    if (tokens.delete(token) && tokens.size === 0) detach();
   };
 }
 
-export const isScrollLocked = () => holders > 0;
+export const isScrollLocked = () => tokens.size > 0;
 
 export function unlockAll() {
-  if (holders > 0) detach();
-  holders = 0;
-  generation++;
+  if (tokens.size > 0) detach();
+  tokens.clear();
 }

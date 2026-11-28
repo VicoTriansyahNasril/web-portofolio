@@ -6,7 +6,9 @@
  *
  * Listeners are on window because the planet canvas sits underneath the page content.
  */
+import { isControl } from "./pointerTargets";
 import { lockScroll } from "./scrollLock";
+import { inCircle, type Circle } from "./stageRect";
 import type { Spin } from "./trackball";
 
 export interface InspectOptions {
@@ -14,11 +16,20 @@ export interface InspectOptions {
   close: HTMLButtonElement;
   spin: Spin;
   /** the inspected planet on screen (CSS px), null when it is gone */
-  getFocus(): { x: number; y: number; r: number } | null;
+  getFocus(): Circle | null;
   onChange(active: boolean): void;
 }
 
 const KEY_STEP = 0.15; // rad per arrow key press
+/** arrow key → turn direction (screen x, y) */
+const KEY_TURN: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+/** a click arriving this long after leaving by pressing outside is a new click, not the leaving one */
+const SWALLOW_MS = 600;
 
 export class InspectController {
   private on = false;
@@ -31,13 +42,24 @@ export class InspectController {
     vy: number;
     t: number;
   } | null = null;
-  private swallowClick = false;
   private prevTouchAction = "";
 
   constructor(private o: InspectOptions) {}
 
   get active() {
     return this.on;
+  }
+
+  /** window listeners while inspecting (capture phase: the planet canvas sits under the page content) */
+  private get listeners(): Array<[string, EventListener, boolean]> {
+    return [
+      ["pointerdown", this.onDown as EventListener, true],
+      ["pointermove", this.onMove as EventListener, true],
+      ["pointerup", this.onUp as EventListener, true],
+      ["pointercancel", this.onUp as EventListener, true],
+      ["keydown", this.onKey as EventListener, true],
+      ["popstate", this.onPop, false],
+    ];
   }
 
   enter() {
@@ -49,12 +71,8 @@ export class InspectController {
     document.body.classList.add("asc-inspecting");
     this.o.hint.classList.add("on");
     this.o.close.classList.add("on");
-    addEventListener("pointerdown", this.onDown, true);
-    addEventListener("pointermove", this.onMove, true);
-    addEventListener("pointerup", this.onUp, true);
-    addEventListener("pointercancel", this.onUp, true);
-    addEventListener("keydown", this.onKey, true);
-    addEventListener("popstate", this.onPop);
+    for (const [type, fn, cap] of this.listeners)
+      addEventListener(type, fn, cap);
     this.o.close.addEventListener("click", this.onClose);
     this.o.onChange(true);
   }
@@ -69,30 +87,20 @@ export class InspectController {
     document.body.classList.remove("asc-inspecting", "asc-grabbing");
     this.o.hint.classList.remove("on");
     this.o.close.classList.remove("on");
-    removeEventListener("pointerdown", this.onDown, true);
-    removeEventListener("pointermove", this.onMove, true);
-    removeEventListener("pointerup", this.onUp, true);
-    removeEventListener("pointercancel", this.onUp, true);
-    removeEventListener("keydown", this.onKey, true);
-    removeEventListener("popstate", this.onPop);
+    for (const [type, fn, cap] of this.listeners)
+      removeEventListener(type, fn, cap);
     this.o.close.removeEventListener("click", this.onClose);
     this.o.onChange(false);
   }
 
   destroy() {
     this.exit();
-    removeEventListener("click", this.onClickAfterExit, true);
-  }
-
-  private inside(x: number, y: number) {
-    const f = this.o.getFocus();
-    return !!f && Math.hypot(x - f.x, y - f.y) <= f.r;
   }
 
   private onDown = (e: PointerEvent) => {
     const t = e.target instanceof Element ? e.target : null;
     if (t && this.o.close.contains(t)) return;
-    if (this.inside(e.clientX, e.clientY)) {
+    if (inCircle(this.o.getFocus(), e.clientX, e.clientY)) {
       e.preventDefault();
       this.drag = {
         id: e.pointerId,
@@ -105,25 +113,10 @@ export class InspectController {
       document.body.classList.add("asc-grabbing");
       return;
     }
-    // outside the planet: leave; a plain click on the background must not do anything else
-    const actionable = !!t?.closest?.("a,button,[role=button],input,label");
+    // outside the planet: leave; a plain click on the background must not do anything else,
+    // while a link or button still does its job
     this.exit();
-    if (!actionable) {
-      this.swallowClick = true;
-      addEventListener("click", this.onClickAfterExit, true);
-      setTimeout(() => {
-        this.swallowClick = false;
-        removeEventListener("click", this.onClickAfterExit, true);
-      }, 600);
-    }
-  };
-
-  private onClickAfterExit = (e: MouseEvent) => {
-    if (!this.swallowClick) return;
-    this.swallowClick = false;
-    removeEventListener("click", this.onClickAfterExit, true);
-    e.preventDefault();
-    e.stopPropagation();
+    if (!isControl(t)) swallowNextClick();
   };
 
   private onMove = (e: PointerEvent) => {
@@ -160,20 +153,12 @@ export class InspectController {
       this.exit();
       return;
     }
-    const f = this.o.getFocus();
-    const r = f?.r || 100,
-      step = KEY_STEP * r;
-    const turn: Record<string, [number, number]> = {
-      ArrowLeft: [-step, 0],
-      ArrowRight: [step, 0],
-      ArrowUp: [0, -step],
-      ArrowDown: [0, step],
-    };
-    const v = turn[e.key];
+    const v = KEY_TURN[e.key];
     if (!v) return;
     e.preventDefault();
     e.stopPropagation(); // the scene must not treat arrows as "next scene" while inspecting
-    this.o.spin.drag(v[0], v[1], r);
+    const r = this.o.getFocus()?.r || 100;
+    this.o.spin.drag(v[0] * KEY_STEP * r, v[1] * KEY_STEP * r, r);
   };
 
   private onPop = () => this.exit();
@@ -181,4 +166,17 @@ export class InspectController {
     e.preventDefault();
     this.exit();
   };
+}
+
+/** cancel the click that follows the press used to leave (if it comes soon) */
+function swallowNextClick() {
+  const swallow = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  addEventListener("click", swallow, { capture: true, once: true });
+  setTimeout(
+    () => removeEventListener("click", swallow, { capture: true }),
+    SWALLOW_MS,
+  );
 }

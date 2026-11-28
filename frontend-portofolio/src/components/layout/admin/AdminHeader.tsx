@@ -12,6 +12,7 @@ const navItems = [
   { to: "/admin/experiences", label: "Experiences" },
   { to: "/admin/achievements", label: "Achievements" },
   { to: "/admin/testimonials", label: "Testimonials" },
+  { to: "/admin/journal", label: "Journal" },
   { to: "/admin/analytics", label: "Analytics" },
 ];
 
@@ -28,7 +29,7 @@ export default function AdminHeader() {
       confirmText: "Logout",
     });
     if (ok.isConfirmed) {
-      void logout();
+      await logout();
       void navigate("/admin/login", { replace: true });
     }
   };

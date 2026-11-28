@@ -10,10 +10,11 @@
  * Geometry (texture coordinates + normals) is cached per diameter bucket; a frame is only re-shaded when the
  * rotation moved by about a pixel or the light changed.
  */
-import { TAU } from "./math";
+import { TAU, sm } from "./math";
 import {
   DEFAULT_LIGHT,
   RING_IN,
+  RING_EDGE,
   RING_OUT,
   bodyInfo,
   fillGaps,
@@ -21,23 +22,6 @@ import {
   type BodyKey,
   type V3,
 } from "./bodies";
-
-// re-exported so existing imports of the catalog keep working
-export {
-  BODY_COLOR,
-  BODY_KEYS,
-  BODY_NAME,
-  DEFAULT_LIGHT,
-  SUN_ORDER,
-  bodyForIndex,
-  bodySize,
-} from "./bodies";
-export type { BodyKey } from "./bodies";
-
-const sst = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 /* ------------------------------------------------------------ textures */
 
@@ -208,7 +192,7 @@ function shade(
       b = c[2] * k;
     } else {
       const lam = nx * L[0] + ny * L[1] + nz * L[2];
-      const dif = sst(-0.07, 0.14, lam) * (0.3 + 0.7 * Math.max(0, lam));
+      const dif = sm(-0.07, 0.14, lam) * (0.3 + 0.7 * Math.max(0, lam));
       const limb = info.giant ? 0.55 + 0.45 * Math.sqrt(nz) : 0.82 + 0.18 * nz;
       let lit = dif * limb + 0.028;
       r = c[0];
@@ -223,12 +207,12 @@ function shade(
         b += (250 - b) * cover * 0.92;
       }
       if (atmo)
-        lit += Math.pow(1 - nz, 3) * atmo[3] * 0.5 * sst(-0.15, 0.3, lam);
+        lit += Math.pow(1 - nz, 3) * atmo[3] * 0.5 * sm(-0.15, 0.3, lam);
       r *= lit;
       gg *= lit;
       b *= lit;
       if (night) {
-        const dark = 1 - sst(-0.06, 0.1, lam);
+        const dark = 1 - sm(-0.06, 0.1, lam);
         if (dark > 0) {
           sample(night, g.u[p] - shift, g.v[p], nl, smooth);
           const k = dark * (1 - cover * 0.75) * 1.25;
@@ -239,7 +223,7 @@ function shade(
       }
       if (atmo) {
         const rim =
-          Math.pow(1 - nz, 2.2) * atmo[3] * sst(-0.25, 0.35, lam) * 255;
+          Math.pow(1 - nz, 2.2) * atmo[3] * sm(-0.25, 0.35, lam) * 255;
         r += atmo[0] * rim;
         gg += atmo[1] * rim;
         b += atmo[2] * rim;
@@ -332,7 +316,7 @@ function ringImage(): HTMLCanvasElement | null {
   if (!strip) return null;
   const S = 1024,
     c = S / 2,
-    k = c / (RING_OUT + 0.05),
+    k = c / RING_EDGE,
     cv = document.createElement("canvas");
   cv.width = cv.height = S;
   const x = cv.getContext("2d")!,
@@ -383,7 +367,7 @@ function drawRingHalf(
   const img = ringImage();
   if (!img) return;
   const info = bodyInfo("saturn"),
-    Ro = (RING_OUT + 0.05) * r;
+    Ro = RING_EDGE * r;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(info.roll);
@@ -571,5 +555,3 @@ export function prepareRealPlanets(keys: readonly BodyKey[]): Promise<void> {
   if (keys.includes("saturn")) jobs.push(loadTex("saturn_ring", "png"));
   return Promise.all(jobs).then(() => undefined);
 }
-export const realPlanetsReady = (keys: readonly BodyKey[]) =>
-  keys.every((k) => texs.has(bodyInfo(k).tex));

@@ -149,7 +149,7 @@ export class AsteroidBelt {
 const COMET = { P: 26, a: 1.25, e: 0.84, w: -0.55 }; // period s, semi-major axis (orbit units), eccentricity, argument of perihelion
 
 /** comet position relative to the sun in orbit units (x, y in the orbital plane) via Kepler's equation */
-export function cometState(t: number) {
+function cometState(t: number) {
   const M = ((t / COMET.P) % 1) * TAU + 4.8; // phase offset: first perihelion ~6 s after the page opens
   let E = M;
   for (let i = 0; i < 6; i++)

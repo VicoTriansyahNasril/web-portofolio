@@ -1,18 +1,19 @@
-import { ReactNode } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
-import { useAuth } from '../context/useAuth'
+import { ReactNode } from "react";
+import { Navigate, useLocation } from "react-router-dom";
+import { Box, CircularProgress } from "@mui/material";
+import { useAuth } from "../context/useAuth";
 
-interface PrivateRouteProps {
-    children: ReactNode
-}
+export default function PrivateRoute({ children }: { children: ReactNode }) {
+  const { isAuthenticated, checking } = useAuth();
+  const location = useLocation();
 
-export default function PrivateRoute({ children }: PrivateRouteProps) {
-    const { isAuthenticated } = useAuth()
-    const location = useLocation()
-
-    if (!isAuthenticated) {
-        return <Navigate to="/admin/login" state={{ from: location }} replace />
-    }
-
-    return <>{children}</>
+  if (checking)
+    return (
+      <Box sx={{ display: "grid", placeItems: "center", minHeight: "60vh" }}>
+        <CircularProgress />
+      </Box>
+    );
+  if (!isAuthenticated)
+    return <Navigate to="/admin/login" state={{ from: location }} replace />;
+  return <>{children}</>;
 }

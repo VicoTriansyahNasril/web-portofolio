@@ -27,6 +27,8 @@ import { skillAPI } from "@/features/skills/api/skillAPI";
 import { experienceAPI } from "@/features/experiences/api/experienceAPI";
 import { achievementAPI } from "@/features/achievements/api/achievementAPI";
 import { testimonialApi } from "@/features/testimonials/api/testimonialApi";
+import { journalAPI } from "@/features/journal/api";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
 import { analyticsAPI } from "@/features/analytics/api/analyticsAPI";
 import { api } from "@/lib/axios";
 import { useActiveVisitors } from "@/hooks/useActiveVisitors";
@@ -78,6 +80,7 @@ export default function DashboardPage() {
     "/api/admin/testimonials",
     testimonialApi.getAdmin,
   );
+  const journal = useSWR("/api/admin/journal", journalAPI.getAdmin);
   const visitors = useSWR(
     "/api/admin/analytics/visitors",
     analyticsAPI.getSummaries,
@@ -219,8 +222,7 @@ export default function DashboardPage() {
           gap: 2,
           gridTemplateColumns: {
             xs: "1fr 1fr",
-            md: "repeat(3, 1fr)",
-            lg: "repeat(6, 1fr)",
+            md: "repeat(4, 1fr)",
           },
         }}
       >
@@ -269,13 +271,24 @@ export default function DashboardPage() {
           to="/admin/testimonials"
         />
         <StatCard
-          icon={<VisibilityIcon fontSize="small" />}
-          title="Pengunjung"
-          value={stats.data?.total_visitors ?? V.length}
-          hint={`${stats.data?.total_page_views ?? "—"} tayangan · terakhir ${fmt(lastVisit)}`}
-          color={CYAN}
-          to="/admin/analytics"
+          icon={<MenuBookIcon fontSize="small" />}
+          title="Journal"
+          value={journal.data?.length ?? 0}
+          hint={`${(journal.data ?? []).filter((j) => !j.published).length} draft`}
+          color={SAGE}
+          to="/admin/journal"
         />
+        {/* 7 cards on a 4-column grid: visitors spans two to close the row */}
+        <Box sx={{ gridColumn: { md: "span 2" } }}>
+          <StatCard
+            icon={<VisibilityIcon fontSize="small" />}
+            title="Pengunjung"
+            value={stats.data?.total_visitors ?? V.length}
+            hint={`${stats.data?.total_page_views ?? "—"} tayangan · terakhir ${fmt(lastVisit)}`}
+            color={CYAN}
+            to="/admin/analytics"
+          />
+        </Box>
       </Box>
 
       <Box

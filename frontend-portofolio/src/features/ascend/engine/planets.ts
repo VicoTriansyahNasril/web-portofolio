@@ -2,21 +2,13 @@
  * Planet drawing for the 2D scene: realistic solar-system bodies (see realPlanets.ts).
  * Textures load in the background; until they arrive a shaded disk in the body's colour is drawn.
  */
-import {
-  BODY_KEYS,
-  DEFAULT_LIGHT,
-  drawRealPlanet,
-  drawRealSun,
-  prepareRealPlanets,
-  realPlanetsReady,
-  type BodyKey,
-} from "./realPlanets";
+import { BODY_KEYS, DEFAULT_LIGHT, type BodyKey } from "./bodies";
+import { drawRealPlanet, drawRealSun, prepareRealPlanets } from "./realPlanets";
 
 export function acquireWorlds(): Promise<void> {
   return prepareRealPlanets(BODY_KEYS);
 }
 export function releaseWorlds() {}
-export const worldsReady = () => realPlanetsReady(BODY_KEYS);
 
 export function drawPlanet(
   ctx: CanvasRenderingContext2D,

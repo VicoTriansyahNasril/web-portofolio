@@ -167,14 +167,11 @@ const INFO: Record<BodyKey, BodyInfo> = {
 export const BODY_COLOR = Object.fromEntries(
   BODY_KEYS.map((k) => [k, INFO[k].color]),
 ) as Record<BodyKey, string>;
-export const BODY_NAME = Object.fromEntries(
-  BODY_KEYS.map((k) => [k, INFO[k].name]),
-) as Record<BodyKey, string>;
 export const bodySize = (k: BodyKey) => INFO[k].size;
 
 /** default light: the sun up-left and a little in front of the viewer (hero, fly-through, detail page) */
 export const DEFAULT_LIGHT: V3 = norm([-0.62, -0.5, 0.6]);
-export function norm(v: readonly number[]): V3 {
+function norm(v: readonly number[]): V3 {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
 }
@@ -193,7 +190,18 @@ export const bodyInfo = (k: BodyKey | "sun"): BodyInfo =>
 
 /** Saturn's ring, in planet radii */
 export const RING_IN = 1.24,
-  RING_OUT = 2.27;
+  RING_OUT = 2.27,
+  /** drawn edge of the ring geometry (a little past the strip so its outer rim is antialiased) */
+  RING_EDGE = RING_OUT + 0.05;
+
+/** how far a body reaches beyond its radius (atmosphere haze, ring, moons), in radii */
+export function bodyExtent(k: BodyKey): number {
+  const i = INFO[k];
+  let e = 1.12; // atmosphere haze
+  if (i.ring) e = Math.max(e, RING_EDGE + 0.04);
+  for (const m of i.moons ?? []) e = Math.max(e, m.d + m.r + 0.05);
+  return e;
+}
 
 /** the Pluto mosaic has unimaged (black) areas: fill them with the average surface colour plus a little grain */
 export function fillGaps(d: Uint8ClampedArray) {

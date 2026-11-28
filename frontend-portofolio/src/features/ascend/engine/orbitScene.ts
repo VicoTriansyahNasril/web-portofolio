@@ -14,19 +14,31 @@ import { clamp, ease, sm, prefersReducedMotion } from "./math";
 import { dawnLevel } from "./heroVista";
 import { DEFAULT_LIGHT, type BodyKey } from "./bodies";
 import { drawPlanet } from "./planets";
-import { layoutFor, type Layout, type Pos } from "./scene/layout";
-import { CinematicScroll, HOLD_MS } from "./scene/cinematicScroll";
+import { layoutFor, type Pos } from "./scene/layout";
+import { CinematicScroll } from "./scene/cinematicScroll";
 import { Starfield } from "./scene/starfield";
-import { SystemScene } from "./scene/system";
+import { SystemScene, type SystemFrame } from "./scene/system";
 import { drawNextPreview, workPlanet } from "./scene/flyThrough";
 import { Ground, drawDuskSky, drawHorizon } from "./scene/landing";
 import { runDive } from "./scene/dive";
+import { NextHint } from "./scene/nextHint";
 import { isScrollLocked, unlockAll } from "../stage3d/scrollLock";
+import { isControl } from "../stage3d/pointerTargets";
 import { FocusStage } from "../stage3d/FocusStage";
 
 /** the hero planet is 3D until this pull-back progress, cross-fading to 2D from HERO_FADE */
 const HERO_FADE = 0.12,
   HERO_3D_END = 0.2;
+/** part of a project's scroll segment in which its planet holds still beside the panel and can be turned */
+const WORK_HOLD: readonly [number, number] = [0.3, 0.65];
+/** scroll keys → scene direction */
+const KEY_DIR: Record<string, 1 | -1> = {
+  ArrowDown: 1,
+  PageDown: 1,
+  " ": 1,
+  ArrowUp: -1,
+  PageUp: -1,
+};
 
 export interface ScenePlanet {
   key: BodyKey;
@@ -40,18 +52,32 @@ export interface SceneOptions {
   no3d?: boolean;
 }
 
+/** where the page is in the choreography, derived from the (eased) scroll position */
+interface Progress {
+  sy: number;
+  /** hero pull-back 0..1 */
+  h: number;
+  wTop: number;
+  /** fly-through progress (may be <0 before and >1 after it) */
+  wRaw: number;
+  inWork: boolean;
+  /** active project and the progress through its segment */
+  seg: number;
+  loc: number;
+  /** landing 0..1, then screens of descent */
+  after: number;
+  post: number;
+  heroOn: boolean;
+}
+
+/** what the scene is doing with the planet the visitor clicked to open */
+type DivePhase = "idle" | "settling" | "diving";
+
 export class OrbitScene {
-  private root: HTMLElement;
-  private planets: ScenePlanet[];
-  private opts: SceneOptions;
   private N: number;
-  private L: Layout[];
-  private cv!: HTMLCanvasElement;
   private cx!: CanvasRenderingContext2D;
-  private warpCv!: HTMLCanvasElement;
   private W = 0;
   private H = 0;
-  private VH = 0;
   private mx = 0;
   private my = 0;
   private tmx = 0;
@@ -64,48 +90,43 @@ export class OrbitScene {
   private sysPos: Pos[] = [];
   private hoverSys = -1;
   private curWork: { i: number; x: number; y: number; r: number } | null = null;
-  private warping = false;
-  /** the warp overlay is up (the 2D copy of the planet has taken over) */
-  private diving = false;
+  private dive_: DivePhase = "idle";
   private dead = false;
   private stars = new Starfield();
   private ground = new Ground();
   private system: SystemScene;
   private scroll: CinematicScroll;
-  private fx!: FocusStage;
-  private touchY: number | null = null;
+  private fx: FocusStage;
+  private hint: NextHint;
   private off: Array<() => void> = [];
-  // DOM
-  private heroText!: HTMLElement;
-  private scrollHint!: HTMLElement | null;
-  private sysline!: HTMLElement;
-  private work!: HTMLElement;
-  private workhead!: HTMLElement;
-  private progEl!: HTMLElement;
-  private progs: HTMLElement[] = [];
-  private panels: HTMLElement[] = [];
-  private outro!: HTMLElement;
-  private syslbl!: HTMLElement;
-  private about!: HTMLElement;
-  private nh!: HTMLElement;
-  private nhText!: HTMLElement;
-  private nhBar!: HTMLElement;
-  private nhNum!: HTMLElement;
+  private dom!: ReturnType<OrbitScene["bind"]>;
 
-  constructor(root: HTMLElement, planets: ScenePlanet[], opts: SceneOptions) {
-    this.root = root;
-    this.planets = planets;
-    this.opts = opts;
+  constructor(
+    private root: HTMLElement,
+    private planets: ScenePlanet[],
+    private opts: SceneOptions,
+  ) {
     this.N = planets.length;
-    this.L = layoutFor(planets.map((p) => p.key));
-    this.system = new SystemScene(planets, this.L);
+    this.system = new SystemScene(
+      planets,
+      layoutFor(planets.map((p) => p.key)),
+    );
     this.scroll = new CinematicScroll({
       stops: () => this.stops(),
-      zoneEnd: () => this.zoneEnd(),
+      zoneEnd: () => this.dom.about.offsetTop,
       seg: () => this.seg(),
-      vh: () => this.VH,
+      vh: () => this.H,
     });
-    this.bind();
+    this.dom = this.bind();
+    this.hint = new NextHint(
+      {
+        root: this.q("[data-nh]"),
+        text: this.q("[data-nh-text]"),
+        bar: this.q("[data-nh-bar]"),
+        num: this.q("[data-nh-num]"),
+      },
+      planets.map((p) => p.title),
+    );
     this.fx = new FocusStage(
       {
         stage: this.q<HTMLCanvasElement>("[data-stage3d]"),
@@ -165,7 +186,7 @@ export class OrbitScene {
 
   /** planet dive + hyperspace streaks, then hand over to the router */
   dive(i: number) {
-    if (this.warping) return;
+    if (this.dive_ !== "idle") return;
     if (this.reduce) {
       this.fx.exitInspect();
       this.opts.onOpen(i);
@@ -173,14 +194,13 @@ export class OrbitScene {
     }
     // the dive is drawn in 2D: let a turned 3D planet ease back to its normal pose first, so the handover
     // to the 2D copy on the warp canvas does not jump
-    this.warping = true;
-    void this.fx.settle(500).then(() => this.startDive(i));
+    this.dive_ = "settling";
+    void this.fx.settle(500).then(() => !this.dead && this.startDive(i));
   }
   private startDive(i: number) {
-    if (this.dead) return;
-    this.diving = true;
+    this.dive_ = "diving";
     const origin =
-      this.curWork && this.curWork.i === i
+      this.curWork?.i === i
         ? this.curWork
         : (this.sysPos.find((o) => o.i === i) ?? {
             x: this.W * 0.32,
@@ -188,14 +208,14 @@ export class OrbitScene {
             r: Math.min(this.W, this.H) * 0.2,
           });
     runDive(
-      this.warpCv,
+      this.q<HTMLCanvasElement>("[data-warp]"),
       this.W,
       this.H,
       origin,
       this.planets[i].key,
       this.t0,
       () => this.opts.onOpen(i),
-      () => (this.warping = this.diving = false),
+      () => (this.dive_ = "idle"),
     );
   }
 
@@ -204,32 +224,34 @@ export class OrbitScene {
   private q<T extends HTMLElement>(sel: string) {
     return this.root.querySelector(sel) as T;
   }
+  private qa(sel: string) {
+    return [...this.root.querySelectorAll<HTMLElement>(sel)];
+  }
   private bind() {
-    this.cv = this.q<HTMLCanvasElement>("[data-scene]");
-    this.cx = this.cv.getContext("2d")!;
-    this.warpCv = this.q<HTMLCanvasElement>("[data-warp]");
-    this.heroText = this.q("[data-hero-text]");
-    this.scrollHint = this.q("[data-scroll-hint]");
-    this.sysline = this.q("[data-sysline]");
-    this.work = this.q("[data-work]");
-    this.workhead = this.q("[data-workhead]");
-    this.progEl = this.q("[data-prog]");
-    this.progs = [...this.root.querySelectorAll<HTMLElement>("[data-prog-i]")];
-    this.panels = [...this.root.querySelectorAll<HTMLElement>("[data-panel]")];
-    this.outro = this.q("[data-outro]");
-    this.syslbl = this.q("[data-syslbl]");
-    this.about = this.q("[data-zone-end]");
-    this.nh = this.q("[data-nh]");
-    this.nhText = this.q("[data-nh-text]");
-    this.nhBar = this.q("[data-nh-bar]");
-    this.nhNum = this.q("[data-nh-num]");
+    const cv = this.q<HTMLCanvasElement>("[data-scene]");
+    this.cx = cv.getContext("2d")!;
+    return {
+      cv,
+      heroText: this.q("[data-hero-text]"),
+      scrollHint: this.q("[data-scroll-hint]") as HTMLElement | null,
+      sysline: this.q("[data-sysline]"),
+      work: this.q("[data-work]"),
+      workhead: this.q("[data-workhead]"),
+      prog: this.q("[data-prog]"),
+      progs: this.qa("[data-prog-i]"),
+      panels: this.qa("[data-panel]"),
+      outro: this.q("[data-outro]"),
+      syslbl: this.q("[data-syslbl]"),
+      about: this.q("[data-zone-end]"),
+    };
   }
   private size = () => {
-    const D = Math.min(devicePixelRatio || 1, 1.5);
+    const D = Math.min(devicePixelRatio || 1, 1.5),
+      cv = this.dom.cv;
     this.W = innerWidth;
-    this.H = this.VH = innerHeight;
-    this.cv.width = this.W * D;
-    this.cv.height = this.H * D;
+    this.H = innerHeight;
+    cv.width = this.W * D;
+    cv.height = this.H * D;
     this.cx.setTransform(D, 0, 0, D, 0, 0);
     this.fx.size(this.W, this.H, D);
   };
@@ -241,8 +263,15 @@ export class OrbitScene {
     addEventListener(type, fn as EventListener, o);
     this.off.push(() => removeEventListener(type, fn as EventListener, o));
   }
+
+  /* ---------------- input ---------------- */
+
   private listen() {
     this.on("resize", this.size);
+    this.listenPointer();
+    this.listenScroll();
+  }
+  private listenPointer() {
     this.on(
       "pointermove",
       (e) => {
@@ -255,152 +284,67 @@ export class OrbitScene {
     );
     this.on("click", (e) => {
       if (this.fx.click(e)) return; // click on the highlighted planet: turn it
-      if ((e.target as HTMLElement).closest("a,button")) return;
+      if (isControl(e.target)) return;
       if (this.hoverSys >= 0) this.dive(this.hoverSys);
-      else if (scrollY < this.VH * 0.25 && !this.reduce)
+      else if (scrollY < this.H * 0.25 && !this.reduce)
         this.system.meteors.spawn(e.clientX + 90, e.clientY - 60, true); // wish on the sky
     });
-    // while a planet is inspected the scroll lock cancels the input itself; the scene just ignores it
-    const blocked = () => this.warping || isScrollLocked();
+  }
+  /** wheel / touch / keys drive the cinematic scroll; the scroll lock (planet inspection) cancels input itself */
+  private listenScroll() {
+    const blocked = () => this.dive_ !== "idle" || isScrollLocked();
+    /** forward a scroll gesture of dy px to the controller; true when the scene took it */
+    const nudge = (e: Event, dy: number) => {
+      const dir = Math.sign(dy);
+      if (blocked() || !dir || !this.scroll.inZone(dir)) return false;
+      e.preventDefault();
+      this.scroll.push(dy);
+      return true;
+    };
     this.on(
       "wheel",
       (e) => {
-        if (blocked()) return;
-        const dy = e.deltaY * (e.deltaMode === 1 ? 32 : 1),
-          dir = Math.sign(dy);
-        if (!dir || !this.scroll.inZone(dir)) return;
-        e.preventDefault();
-        this.scroll.push(clamp(dy, -240, 240));
+        const dy = e.deltaY * (e.deltaMode === 1 ? 32 : 1);
+        nudge(e, clamp(dy, -240, 240));
       },
       { passive: false },
     );
-    this.on(
-      "touchstart",
-      (e) => {
-        this.touchY = e.touches[0].clientY;
-      },
-      { passive: true },
-    );
+    let touchY: number | null = null;
+    this.on("touchstart", (e) => (touchY = e.touches[0].clientY), {
+      passive: true,
+    });
     this.on(
       "touchmove",
       (e) => {
-        if (this.touchY == null || blocked()) return;
-        const y = e.touches[0].clientY,
-          dy = (this.touchY - y) * 1.6,
-          dir = Math.sign(dy);
-        if (!dir || !this.scroll.inZone(dir)) return;
-        e.preventDefault();
-        this.touchY = y;
-        this.scroll.push(dy);
+        if (touchY == null) return;
+        const y = e.touches[0].clientY;
+        if (nudge(e, (touchY - y) * 1.6)) touchY = y;
       },
       { passive: false },
     );
-    this.on(
-      "touchend",
-      () => {
-        this.touchY = null;
-      },
-      { passive: true },
-    );
+    this.on("touchend", () => (touchY = null), { passive: true });
     this.on("keydown", (e) => {
+      const dir = KEY_DIR[e.key];
       if (
+        !dir ||
         blocked() ||
         (e.target as HTMLElement).closest(
           "input,textarea,select,[contenteditable]",
-        )
+        ) ||
+        !this.scroll.inZone(dir)
       )
         return;
-      const dir = ["ArrowDown", "PageDown", " "].includes(e.key)
-        ? 1
-        : ["ArrowUp", "PageUp"].includes(e.key)
-          ? -1
-          : 0;
-      if (!dir || !this.scroll.inZone(dir)) return;
       e.preventDefault();
       this.scroll.go(dir);
     });
   }
-
-  /* ---------------- scene stops + next-scene hint ---------------- */
-
-  private seg = () => this.VH * 1.2;
-  private stops() {
-    const wTop = this.work.offsetTop,
-      s = [0, this.VH * 1.3];
-    for (let i = 0; i < this.N; i++) s.push(wTop + (i + 0.5) * this.seg());
-    s.push(wTop + this.N * this.seg() + this.VH); // landing
-    return s;
-  }
-  private zoneEnd = () => this.about.offsetTop;
-  private labels() {
-    return [
-      "Pembuka",
-      "Tata surya",
-      ...this.planets.map((p) => p.title),
-      "Pendaratan",
-    ];
-  }
-  private updateHint() {
-    const st = this.stops(),
-      ctl = this.scroll.ctl;
-    const on =
-      scrollY > this.VH * 0.2 && scrollY < st[st.length - 1] + this.VH * 0.15;
-    this.nh.classList.toggle("on", on);
-    if (!on) return;
-    let i = 0,
-      bd = Infinity;
-    st.forEach((v, k) => {
-      const d = Math.abs(v - scrollY);
-      if (d < bd) {
-        bd = d;
-        i = k;
-      }
-    });
-    this.nh.classList.toggle("busy", ctl.active && Math.abs(ctl.v) > 20);
-    const hl = ctl.holdUntil - performance.now();
-    this.nh.classList.toggle("hold", hl > 0);
-    this.nh.style.setProperty("--hold", String(hl > 0 ? 1 - hl / HOLD_MS : 0));
-    this.nhNum.textContent = `${String(i + 1).padStart(2, "0")} / ${String(st.length).padStart(2, "0")}`;
-    this.nhBar.style.setProperty("--w", ((i + 1) / st.length) * 100 + "%");
-    const L = this.labels();
-    this.nhText.textContent =
-      i < st.length - 1
-        ? "BERIKUTNYA · " + L[i + 1].toUpperCase()
-        : "LANJUT KE TENTANG SAYA";
-  }
-
-  /* ---------------- loop ---------------- */
-
-  private loop = (now: number) => {
-    const t = Math.max(0, (now - this.t0) / 1000),
-      dt = clamp((now - this.lastNow) / 1000, 0, 0.05);
-    this.lastNow = now;
-    this.scroll.step(dt);
-    // rendered scroll follows real scroll with easing + a hard speed cap so jumps animate instead of teleporting
-    const fsy = this.opts.forcedSy;
-    if (fsy != null) this.sy = fsy;
-    else if (
-      scrollY >= this.zoneEnd() - 2 &&
-      Math.abs(scrollY - this.sy) > this.VH * 1.2
-    )
-      this.sy = scrollY;
-    else {
-      const d = scrollY - this.sy,
-        maxV = Math.max(this.VH * 1.6, this.scroll.ctl.boost * 1.2) * dt;
-      this.sy += clamp(d * Math.min(1, dt * 10), -maxV, maxV);
-      if (Math.abs(scrollY - this.sy) < 0.5) this.sy = scrollY;
-    }
-    this.updateHint();
-    this.frame(t, this.sy, dt);
-    this.raf = requestAnimationFrame(this.loop);
-  };
-
+  /** overview: hovering a planet highlights its orbit and shows its name */
   private hover(e: PointerEvent) {
-    const { VH } = this;
-    if (scrollY > VH * 1.3 || scrollY < VH * 0.6) {
+    const { H, dom } = this;
+    if (scrollY > H * 1.3 || scrollY < H * 0.6) {
       if (this.hoverSys !== -1) {
         this.hoverSys = -1;
-        this.syslbl.classList.remove("on");
+        dom.syslbl.classList.remove("on");
         document.body.style.cursor = "";
       }
       return;
@@ -419,177 +363,237 @@ export class OrbitScene {
     document.body.style.cursor = h >= 0 ? "pointer" : "";
     if (h >= 0) {
       const o = this.sysPos.find((q) => q.i === h)!;
-      this.syslbl.style.left = o.x + "px";
-      this.syslbl.style.top = o.y - o.r + "px";
-      this.syslbl.textContent = this.planets[h].title;
-      this.syslbl.classList.add("on");
-    } else this.syslbl.classList.remove("on");
+      dom.syslbl.style.left = o.x + "px";
+      dom.syslbl.style.top = o.y - o.r + "px";
+      dom.syslbl.textContent = this.planets[h].title;
+      dom.syslbl.classList.add("on");
+    } else dom.syslbl.classList.remove("on");
   }
 
-  private frame(t: number, sy: number, dt: number) {
-    const { cx, W, H, VH, N } = this;
+  /* ---------------- scene stops ---------------- */
+
+  private seg = () => this.H * 1.2;
+  private stops() {
+    const wTop = this.dom.work.offsetTop,
+      s = [0, this.H * 1.3];
+    for (let i = 0; i < this.N; i++) s.push(wTop + (i + 0.5) * this.seg());
+    s.push(wTop + this.N * this.seg() + this.H); // landing
+    return s;
+  }
+
+  /* ---------------- loop ---------------- */
+
+  private loop = (now: number) => {
+    const t = Math.max(0, (now - this.t0) / 1000),
+      dt = clamp((now - this.lastNow) / 1000, 0, 0.05);
+    this.lastNow = now;
+    this.scroll.step(dt);
+    this.followScroll(dt);
+    this.hint.update(this.stops(), this.H, this.scroll);
+    this.frame(t, dt);
+    this.raf = requestAnimationFrame(this.loop);
+  };
+  /** rendered scroll follows real scroll with easing + a hard speed cap so jumps animate instead of teleporting */
+  private followScroll(dt: number) {
+    const fsy = this.opts.forcedSy;
+    if (fsy != null) this.sy = fsy;
+    else if (
+      scrollY >= this.dom.about.offsetTop - 2 &&
+      Math.abs(scrollY - this.sy) > this.H * 1.2
+    )
+      this.sy = scrollY;
+    else {
+      const d = scrollY - this.sy,
+        maxV = Math.max(this.H * 1.6, this.scroll.ctl.boost * 1.2) * dt;
+      this.sy += clamp(d * Math.min(1, dt * 10), -maxV, maxV);
+      if (Math.abs(scrollY - this.sy) < 0.5) this.sy = scrollY;
+    }
+  }
+
+  private progress(): Progress {
+    const { sy, H, N } = this,
+      wTop = this.dom.work.offsetTop,
+      wLen = Math.max(N, 1) * H * 1.2,
+      wRaw = (sy - wTop) / wLen,
+      w = clamp(wRaw, 0, 1),
+      seg = Math.min(N - 1, Math.floor(w * N)),
+      OUT = H * 1.4;
+    return {
+      sy,
+      h: clamp(sy / (H * 1.3), 0, 1),
+      wTop,
+      wRaw,
+      inWork: N > 0 && wRaw > -0.3 && wRaw < 1.25,
+      seg,
+      loc: clamp(w * N - seg, 0, 1),
+      after: clamp((sy - wTop - wLen) / OUT, 0, 1),
+      post: Math.max(0, (sy - wTop - wLen - OUT) / H),
+      heroOn: wRaw < 0 || N === 0,
+    };
+  }
+
+  private frame(t: number, dt: number) {
+    const { cx, W, H } = this;
     this.mx += (this.tmx - this.mx) * 0.05;
     this.my += (this.tmy - this.my) * 0.05;
-    const mx = this.mx,
-      my = this.my;
-    const h = clamp(sy / (VH * 1.3), 0, 1); // hero progress (pull back)
-    const wTop = this.work.offsetTop,
-      wLen = Math.max(N, 1) * VH * 1.2;
-    const wRaw = (sy - wTop) / wLen,
-      inWork = N > 0 && wRaw > -0.3 && wRaw < 1.25;
-    const w = clamp(wRaw, 0, 1),
-      seg = Math.min(N - 1, Math.floor(w * N)),
-      loc = clamp(w * N - seg, 0, 1);
-    const OUT = VH * 1.4;
-    const after = clamp((sy - wTop - wLen) / OUT, 0, 1);
-    const post = Math.max(0, (sy - wTop - wLen - OUT) / VH);
+    const p = this.progress();
     cx.clearRect(0, 0, W, H);
-    const heroOn = wRaw < 0 || N === 0;
-    this.fx.beginFront(heroOn && h < 0.36, W, H); // rover + dawn limb live above the planet
-    this.fx.step(
-      dt,
-      h > 0.02 || (inWork && wRaw >= 0 && (loc < 0.3 || loc > 0.65)),
-    );
-    // settled = the page is not gliding, so the visitor can stop and turn the planet
-    const settled =
-      !this.scroll.ctl.active && Math.abs(scrollY - sy) < 2 && !this.diving;
-    let focused = false;
+    this.fx.beginFront(p.heroOn && p.h < 0.36, W, H); // rover + dawn limb live above the planet
+    this.fx.step(dt);
     // night → dawn cycle, only while the hero is on screen
     const dawn =
-      this.reduce || (N > 0 && wRaw >= 0)
+      this.reduce || (this.N > 0 && p.wRaw >= 0)
         ? 0
-        : dawnLevel(t) * (1 - sm(0.05, 0.35, h));
+        : dawnLevel(t) * (1 - sm(0.05, 0.35, p.h));
+    this.backdrop(p, t, dawn);
+    if (p.after >= 1) {
+      this.clearWork();
+      this.fx.clear();
+      return;
+    }
+    // the planet stays put and the page is not gliding: the visitor can stop and turn it
+    const settled =
+      !this.scroll.ctl.active &&
+      Math.abs(scrollY - p.sy) < 2 &&
+      this.dive_ === "idle";
+    const focused =
+      (p.heroOn && this.hero(p, t, dt, dawn, settled)) ||
+      (p.inWork && p.wRaw >= 0 && this.flyThrough(p, t, settled));
+    if (!p.heroOn) this.sysPos = [];
+    if (!(p.inWork && p.wRaw >= 0)) this.clearWork();
+    if (!focused) this.fx.clear();
+  }
 
-    // descent: dusk sky after the landing
-    const dsc = sm(0.02, 1.1, post),
-      eF = 1 - sm(0.15, 0.75, post);
+  /** dusk sky, stars, the landing horizon and ground, and the overlays tied to them */
+  private backdrop(p: Progress, t: number, dawn: number) {
+    const { cx, W, H, N, mx, my, dom } = this;
+    const dsc = sm(0.02, 1.1, p.post),
+      eF = 1 - sm(0.15, 0.75, p.post);
     drawDuskSky(cx, W, H, dsc);
-
-    // stars: parallax, warp streaks between planets, drift during landing
+    // warp streaks between planets and on the approach to the fly-through
     let warp = 0;
-    if (inWork && wRaw >= 0 && wRaw < 1)
-      warp = 1 - sm(0, 0.22, Math.min(loc, 1 - loc));
-    if (N > 0 && wRaw < 0) warp = sm(-0.6, 0, (sy - wTop) / VH) * 0.6;
+    if (p.inWork && p.wRaw >= 0 && p.wRaw < 1)
+      warp = 1 - sm(0, 0.22, Math.min(p.loc, 1 - p.loc));
+    if (N > 0 && p.wRaw < 0) warp = sm(-0.6, 0, (p.sy - p.wTop) / H) * 0.6;
     if (this.reduce) warp = 0;
     this.stars.draw(cx, W, H, {
       t,
-      sy,
+      sy: p.sy,
       mx,
       my,
-      after,
+      after: p.after,
       dsc,
       dawn,
       warp,
       wc: [W * 0.32, H * 0.52],
-      drift: ease(after) * H * 0.35 + Math.min(post, 3) * H * 0.08,
+      drift: ease(p.after) * H * 0.35 + Math.min(p.post, 3) * H * 0.08,
     });
-
-    // landing: home planet horizon with a sunrise on its limb
-    drawHorizon(cx, W, H, t, mx, after, post, eF);
+    drawHorizon(cx, W, H, t, mx, p.after, p.post, eF);
     if (dsc > 0) this.ground.draw(cx, W, H, t, mx, dsc);
-    this.outro.style.opacity = String(
-      sm(0.22, 0.55, after) * (1 - sm(0.08, 0.5, post)),
+    dom.outro.style.opacity = String(
+      sm(0.22, 0.55, p.after) * (1 - sm(0.08, 0.5, p.post)),
     );
-    this.outro.style.transform = `translateY(${(1 - sm(0.22, 0.6, after)) * 36}px)`;
-    this.progEl.style.opacity = wRaw < 0.995 ? "1" : "0";
-    if (after >= 1) {
-      this.clearWork();
-      this.fx.show(null, { label: "", canInspect: false });
-      return;
-    }
-
-    // hero close-up planet pulling back into the solar system
-    if (heroOn) {
-      const sf = {
-        W,
-        H,
-        VH,
-        t,
-        dt,
-        sy,
-        h,
-        wTop,
-        mx,
-        my,
-        dawn,
-        reduce: this.reduce,
-        hoverSys: this.hoverSys,
-      };
-      const P = this.system.positions(sf),
-        op = P.pos[0];
-      let skipHero = false;
-      if (op && h < HERO_3D_END && !this.diving) {
-        // the close-up planet is 3D; it cross-fades over the full 2D planet before the overview takes over
-        focused = this.fx.show(
-          {
-            body: this.planets[0].key,
-            x: op.x,
-            y: op.y,
-            r: op.r,
-            alpha: op.a * (1 - sm(HERO_FADE, HERO_3D_END, h)),
-            light: op.l,
-            t,
-          },
-          {
-            label: this.planets[0].title,
-            canInspect: settled && scrollY < 4,
-          },
-        );
-        skipHero = focused && h < HERO_FADE;
-      }
-      this.system.draw(cx, this.fx.front, sf, P, skipHero);
-      this.sysPos = P.pos;
-      this.heroText.style.opacity = String(1 - sm(0.05, 0.4, h));
-      this.heroText.style.transform = `translateY(${-h * 60}px)`;
-      if (this.scrollHint)
-        this.scrollHint.style.opacity = String(1 - sm(0, 0.15, h));
-      this.sysline.style.opacity = String(
-        N
-          ? sm(0.7, 0.92, h) *
-              (1 - clamp((sy - (wTop - VH * 0.55)) / (VH * 0.4), 0, 1))
-          : 0,
-      );
-    } else this.sysPos = [];
-
-    // pinned fly-through, one planet per project
-    if (inWork && wRaw >= 0) {
-      this.workhead.classList.toggle("on", wRaw < 1);
-      const wp = workPlanet(W, H, mx, my, loc);
-      focused =
-        !this.diving &&
-        this.fx.show(
-          {
-            body: this.planets[seg].key,
-            x: wp.x,
-            y: wp.y,
-            r: wp.r,
-            alpha: wp.alpha,
-            light: DEFAULT_LIGHT,
-            t,
-          },
-          {
-            label: this.planets[seg].title,
-            canInspect: settled && loc > 0.3 && loc < 0.65,
-          },
-        );
-      if (!focused) {
-        cx.globalAlpha = wp.alpha;
-        drawPlanet(cx, this.planets[seg].key, wp.x, wp.y, wp.r, t);
-        cx.globalAlpha = 1;
-      }
-      this.curWork = { i: seg, x: wp.x, y: wp.y, r: wp.r };
-      if (seg < N - 1)
-        drawNextPreview(cx, W, H, this.planets[seg + 1].key, loc, t);
-      this.panels.forEach((pn, i) =>
-        pn.classList.toggle("on", i === seg && loc > 0.22 && loc < 0.72),
-      );
-      this.progs.forEach((b, i) => b.classList.toggle("on", i === seg));
-    } else this.clearWork();
-    if (!focused) this.fx.show(null, { label: "", canInspect: false });
+    dom.outro.style.transform = `translateY(${(1 - sm(0.22, 0.6, p.after)) * 36}px)`;
+    dom.prog.style.opacity = p.wRaw < 0.995 ? "1" : "0";
   }
+
+  /** hero close-up planet pulling back into the solar system; true = the 3D stage drew the hero planet */
+  private hero(
+    p: Progress,
+    t: number,
+    dt: number,
+    dawn: number,
+    settled: boolean,
+  ) {
+    const { H, N, dom } = this,
+      h = p.h;
+    const sf: SystemFrame = {
+      W: this.W,
+      H,
+      VH: H,
+      t,
+      dt,
+      sy: p.sy,
+      h,
+      wTop: p.wTop,
+      mx: this.mx,
+      my: this.my,
+      dawn,
+      reduce: this.reduce,
+      hoverSys: this.hoverSys,
+    };
+    const P = this.system.positions(sf),
+      op = P.pos[0];
+    let focused = false;
+    if (op && h < HERO_3D_END && this.dive_ !== "diving")
+      // the close-up planet is 3D; it cross-fades over the full 2D planet before the overview takes over
+      focused = this.fx.show(
+        {
+          body: this.planets[0].key,
+          x: op.x,
+          y: op.y,
+          r: op.r,
+          alpha: op.a * (1 - sm(HERO_FADE, HERO_3D_END, h)),
+          light: op.l,
+          t,
+        },
+        { label: this.planets[0].title, canInspect: settled && scrollY < 4 },
+      );
+    this.system.draw(
+      this.cx,
+      this.fx.front ?? this.cx,
+      sf,
+      P,
+      focused && h < HERO_FADE,
+    );
+    this.sysPos = P.pos;
+    dom.heroText.style.opacity = String(1 - sm(0.05, 0.4, h));
+    dom.heroText.style.transform = `translateY(${-h * 60}px)`;
+    if (dom.scrollHint)
+      dom.scrollHint.style.opacity = String(1 - sm(0, 0.15, h));
+    dom.sysline.style.opacity = String(
+      N
+        ? sm(0.7, 0.92, h) *
+            (1 - clamp((p.sy - (p.wTop - H * 0.55)) / (H * 0.4), 0, 1))
+        : 0,
+    );
+    return focused;
+  }
+
+  /** pinned fly-through, one planet per project; true = the 3D stage drew the project planet */
+  private flyThrough(p: Progress, t: number, settled: boolean) {
+    const { cx, W, H, N, dom } = this,
+      { seg, loc } = p,
+      planet = this.planets[seg];
+    dom.workhead.classList.toggle("on", p.wRaw < 1);
+    const wp = workPlanet(W, H, this.mx, this.my, loc);
+    const focused =
+      this.dive_ !== "diving" &&
+      this.fx.show(
+        { body: planet.key, ...wp, light: DEFAULT_LIGHT, t },
+        {
+          label: planet.title,
+          canInspect: settled && loc > WORK_HOLD[0] && loc < WORK_HOLD[1],
+        },
+      );
+    if (!focused) {
+      cx.globalAlpha = wp.alpha;
+      drawPlanet(cx, planet.key, wp.x, wp.y, wp.r, t);
+      cx.globalAlpha = 1;
+    }
+    this.curWork = { i: seg, x: wp.x, y: wp.y, r: wp.r };
+    if (seg < N - 1)
+      drawNextPreview(cx, W, H, this.planets[seg + 1].key, loc, t);
+    dom.panels.forEach((pn, i) =>
+      pn.classList.toggle("on", i === seg && loc > 0.22 && loc < 0.72),
+    );
+    dom.progs.forEach((b, i) => b.classList.toggle("on", i === seg));
+    return focused;
+  }
+
   private clearWork() {
     this.curWork = null;
-    this.workhead.classList.remove("on");
-    this.panels.forEach((pn) => pn.classList.remove("on"));
+    this.dom.workhead.classList.remove("on");
+    this.dom.panels.forEach((pn) => pn.classList.remove("on"));
   }
 }

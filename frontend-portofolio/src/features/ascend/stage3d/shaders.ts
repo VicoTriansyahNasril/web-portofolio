@@ -72,7 +72,6 @@ void main() {
   fragmentShader: /* glsl */ `
 uniform sampler2D uStrip;
 uniform vec3 uLight;
-uniform vec3 uCenter;
 uniform float uRadiusPx;
 uniform float uIn;
 uniform float uOut;
@@ -82,7 +81,7 @@ void main() {
   if (vRho < uIn || vRho > uOut) discard;
   vec4 s = texture2D(uStrip, vec2((vRho - uIn) / (uOut - uIn), 0.5));
   float a = s.a;
-  vec3 p = vWorld - uCenter;
+  vec3 p = vWorld; // the planet sits at the world origin
   float b = dot(p, uLight);
   float c = dot(p, p) - uRadiusPx * uRadiusPx;
   if (b < 0.0 && b * b > c) a *= 0.25;
@@ -100,13 +99,12 @@ void main() {
 }`,
   fragmentShader: /* glsl */ `
 uniform vec4 uAtmo;
-uniform float uR;
-uniform float uR2;
+uniform float uR; // planet radius as a fraction of the quad's half size (the haze fades out at 1)
 varying vec2 vP;
 void main() {
   float d = length(vP);
-  if (d > uR2) discard;
-  float k = clamp((d - uR * 0.97) / (uR2 - uR * 0.97), 0.0, 1.0);
+  if (d > 1.0) discard;
+  float k = clamp((d - uR * 0.97) / (1.0 - uR * 0.97), 0.0, 1.0);
   gl_FragColor = vec4(uAtmo.rgb, 0.55 * uAtmo.w * (1.0 - k));
 }`,
 };

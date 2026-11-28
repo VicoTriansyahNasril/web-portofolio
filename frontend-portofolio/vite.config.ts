@@ -31,23 +31,25 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
+  // strip console/debugger from production bundles (dev keeps them)
+  esbuild: mode === "production" ? { drop: ["console", "debugger"] } : {},
   build: {
     minify: "esbuild",
-    esbuild: {
-      drop: ["console", "debugger"],
-    },
     rollupOptions: {
       output: {
-        manualChunks: {
-          "react-vendor": ["react", "react-dom", "react-router-dom"],
-          "mui-vendor": [
-            "@mui/material",
-            "@mui/icons-material",
-            "@emotion/react",
-            "@emotion/styled",
-          ],
-          "framer-vendor": ["framer-motion"],
-          "three-vendor": ["three"],
+        // React (incl. jsx-runtime) and three.js get stable vendor chunks.
+        // MUI is left to automatic splitting: forcing it into one chunk made
+        // Rollup park shared helpers there, so public pages preloaded MUI.
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (
+            /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(
+              id,
+            )
+          )
+            return "react-vendor";
+          if (/[\\/]node_modules[\\/]three[\\/]/.test(id))
+            return "three-vendor";
         },
       },
     },

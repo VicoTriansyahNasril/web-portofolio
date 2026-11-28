@@ -33,14 +33,9 @@ export const getTheme = (mode: "light" | "dark" = "dark") =>
     },
     shape: { borderRadius: 14 },
     typography: {
-      fontFamily: [
-        "Geist",
-        "Inter",
-        "system-ui",
-        "Segoe UI",
-        "Roboto",
-        "Arial",
-      ].join(","),
+      fontFamily: ["Geist", "system-ui", "Segoe UI", "Roboto", "Arial"].join(
+        ",",
+      ),
       h1: {
         fontFamily: "Fraunces, Georgia, serif",
         fontWeight: 300,

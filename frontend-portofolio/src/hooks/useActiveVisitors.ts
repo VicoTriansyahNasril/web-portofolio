@@ -1,15 +1,15 @@
-import { useState, useEffect } from 'react'
-import { subscribeToVisitorCount } from '@/websocket'
+import { useState, useEffect } from "react";
+import { subscribeToVisitorCount } from "@/websocket";
 
 export function useActiveVisitors() {
-    const [count, setCount] = useState<number>(1)
+  const [count, setCount] = useState<number>(0);
 
-    useEffect(() => {
-        const unsubscribe = subscribeToVisitorCount((newCount) => {
-            setCount(newCount)
-        })
-        return () => unsubscribe()
-    }, [])
+  useEffect(() => {
+    const unsubscribe = subscribeToVisitorCount((newCount) => {
+      setCount(newCount);
+    });
+    return () => unsubscribe();
+  }, []);
 
-    return count
+  return count;
 }

@@ -11,13 +11,16 @@ import {
   Rating,
   Box,
   Typography,
+  Avatar,
+  Stack,
 } from "@mui/material";
+import UploadButton from "@/components/ui/UploadButton";
 import { Testimonial, TestimonialInput } from "../types";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  onSubmit: (values: TestimonialInput) => void;
+  onSubmit: (values: TestimonialInput) => Promise<void>;
   initialData: Testimonial | null;
 }
 
@@ -34,6 +37,7 @@ export default function TestimonialFormModal({
   const [content, setContent] = useState("");
   const [rating, setRating] = useState<number | null>(5);
   const [isVisible, setIsVisible] = useState(true);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -47,22 +51,33 @@ export default function TestimonialFormModal({
     }
   }, [open, initialData]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit({
-      name,
-      role,
-      company,
-      avatar_url: avatarUrl,
-      content,
-      rating: rating || 5,
-      is_visible: isVisible,
-    });
+    if (saving) return; // no double submit
+    setSaving(true);
+    try {
+      await onSubmit({
+        name: name.trim(),
+        role: role.trim(),
+        company: company.trim(),
+        avatar_url: avatarUrl.trim(),
+        content,
+        rating: rating || 5,
+        is_visible: isVisible,
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <form onSubmit={handleSubmit}>
+    <Dialog
+      open={open}
+      onClose={saving ? undefined : onClose}
+      fullWidth
+      maxWidth="sm"
+    >
+      <form onSubmit={(e) => void handleSubmit(e)}>
         <DialogTitle>
           {initialData ? "Edit Testimonial" : "Add Testimonial"}
         </DialogTitle>
@@ -89,13 +104,28 @@ export default function TestimonialFormModal({
               onChange={(e) => setCompany(e.target.value)}
               placeholder="e.g. Google, Apple"
             />
-            <TextField
-              label="Avatar URL"
-              fullWidth
-              value={avatarUrl}
-              onChange={(e) => setAvatarUrl(e.target.value)}
-              placeholder="https://..."
-            />
+            <Stack direction="row" spacing={2} alignItems="center">
+              <Avatar
+                src={avatarUrl || undefined}
+                sx={{ width: 48, height: 48 }}
+              >
+                {name.charAt(0).toUpperCase()}
+              </Avatar>
+              <TextField
+                label="Avatar URL"
+                fullWidth
+                value={avatarUrl}
+                onChange={(e) => setAvatarUrl(e.target.value)}
+                placeholder="https://..."
+              />
+              <UploadButton
+                label="Upload"
+                accept="image/*"
+                onUploaded={(url) =>
+                  setAvatarUrl(Array.isArray(url) ? url[0] : url)
+                }
+              />
+            </Stack>
             <TextField
               required
               label="Content / Review"
@@ -125,11 +155,11 @@ export default function TestimonialFormModal({
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose} color="inherit">
+          <Button onClick={onClose} color="inherit" disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" variant="contained">
-            Save
+          <Button type="submit" variant="contained" disabled={saving}>
+            {saving ? "Saving..." : "Save"}
           </Button>
         </DialogActions>
       </form>

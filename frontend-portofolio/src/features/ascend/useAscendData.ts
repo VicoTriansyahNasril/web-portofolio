@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { monthParts } from "@/utils/monthDate";
 import { usePublicData } from "@/hooks/usePublicData";
 import type { Profile, SocialLink } from "@/features/profile/types";
 import type { Project } from "@/features/projects/types";
@@ -6,7 +7,7 @@ import type { Skill } from "@/features/skills/types";
 import type { Experience } from "@/features/experiences/types";
 import type { Achievement } from "@/features/achievements/types";
 import type { Testimonial } from "@/features/testimonials/types";
-import { BODY_COLOR, bodyForIndex, type BodyKey } from "./engine/realPlanets";
+import { BODY_COLOR, bodyForIndex, type BodyKey } from "./engine/bodies";
 
 export interface ProjectView extends Project {
   /** the real solar-system body that represents this project (by list order; the first is Earth) */
@@ -95,14 +96,12 @@ const MONTHS = [
   "DES",
 ];
 export function monthYear(iso?: string | null) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return isNaN(d.getTime()) ? "" : `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  const m = monthParts(iso);
+  return m ? `${MONTHS[m.month]} ${m.year}` : "";
 }
 export function yearOf(iso?: string | null) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return isNaN(d.getTime()) ? "" : String(d.getFullYear());
+  const m = monthParts(iso);
+  return m ? String(m.year) : "";
 }
 /** "2024" or "Feb 2024 — Nov 2024" style period of a project */
 export function projectPeriod(p: Project) {
@@ -120,19 +119,41 @@ export function hostOf(url?: string) {
     return "";
   }
 }
-const WORDS = [
-  "Satu",
-  "Dua",
-  "Tiga",
-  "Empat",
-  "Lima",
-  "Enam",
-  "Tujuh",
-  "Delapan",
-  "Sembilan",
-  "Sepuluh",
+const ONES = [
+  "",
+  "satu",
+  "dua",
+  "tiga",
+  "empat",
+  "lima",
+  "enam",
+  "tujuh",
+  "delapan",
+  "sembilan",
 ];
-export const countWord = (n: number) => WORDS[n - 1] ?? String(n);
+/** Indonesian number words, 0–999 ("dua belas", "seratus dua puluh tiga") */
+function terbilang(n: number): string {
+  if (n === 0) return "nol";
+  if (n < 10) return ONES[n];
+  if (n === 10) return "sepuluh";
+  if (n === 11) return "sebelas";
+  if (n < 20) return `${ONES[n - 10]} belas`;
+  if (n < 100) {
+    const r = n % 10;
+    return `${ONES[Math.floor(n / 10)]} puluh${r ? " " + ONES[r] : ""}`;
+  }
+  if (n < 1000) {
+    const h = Math.floor(n / 100),
+      r = n % 100;
+    return `${h === 1 ? "seratus" : ONES[h] + " ratus"}${r ? " " + terbilang(r) : ""}`;
+  }
+  return String(n);
+}
+/** the project count as a capitalised word for the hero ("Tiga", "Dua belas") */
+export const countWord = (n: number) => {
+  const w = terbilang(Math.max(0, Math.floor(n)));
+  return w.charAt(0).toUpperCase() + w.slice(1);
+};
 export const firstName = (full?: string) =>
   (full || "").trim().split(/\s+/)[0] || "";
 

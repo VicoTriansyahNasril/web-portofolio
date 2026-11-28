@@ -1,4 +1,4 @@
-import { Project } from "../../types";
+import { Project, UpdateProjectDTO } from "../../types";
 import { useProjectForm } from "../../hooks/useProjectForm";
 import BasicInfoSection from "./BasicInfoSection";
 import MediaSection from "./MediaSection";
@@ -6,7 +6,7 @@ import SettingsSection from "./SettingsSection";
 
 interface ProjectFormProps {
   initialData?: Partial<Project> | null;
-  onSubmit: (data: any) => Promise<void>;
+  onSubmit: (data: UpdateProjectDTO) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -43,7 +43,7 @@ export default function ProjectForm({
         formData={formData}
         gallery={gallery}
         onCoverChange={(url) =>
-          setFormData((prev: any) => ({ ...prev, cover_url: url }))
+          setFormData((prev) => ({ ...prev, cover_url: url }))
         }
         onGalleryChange={setGallery}
         onGalleryUpload={handleUploadGallery}

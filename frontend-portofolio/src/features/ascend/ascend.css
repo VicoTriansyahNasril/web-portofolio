@@ -2311,11 +2311,16 @@ body.asc-body {
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s;
+  visibility: hidden; /* out of the tab order and the accessibility tree while hidden */
+  transition:
+    opacity 0.3s,
+    visibility 0s 0.3s;
 }
 .asc .inspect-bar.on {
   opacity: 1;
   pointer-events: auto;
+  visibility: visible;
+  transition: opacity 0.3s;
 }
 .asc .inspect-bar button {
   width: 28px;
@@ -2368,8 +2373,812 @@ body.asc-inspecting .asc .nexthint {
   }
 }
 
-.asc .dplanet canvas {
+.asc .dplanet {
+  position: relative; /* the 3D canvas is positioned inside; a ring may overhang the box */
+}
+.asc .dplanet > canvas:first-child {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* ---------- journal ("Captain's Log"): its own night-meadow camp world ---------- */
+.asc.log {
+  --bg: #0a1022;
+  --bg2: #111a33;
+  --ink: #0a1022;
+  --fg: #f3ecdc;
+  --fg2: #b8b2a3;
+  --fg3: #7f7b72;
+  --line: rgba(243, 236, 220, 0.1);
+  --amber: #e9b35a;
+  --slate: #93abe6;
+  --sage: #93c4a2;
+  --rose: #e39aa8;
+  background: var(--bg);
+  color: var(--fg);
+}
+.asc.log .vignette,
+.asc.log .grain {
+  display: none;
+}
+.asc.log .nav {
+  mix-blend-mode: normal;
+  color: #fff;
+}
+.asc.log .nav .links a {
+  opacity: 0.78;
+}
+.asc.log .nav .links a.on,
+.asc.log .nav .links a:hover {
+  opacity: 1;
+}
+.asc.log .nav .btn.cv {
+  background: #fff;
+  border-color: #fff;
+  color: #10131c;
+  border-radius: 9px;
+}
+.asc .lg {
+  position: relative;
+  padding-bottom: 120px;
+  min-height: 100vh;
+}
+.asc .lge {
+  position: relative;
+  padding-bottom: 120px;
+}
+
+/* camp hero */
+.asc .lk-hero {
+  position: relative;
+  height: 100vh;
+  min-height: 640px;
+  max-height: 1000px;
+  overflow: hidden;
+  color: #fff;
+}
+.asc .lk-canvas,
+.asc .lk-strip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+.asc .lk-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(6, 8, 16, 0.72) 0%,
+    rgba(6, 8, 16, 0.25) 26%,
+    transparent 46%
+  );
+}
+.asc .lk-card {
+  position: absolute;
+  top: 92px;
+  left: 36px;
+  width: 340px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(16, 22, 44, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.asc .lk-thumbs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.asc .lk-thumbs a {
+  display: grid;
+  gap: 6px;
+}
+.asc .lk-thumb {
+  height: 78px;
+  border-radius: 8px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(120% 90% at 80% 110%, var(--c), transparent 70%),
+    linear-gradient(160deg, #1a2448, #0c1228);
+  transition: transform 0.25s;
+}
+.asc .lk-thumbs a:hover .lk-thumb {
+  transform: translateY(-2px);
+}
+.asc .lk-thumb b {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.85);
+}
+.asc .lk-thumb i {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.asc .lk-thumbs small {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.85);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.asc .lk-card p {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.7);
+}
+.asc .lk-title {
+  position: absolute;
+  left: 36px;
+  bottom: 64px;
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: clamp(44px, 6vw, 92px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: #fff;
+  pointer-events: none;
+}
+.asc .lk-cta {
+  position: absolute;
+  right: 36px;
+  bottom: 74px;
+  max-width: 380px;
+  pointer-events: none;
+}
+.asc .lk-cta p {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.85);
+}
+.asc .lk-cta button {
+  pointer-events: auto;
+  margin-top: 16px;
+  font: inherit;
+  font-size: 14px;
+  color: #10131c;
+  background: #fff;
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 18px;
+  cursor: pointer;
+  transition: transform 0.25s;
+}
+.asc .lk-cta button:hover {
+  transform: translateY(-2px);
+}
+.asc .lk-stat {
+  position: absolute;
+  bottom: 22px;
+  color: rgba(255, 255, 255, 0.65);
+  pointer-events: none;
+}
+.asc .lk-stat.l {
+  left: 36px;
+}
+.asc .lk-stat.r {
+  right: 36px;
+}
+.asc .camp .camp-gl {
+  position: absolute;
+  inset: 0;
+}
+.asc .camp canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* journal entry: a shorter camp strip on top */
+.asc .lge > .lk-strip {
+  position: relative;
+  height: 320px;
+}
+.asc .lge .lge-head {
+  margin-top: 40px;
+}
+#log-list {
+  padding-top: 110px;
+}
+.asc .lge-state {
+  padding: 80px 0 160px;
+  color: var(--fg2);
+}
+/* loading / empty / error line in the log list */
+.asc .lg-state {
+  padding: 48px 0;
+  color: var(--fg2);
+  font-size: 15px;
+}
+.asc .lg-state button {
+  font: inherit;
+  color: var(--amber);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* living night sky behind the log list (LogSky.tsx) */
+.asc .lg-body {
+  position: relative;
+  isolation: isolate;
+}
+.asc .lg-body > .wrap {
+  position: relative;
+  z-index: 1;
+}
+.asc .lg-sky {
+  position: absolute;
+  inset: 0 0 -120px;
+  z-index: 0;
+  pointer-events: none;
+  /* the meadow's dark green melts into the night */
+  background: linear-gradient(
+    to bottom,
+    #070d0a 0,
+    #0a1226 420px,
+    #0a1022 60%,
+    #0b1328 100%
+  );
+}
+.asc .lg-sky canvas {
+  position: sticky;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100vh;
+}
+.asc .lg-h2 {
+  font-family: var(--disp);
+  font-weight: 300;
+  font-size: clamp(36px, 4.4vw, 60px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  margin-top: 14px;
+}
+.asc .lg-h2 i {
+  color: var(--amber);
+}
+@media (max-width: 960px) {
+  .asc .lk-card,
+  .asc .lk-stat.r {
+    display: none;
+  }
+  .asc .lk-title {
+    left: 24px;
+    bottom: 230px;
+  }
+  .asc .lk-cta {
+    left: 24px;
+    right: 24px;
+    bottom: 62px;
+  }
+  .asc .lk-stat.l {
+    left: 24px;
+  }
+  .asc .lge > .lk-strip {
+    height: 220px;
+  }
+}
+
+/* index header */
+.asc .lg-head h1,
+.asc .lge-head h1 {
+  font-family: var(--disp);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.asc .lg-head h1 {
+  font-size: clamp(52px, 8vw, 120px);
+  margin: 18px 0 22px;
+}
+.asc .lg-head h1 i {
+  color: var(--amber);
+}
+.asc .lg-head > p {
+  max-width: 520px;
+  color: var(--fg2);
+  font-size: 16px;
+  line-height: 1.65;
+}
+.asc .lg-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin-top: 34px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg3);
+}
+.asc .lg-stats b {
+  color: var(--fg);
+  font-weight: 400;
+}
+
+/* kind tabs */
+.asc .lg-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 64px 0 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.asc .lg-tabs button {
+  --c: var(--fg);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg2);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.asc .lg-tabs button i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.asc .lg-tabs button small {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--fg3);
+}
+.asc .lg-tabs button:hover {
+  color: var(--fg);
+  border-color: rgba(243, 236, 220, 0.3);
+}
+.asc .lg-tabs button.on {
+  color: var(--bg);
+  background: var(--fg);
+  border-color: var(--fg);
+}
+.asc .lg-tabs button.on small {
+  color: rgba(10, 16, 34, 0.55);
+}
+
+/* month groups + timeline rows */
+.asc .lg-month {
+  margin-top: 40px;
+}
+.asc .lg-month h2 {
+  margin-bottom: 8px;
+  color: var(--fg2);
+}
+.asc .lg-month ol {
+  list-style: none;
+}
+.asc .lg-row {
+  display: grid;
+  grid-template-columns: 150px 24px 1fr 40px;
+  gap: 20px;
+  padding: 30px 0;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+}
+.asc .lg-sd {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding-top: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--fg3);
+}
+.asc .lg-sd b {
+  font-weight: 400;
+  color: var(--fg2);
+}
+/* the rail: a thin line with a dot in the kind colour */
+.asc .lg-dot {
+  position: relative;
+  justify-self: center;
+  width: 1px;
+  background: var(--line);
+  margin: -30px 0;
+}
+.asc .lg-dot::after {
+  content: "";
+  position: absolute;
+  top: 38px;
+  left: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--c);
+  background: var(--ink);
+  transition: 0.25s;
+}
+.asc .lg-row:hover .lg-dot::after {
+  background: var(--c);
+}
+.asc .lg-main {
+  display: grid;
+  gap: 10px;
+}
+.asc .lg-kind,
+.asc .lge-stamp .k {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.asc .lg-main h3 {
+  font-family: var(--disp);
+  font-weight: 300;
+  font-size: clamp(24px, 2.4vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  transition: color 0.25s;
+}
+.asc .lg-row:hover h3 {
+  color: var(--c);
+}
+.asc .lg-main p {
+  color: var(--fg2);
+  font-size: 14.5px;
+  line-height: 1.65;
+  max-width: 64ch;
+}
+.asc .lg-meta,
+.asc .lge-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12.5px;
+  color: var(--fg3);
+}
+.asc .lg-meta em,
+.asc .lge-meta em {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg2);
+}
+.asc .lg-go {
+  align-self: center;
+  justify-self: end;
+  font-size: 18px;
+  color: var(--fg3);
+  transition: 0.25s;
+}
+.asc .lg-row:hover .lg-go {
+  color: var(--c);
+  transform: translateX(4px);
+}
+
+/* ---------- journal entry ---------- */
+.asc .lge-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 30;
+  background: var(--c);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+}
+.asc .lge-head {
+  max-width: 920px;
+}
+.asc .lge-back {
+  font-size: 13px;
+  color: var(--fg2);
+  transition: 0.2s;
+}
+.asc .lge-back:hover {
+  color: var(--fg);
+}
+.asc .lge-stamp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 48px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--fg3);
+}
+.asc .lge-head h1 {
+  font-size: clamp(40px, 5.6vw, 76px);
+  margin: 20px 0 24px;
+}
+.asc .lge-lead {
+  font-family: var(--disp);
+  font-weight: 300;
+  font-style: italic;
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.5;
+  color: var(--fg2);
+  max-width: 60ch;
+}
+.asc .lge-meta {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.asc .lge-grid {
+  max-width: 920px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 56px;
+  margin-top: 64px;
+}
+.asc .lge-body {
+  font-size: 17px;
+  line-height: 1.8;
+  color: rgba(243, 236, 220, 0.86);
+  display: grid;
+  gap: 22px;
+  align-content: start;
+}
+.asc .lge-body h2 {
+  font-family: var(--disp);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  margin-top: 22px;
+  scroll-margin-top: 100px;
+}
+.asc .lge-body ul {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.asc .lge-body li {
+  padding-left: 24px;
+  position: relative;
+}
+.asc .lge-body li::before {
+  content: "—";
+  position: absolute;
+  left: 0;
+  color: var(--c);
+}
+.asc .lge-body blockquote {
+  font-family: var(--disp);
+  font-weight: 300;
+  font-style: italic;
+  font-size: 24px;
+  line-height: 1.45;
+  color: var(--fg);
+  border-left: 2px solid var(--c);
+  padding: 4px 0 4px 24px;
+  margin: 10px 0;
+}
+.asc .lge-body pre {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.7;
+  background: rgba(5, 8, 20, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 34px 22px 20px;
+  overflow-x: auto;
+  position: relative;
+}
+.asc .lge-body pre::after {
+  content: attr(data-lang);
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg3);
+}
+.asc .lge-end {
+  text-align: center;
+  margin-top: 40px;
+}
+.asc .lge-toc {
+  position: sticky;
+  top: 110px;
+  align-self: start;
+  display: grid;
+  gap: 12px;
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
+.asc .lge-toc a {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--fg2);
+  transition: 0.2s;
+}
+.asc .lge-toc a:hover {
+  color: var(--c);
+}
+.asc .lge-nav {
+  max-width: 920px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 96px;
+}
+.asc .lge-nav a {
+  display: grid;
+  gap: 10px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(17, 26, 51, 0.6);
+  transition: 0.25s;
+}
+.asc .lge-nav a.r {
+  text-align: right;
+}
+.asc .lge-nav a:hover {
+  border-color: rgba(243, 236, 220, 0.3);
+  transform: translateY(-2px);
+}
+.asc .lge-nav b {
+  font-family: var(--disp);
+  font-weight: 300;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+@media (max-width: 960px) {
+  .asc .lg-row {
+    grid-template-columns: 18px 1fr;
+    gap: 14px;
+  }
+  .asc .lg-sd {
+    grid-column: 2;
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 12px;
+  }
+  .asc .lg-dot {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+  .asc .lg-main {
+    grid-column: 2;
+  }
+  .asc .lg-go {
+    display: none;
+  }
+  .asc .lge-grid {
+    grid-template-columns: 1fr;
+  }
+  .asc .lge-toc {
+    display: none;
+  }
+  .asc .lge-body {
+    font-size: 16px;
+  }
+  .asc .lge-nav {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- world transition veil (space <-> journal camp) ---------- */
+#world-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background: #05060c;
+}
+#world-veil canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* the flight's first frame already looks like the current world: fade in fast */
+#world-veil.in {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: all;
+  transition: opacity 0.18s ease-out;
+}
+#world-veil.in.now {
+  transition: none;
+}
+/* dissolve into the newly painted page */
+#world-veil.out {
+  opacity: 0;
+  visibility: hidden;
+  /* ease-out: it starts revealing the page immediately */
+  transition:
+    opacity 0.55s cubic-bezier(0.2, 0.7, 0.3, 1),
+    visibility 0s linear 0.55s;
+}
+
+/* journal pages ease in instead of popping */
+@keyframes lgFade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lgRise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.asc .lk-canvas,
+.asc .lge > .lk-strip {
+  animation: lgFade 1.2s ease both;
+}
+.asc .lk-card {
+  animation: lgRise 0.9s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.asc .lk-title {
+  animation: lgRise 1.1s 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.asc .lk-stat {
+  animation: lgFade 1s 0.9s ease both;
+}
+.asc .lk-cta {
+  animation: lgRise 1s 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.asc .lg > .wrap {
+  animation: lgRise 0.9s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.asc .lge-head {
+  animation: lgRise 0.8s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.asc .lge-grid,
+.asc .lge-nav {
+  animation: lgRise 0.9s 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* rows rise one after another */
+.asc .lg-month li {
+  animation: lgRise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(0.35s + var(--i, 0) * 0.07s);
+}
+@media (prefers-reduced-motion: reduce) {
+  .asc .lk-canvas,
+  .asc .lge > .lk-strip,
+  .asc .lk-card,
+  .asc .lk-title,
+  .asc .lk-stat,
+  .asc .lk-cta,
+  .asc .lg > .wrap,
+  .asc .lge-head,
+  .asc .lge-grid,
+  .asc .lge-nav,
+  .asc .lg-month li {
+    animation: none;
+  }
+  #world-veil {
+    display: none;
+  }
 }

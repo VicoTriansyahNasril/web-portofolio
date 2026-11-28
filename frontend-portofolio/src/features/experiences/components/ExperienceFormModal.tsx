@@ -1,111 +1,248 @@
-import { useState, useEffect, FormEvent } from 'react'
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Stack, MenuItem, Box, Typography } from '@mui/material'
-import { Experience, ExperienceDTO } from '../types'
+import { useState, useEffect, FormEvent } from "react";
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  TextField,
+  Stack,
+  MenuItem,
+  Typography,
+  Alert,
+} from "@mui/material";
+import { Experience, ExperienceDTO } from "../types";
+import { monthParts } from "@/utils/monthDate";
 
 interface ExperienceFormModalProps {
-    open: boolean
-    onClose: () => void
-    onSubmit: (data: Partial<Experience>) => Promise<void>
-    initialData?: Experience | null
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (data: Partial<ExperienceDTO>) => Promise<void>;
+  initialData?: Experience | null;
 }
 
-const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: i, label: new Date(0, i).toLocaleString('default', { month: 'long' }) }))
+const TYPES = ["Pekerjaan Penuh Waktu", "Magang", "Organisasi", "Pendidikan"];
+const MONTHS = Array.from({ length: 12 }, (_, i) => ({
+  value: i,
+  label: new Date(Date.UTC(2000, i, 1)).toLocaleString("id-ID", {
+    month: "long",
+    timeZone: "UTC",
+  }),
+}));
 
-export default function ExperienceFormModal({ open, onClose, onSubmit, initialData }: ExperienceFormModalProps) {
-    const [formData, setFormData] = useState<any>({
-        type: 'Magang', title: '', entity_name: '', location: '', description: '',
-        start_month: 0, start_year: new Date().getFullYear(),
-        end_month: 0, end_year: ''
-    })
-    const [loading, setLoading] = useState(false)
+type Form = {
+  type: string;
+  title: string;
+  entity_name: string;
+  location: string;
+  description: string;
+  start_month: number;
+  start_year: string;
+  end_month: number;
+  /** empty = still ongoing */
+  end_year: string;
+};
 
-    useEffect(() => {
-        if (open && initialData) {
-            const start = new Date(initialData.start_date)
-            const end = initialData.end_date ? new Date(initialData.end_date) : null
-            setFormData({
-                type: initialData.type,
-                title: initialData.title,
-                entity_name: initialData.entity_name,
-                location: initialData.location,
-                description: initialData.description,
-                start_month: start.getMonth(),
-                start_year: start.getFullYear(),
-                end_month: end ? end.getMonth() : 0,
-                end_year: end ? end.getFullYear() : ''
-            })
-        } else if (open) {
-            setFormData({
-                type: 'Magang', title: '', entity_name: '', location: '', description: '',
-                start_month: 0, start_year: new Date().getFullYear(),
-                end_month: 0, end_year: ''
-            })
-        }
-    }, [initialData, open])
+const empty = (): Form => ({
+  type: "Magang",
+  title: "",
+  entity_name: "",
+  location: "",
+  description: "",
+  start_month: 0,
+  start_year: String(new Date().getFullYear()),
+  end_month: 0,
+  end_year: "",
+});
 
-    const handleSubmit = async (e: FormEvent) => {
-        e.preventDefault()
-        setLoading(true)
+/** months are stored as the 1st of the month at 00:00 UTC, so they read the
+ *  same in every time zone (local midnight used to shift to the previous month) */
+const monthISO = (year: string, month: number) =>
+  new Date(Date.UTC(Number(year), month, 1)).toISOString();
 
-        const startDate = new Date(Number(formData.start_year), Number(formData.start_month))
-        const endDate = formData.end_year ? new Date(Number(formData.end_year), Number(formData.end_month)) : null
+export default function ExperienceFormModal({
+  open,
+  onClose,
+  onSubmit,
+  initialData,
+}: ExperienceFormModalProps) {
+  const [form, setForm] = useState<Form>(empty);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const set = <K extends keyof Form>(k: K, v: Form[K]) =>
+    setForm((f) => ({ ...f, [k]: v }));
 
-        const payload: Partial<ExperienceDTO> = {
-            type: formData.type,
-            title: formData.title,
-            entity_name: formData.entity_name,
-            location: formData.location,
-            description: formData.description,
-            start_date: startDate.toISOString(),
-            end_date: endDate ? endDate.toISOString() : null
-        }
+  useEffect(() => {
+    if (!open) return;
+    setError("");
+    if (!initialData) return setForm(empty());
+    const start = monthParts(initialData.start_date) ?? {
+      year: new Date().getFullYear(),
+      month: 0,
+    };
+    const end = monthParts(initialData.end_date);
+    setForm({
+      type: initialData.type,
+      title: initialData.title,
+      entity_name: initialData.entity_name,
+      location: initialData.location ?? "",
+      description: initialData.description ?? "",
+      start_month: start.month,
+      start_year: String(start.year),
+      end_month: end ? end.month : 0,
+      end_year: end ? String(end.year) : "",
+    });
+  }, [initialData, open]);
 
-        try {
-            await onSubmit(payload)
-            onClose()
-        } finally {
-            setLoading(false)
-        }
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const sy = Number(form.start_year),
+      ey = Number(form.end_year);
+    if (!Number.isInteger(sy) || sy < 1950 || sy > 2100)
+      return setError("Tahun mulai tidak valid.");
+    if (form.end_year) {
+      if (!Number.isInteger(ey) || ey < 1950 || ey > 2100)
+        return setError("Tahun selesai tidak valid.");
+      if (ey * 12 + form.end_month < sy * 12 + form.start_month)
+        return setError("Tanggal selesai tidak boleh sebelum tanggal mulai.");
     }
+    setError("");
+    setSaving(true);
+    try {
+      await onSubmit({
+        type: form.type,
+        title: form.title.trim(),
+        entity_name: form.entity_name.trim(),
+        location: form.location.trim(),
+        description: form.description,
+        start_date: monthISO(form.start_year, form.start_month),
+        end_date: form.end_year
+          ? monthISO(form.end_year, form.end_month)
+          : null,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    if (!open) return null
+  return (
+    <Dialog
+      open={open}
+      onClose={saving ? undefined : onClose}
+      fullWidth
+      maxWidth="sm"
+    >
+      <form onSubmit={(e) => void handleSubmit(e)}>
+        <DialogTitle fontWeight={700}>
+          {initialData ? "Edit Experience" : "Add Experience"}
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} pt={1}>
+            {error && <Alert severity="error">{error}</Alert>}
+            <TextField
+              select
+              label="Type"
+              value={form.type}
+              onChange={(e) => set("type", e.target.value)}
+              fullWidth
+            >
+              {TYPES.map((opt) => (
+                <MenuItem key={opt} value={opt}>
+                  {opt}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              label="Title"
+              value={form.title}
+              onChange={(e) => set("title", e.target.value)}
+              required
+              fullWidth
+            />
+            <TextField
+              label="Company / Org"
+              value={form.entity_name}
+              onChange={(e) => set("entity_name", e.target.value)}
+              required
+              fullWidth
+            />
+            <TextField
+              label="Location"
+              value={form.location}
+              onChange={(e) => set("location", e.target.value)}
+              fullWidth
+            />
+            <TextField
+              label="Description"
+              value={form.description}
+              onChange={(e) => set("description", e.target.value)}
+              multiline
+              rows={4}
+              fullWidth
+            />
 
-    return (
-        <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-            <form onSubmit={handleSubmit}>
-                <DialogTitle fontWeight={700}>{initialData ? 'Edit Experience' : 'Add Experience'}</DialogTitle>
-                <DialogContent>
-                    <Stack spacing={2} pt={1}>
-                        <TextField select label="Type" value={formData.type} onChange={e => setFormData({ ...formData, type: e.target.value })} fullWidth>
-                            {['Pekerjaan Penuh Waktu', 'Magang', 'Organisasi', 'Pendidikan'].map(opt => <MenuItem key={opt} value={opt}>{opt}</MenuItem>)}
-                        </TextField>
-                        <TextField label="Title" value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} required fullWidth />
-                        <TextField label="Company/Org" value={formData.entity_name} onChange={e => setFormData({ ...formData, entity_name: e.target.value })} required fullWidth />
-                        <TextField label="Location" value={formData.location} onChange={e => setFormData({ ...formData, location: e.target.value })} fullWidth />
-                        <TextField label="Description" value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} multiline rows={4} fullWidth />
+            <Typography variant="subtitle2">Start date</Typography>
+            <Stack direction="row" spacing={2}>
+              <TextField
+                select
+                label="Month"
+                value={form.start_month}
+                onChange={(e) => set("start_month", Number(e.target.value))}
+                fullWidth
+              >
+                {MONTHS.map((m) => (
+                  <MenuItem key={m.value} value={m.value}>
+                    {m.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                label="Year"
+                type="number"
+                value={form.start_year}
+                onChange={(e) => set("start_year", e.target.value)}
+                required
+                fullWidth
+              />
+            </Stack>
 
-                        <Typography variant="subtitle2">Start Date</Typography>
-                        <Box className="flex gap-2">
-                            <TextField select label="Month" value={formData.start_month} onChange={e => setFormData({ ...formData, start_month: e.target.value })} fullWidth>
-                                {MONTHS.map(m => <MenuItem key={m.value} value={m.value}>{m.label}</MenuItem>)}
-                            </TextField>
-                            <TextField label="Year" type="number" value={formData.start_year} onChange={e => setFormData({ ...formData, start_year: e.target.value })} fullWidth />
-                        </Box>
-
-                        <Typography variant="subtitle2">End Date (Empty if current)</Typography>
-                        <Box className="flex gap-2">
-                            <TextField select label="Month" value={formData.end_month} onChange={e => setFormData({ ...formData, end_month: e.target.value })} fullWidth>
-                                {MONTHS.map(m => <MenuItem key={m.value} value={m.value}>{m.label}</MenuItem>)}
-                            </TextField>
-                            <TextField label="Year" type="number" value={formData.end_year} onChange={e => setFormData({ ...formData, end_year: e.target.value })} fullWidth />
-                        </Box>
-                    </Stack>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={onClose}>Cancel</Button>
-                    <Button type="submit" variant="contained" disabled={loading}>{loading ? 'Saving...' : 'Save'}</Button>
-                </DialogActions>
-            </form>
-        </Dialog>
-    )
+            <Typography variant="subtitle2">
+              End date (leave the year empty if ongoing)
+            </Typography>
+            <Stack direction="row" spacing={2}>
+              <TextField
+                select
+                label="Month"
+                value={form.end_month}
+                onChange={(e) => set("end_month", Number(e.target.value))}
+                disabled={!form.end_year}
+                fullWidth
+              >
+                {MONTHS.map((m) => (
+                  <MenuItem key={m.value} value={m.value}>
+                    {m.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                label="Year"
+                type="number"
+                value={form.end_year}
+                onChange={(e) => set("end_year", e.target.value)}
+                fullWidth
+              />
+            </Stack>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={onClose} disabled={saving}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="contained" disabled={saving}>
+            {saving ? "Saving..." : "Save"}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
 }

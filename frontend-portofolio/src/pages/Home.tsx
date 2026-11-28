@@ -20,6 +20,7 @@ import {
 import Intro from "@/features/ascend/components/Intro";
 import { introAlreadyShown } from "@/features/ascend/engine/introState";
 import ProjectPanel from "@/features/ascend/components/ProjectPanel";
+import { InspectControls } from "@/features/ascend/stage3d/InspectControls";
 import AboutSection from "@/features/ascend/components/AboutSection";
 import SkillsSection from "@/features/ascend/components/SkillsSection";
 import AchievementsSection from "@/features/ascend/components/AchievementsSection";
@@ -184,30 +185,7 @@ export default function Home() {
           <canvas id="stage3d" data-stage3d aria-hidden="true" />
           <canvas id="front" data-front aria-hidden="true" />
           <canvas id="warp" data-warp aria-hidden="true" />
-          <button
-            type="button"
-            className="inspect-btn"
-            data-inspect
-            aria-label="Putar planet"
-          />
-          <div className="inspect-tip" data-inspect-tip aria-hidden="true">
-            Klik untuk memutar
-          </div>
-          <div className="inspect-bar" data-inspect-bar role="status">
-            <span className="k-mouse">
-              Seret untuk memutar · Esc untuk keluar
-            </span>
-            <span className="k-touch">
-              Geser untuk memutar · ketuk ✕ untuk keluar
-            </span>
-            <button
-              type="button"
-              data-inspect-close
-              aria-label="Tutup mode putar"
-            >
-              ✕
-            </button>
-          </div>
+          <InspectControls />
           <div className="syslbl" data-syslbl />
           <button
             type="button"
@@ -284,7 +262,15 @@ export default function Home() {
               </div>
               <div className="sysline" data-sysline>
                 <h2>
-                  {word} aplikasi, <i>{word.toLowerCase()} dunia.</i>
+                  {N > 0 ? (
+                    <>
+                      {word} aplikasi, <i>{word.toLowerCase()} dunia.</i>
+                    </>
+                  ) : (
+                    <>
+                      Dunia pertama <i>sedang dibangun.</i>
+                    </>
+                  )}
                 </h2>
                 <p>
                   Setiap planet adalah <b>aplikasi yang saya bangun</b>. Klik

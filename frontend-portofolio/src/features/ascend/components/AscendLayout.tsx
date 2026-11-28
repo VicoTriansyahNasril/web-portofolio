@@ -4,6 +4,7 @@ import Nav from "./Nav";
 import Footer from "./Footer";
 import Starfield from "./Starfield";
 import { useProfile } from "../useAscendData";
+import { arrived } from "../worldVeil";
 import "../ascend.css";
 
 /** Shell of the public site: dark space theme, fixed nav, footer with live visitors. */
@@ -13,7 +14,14 @@ export default function AscendLayout({
   children: React.ReactNode;
 }) {
   const { profile } = useProfile();
-  const isHome = useLocation().pathname === "/";
+  const { pathname } = useLocation();
+  const isHome = pathname === "/";
+  const isLog = pathname.startsWith("/journal");
+
+  // lift the world-transition veil once this page has mounted
+  useEffect(() => {
+    arrived(isLog ? "log" : "space");
+  }, [isLog, pathname]);
 
   useEffect(() => {
     document.body.classList.add("asc-body");
@@ -21,8 +29,8 @@ export default function AscendLayout({
   }, []);
 
   return (
-    <div className="asc" id="asc-root">
-      {!isHome && <Starfield />}
+    <div className={isLog ? "asc log" : "asc"} id="asc-root">
+      {!isHome && !isLog && <Starfield />}
       <div className="vignette" />
       <div className="grain" />
       <Nav resumeUrl={profile?.resume_url} />

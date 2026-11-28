@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { requestSection, type SectionId } from "../sectionNav";
+import { crossTo } from "../worldVeil";
 import { fileUrl } from "@/utils/url";
 
 const LINKS: Array<[SectionId, string]> = [
@@ -62,7 +63,12 @@ export default function Nav({ resumeUrl }: { resumeUrl?: string }) {
   const go = (id: SectionId) => (e: React.MouseEvent) => {
     e.preventDefault();
     if (isHome) requestSection(id);
-    else void navigate("/", { state: { scrollTo: id } });
+    else
+      crossTo(
+        "space",
+        () => void navigate("/", { state: { scrollTo: id } }),
+        () => import("@/pages/Home"),
+      );
   };
 
   return (
@@ -86,6 +92,28 @@ export default function Nav({ resumeUrl }: { resumeUrl?: string }) {
             {label}
           </a>
         ))}
+        <Link
+          to="/journal"
+          className={pathname.startsWith("/journal") ? "on" : ""}
+          onClick={(e) => {
+            e.preventDefault();
+            crossTo(
+              "log",
+              () => void navigate("/journal"),
+              // page chunk + the camp's 3D stage (made now, while the GPU
+              // is idle, instead of while the home planets are torn down)
+              () =>
+                Promise.all([
+                  import("@/pages/Journal"),
+                  import("@/features/ascend/journal/campStage3d").then((m) =>
+                    m.prewarmCampStage(),
+                  ),
+                ]),
+            );
+          }}
+        >
+          Log
+        </Link>
       </div>
       {resumeUrl ? (
         <a

@@ -65,9 +65,10 @@
       });
       const frame = () => {
         x.clearRect(0, 0, cv.width, cv.height);
+        const drawn = [];
         cells.forEach(({ k, cx, cy }, i) => {
           drawRealPlanet(x, k, cx, cy, R, T, DEFAULT_LIGHT);
-          stages[i].render(
+          drawn[i] = stages[i].render(
             {
               body: k,
               x: cx + CELL,
@@ -80,9 +81,7 @@
             IDENTITY,
           );
         });
-        document.body.dataset.ready = String(
-          stages.every((s, i) => s.ready(BODY_KEYS[i])),
-        );
+        document.body.dataset.ready = String(drawn.every(Boolean));
         requestAnimationFrame(frame);
       };
       frame();

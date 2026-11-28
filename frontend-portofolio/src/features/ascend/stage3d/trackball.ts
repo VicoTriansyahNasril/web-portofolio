@@ -3,9 +3,9 @@
  * Dragging rotates about the axis perpendicular to the drag; one planet radius of drag = one radian.
  */
 export type Quat = [number, number, number, number];
-export const IDENTITY: Quat = [0, 0, 0, 1];
+export const IDENTITY: Quat = Object.freeze([0, 0, 0, 1]) as Quat;
 
-export function quatMul(a: Quat, b: Quat): Quat {
+function quatMul(a: Quat, b: Quat): Quat {
   const [ax, ay, az, aw] = a,
     [bx, by, bz, bw] = b;
   return [
@@ -51,7 +51,8 @@ const FRICTION = 4; // 1/s, inertia decay
 const RETURN = 9; // 1/s, ease back to the normal pose (~0.45 s)
 
 export class Spin {
-  q: Quat = [...IDENTITY];
+  /** the visitor's rotation; exactly IDENTITY (same reference) once at rest. Treat as read-only. */
+  q: Quat = IDENTITY;
   /** angular velocity (rad/s) about the view x and y axes */
   private wx = 0;
   private wy = 0;
@@ -76,17 +77,13 @@ export class Spin {
       this.wy *= k;
       if (Math.hypot(this.wx, this.wy) < 0.01) this.wx = this.wy = 0;
     } else this.wx = this.wy = 0;
-    if (o.rest) {
+    if (o.rest && this.q !== IDENTITY) {
       this.wx = this.wy = 0;
       this.q = towardsIdentity(this.q, 1 - Math.exp(-RETURN * dt));
-      if (quatAngle(this.q) < REST_EPS) this.q = [...IDENTITY];
+      if (quatAngle(this.q) < REST_EPS) this.q = IDENTITY; // at rest: later steps skip the easing
     }
   }
   atRest() {
     return quatAngle(this.q) < REST_EPS && !this.wx && !this.wy;
-  }
-  reset() {
-    this.q = [...IDENTITY];
-    this.wx = this.wy = 0;
   }
 }

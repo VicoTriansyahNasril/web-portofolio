@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import {
   Link as RouterLink,
   useLocation,
@@ -6,7 +6,9 @@ import {
   useParams,
 } from "react-router-dom";
 import useSWR from "swr";
-import Lightbox from "@/components/ui/Lightbox";
+
+// the gallery viewer (MUI + framer) loads on first open, not with the page
+const Lightbox = lazy(() => import("@/components/ui/Lightbox"));
 import SEO from "@/components/ui/SEO";
 import ProjectBody from "@/features/projects/components/ProjectBody";
 import { projectAPI } from "@/features/projects/api/projectAPI";
@@ -17,7 +19,7 @@ import {
   monthYear,
   type ProjectView,
 } from "@/features/ascend/useAscendData";
-import { BODY_COLOR, bodyForIndex } from "@/features/ascend/engine/realPlanets";
+import { BODY_COLOR, bodyForIndex } from "@/features/ascend/engine/bodies";
 import Planet3D from "@/features/ascend/stage3d/Planet3D";
 
 export default function ProjectDetail() {
@@ -32,6 +34,11 @@ export default function ProjectDetail() {
   const { projects } = useProjects();
   const data = fetched || initial;
   const [lightbox, setLightbox] = useState(false);
+  /** mount the lazy viewer once it was opened (keeps its close animation) */
+  const [lightboxUsed, setLightboxUsed] = useState(false);
+  useEffect(() => {
+    if (lightbox) setLightboxUsed(true);
+  }, [lightbox]);
   const [photo, setPhoto] = useState(0);
   const [shown, setShown] = useState(false);
 
@@ -283,13 +290,17 @@ export default function ProjectDetail() {
           )}
         </div>
       </div>
-      <Lightbox
-        images={images}
-        isOpen={lightbox}
-        currentIndex={photo}
-        onClose={() => setLightbox(false)}
-        onNavigate={setPhoto}
-      />
+      {lightboxUsed && (
+        <Suspense fallback={null}>
+          <Lightbox
+            images={images}
+            isOpen={lightbox}
+            currentIndex={photo}
+            onClose={() => setLightbox(false)}
+            onNavigate={setPhoto}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -1,0 +1,4 @@
+van.glb   — "Volkswagen Van" by Sloyd (https://www.sloyd.ai/free-3d-models/model/volkswagen-van-a8xdz)
+            License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+panda.glb — "Panda" by Quaternius, via Poly Pizza (https://poly.pizza/m/q1uJ28Hs8T)
+            License: CC0 1.0 (public domain)

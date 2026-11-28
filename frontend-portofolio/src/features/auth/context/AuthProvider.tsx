@@ -1,44 +1,67 @@
-import { useState, useEffect, ReactNode, useCallback } from 'react'
-import { AuthContext } from './AuthContext'
-import { authAPI } from '../api/authAPI'
-import { LoginCredentials } from '../types'
+import { useState, useEffect, ReactNode, useCallback, useMemo } from "react";
+import { AuthContext } from "./AuthContext";
+import { authAPI } from "../api/authAPI";
+import { LoginCredentials } from "../types";
+import { SESSION_FLAG, SESSION_EXPIRED } from "@/lib/axios";
 
-interface AuthProviderProps {
-    children: ReactNode
-}
+/**
+ * Admin session. The JWT lives in an HttpOnly cookie the page can't read, so
+ * a localStorage flag remembers "probably logged in" for instant paint, and
+ * the server confirms it on mount (/api/auth/me).
+ */
+export default function AuthProvider({ children }: { children: ReactNode }) {
+  const [authed, setAuthed] = useState(
+    () => localStorage.getItem(SESSION_FLAG) === "active",
+  );
+  const [checking, setChecking] = useState(authed);
 
-export default function AuthProvider({ children }: AuthProviderProps) {
-    const [token, setToken] = useState<string | null>(() => localStorage.getItem('admin-token'))
+  const setSession = useCallback((on: boolean) => {
+    if (on) localStorage.setItem(SESSION_FLAG, "active");
+    else localStorage.removeItem(SESSION_FLAG);
+    setAuthed(on);
+  }, []);
 
-    useEffect(() => {
-        if (token) {
-            localStorage.setItem('admin-token', token)
-        } else {
-            localStorage.removeItem('admin-token')
-        }
-    }, [token])
+  // confirm a remembered session with the server once
+  useEffect(() => {
+    if (!checking) return;
+    let alive = true;
+    void authAPI.me().then((ok) => {
+      if (!alive) return;
+      setSession(ok);
+      setChecking(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [checking, setSession]);
 
-    const login = useCallback(async (credentials: LoginCredentials) => {
-        const data = await authAPI.login(credentials)
-        if (data.message === 'success') {
-            setToken('active')
-        } else {
-            throw new Error('Login failed')
-        }
-    }, [])
+  // any 401 from the API (see lib/axios) ends the session here too
+  useEffect(() => {
+    const onExpired = () => setSession(false);
+    addEventListener(SESSION_EXPIRED, onExpired);
+    return () => removeEventListener(SESSION_EXPIRED, onExpired);
+  }, [setSession]);
 
-    const logout = useCallback(() => {
-        setToken(null)
-    }, [])
+  const login = useCallback(
+    async (credentials: LoginCredentials) => {
+      const data = await authAPI.login(credentials);
+      if (data.message !== "success") throw new Error("Login failed");
+      setSession(true);
+    },
+    [setSession],
+  );
 
-    return (
-        <AuthContext.Provider value={{
-            token,
-            isAuthenticated: !!token,
-            login,
-            logout
-        }}>
-            {children}
-        </AuthContext.Provider>
-    )
+  const logout = useCallback(async () => {
+    try {
+      await authAPI.logout();
+    } finally {
+      setSession(false);
+    }
+  }, [setSession]);
+
+  const value = useMemo(
+    () => ({ isAuthenticated: authed, checking, login, logout }),
+    [authed, checking, login, logout],
+  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

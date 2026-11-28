@@ -10,39 +10,45 @@
  */
 import * as THREE from "three";
 import {
+  RING_EDGE,
   RING_IN,
   RING_OUT,
   bodyInfo,
+  type BodyInfo,
   type BodyKey,
   type V3,
 } from "../engine/bodies";
+import { TAU } from "../engine/math";
 import type { Quat } from "./trackball";
 import type { BodyTextures } from "./textures";
 import { haloShader, moonShader, planetShader, ringShader } from "./shaders";
 
-const TAU = Math.PI * 2;
-const sphereGeo = new THREE.SphereGeometry(1, 128, 96);
-const moonGeo = new THREE.SphereGeometry(1, 24, 16);
+interface Moon {
+  mesh: THREE.Mesh;
+  d: number;
+  r: number;
+  s: number;
+}
 
 export class PlanetObject {
   readonly root = new THREE.Group();
+  private info: BodyInfo;
   private pose = new THREE.Group();
   private spin = new THREE.Group();
-  private planetMat: THREE.ShaderMaterial;
-  private ringMat?: THREE.ShaderMaterial;
-  private ringMesh?: THREE.Mesh;
-  private haloMat?: THREE.ShaderMaterial;
+  /** direction to the sun, one uniform shared by the planet, ring and moon materials */
+  private light = { value: new THREE.Vector3() };
+  private cloudShift = { value: 0 };
+  /** the ring's planet radius in px (its shadow test runs in world space) */
+  private radiusPx = { value: 1 };
+  private haloR = { value: 1 };
   private halo?: THREE.Mesh;
-  private moons: Array<{ mesh: THREE.Mesh; d: number; r: number; s: number }> =
-    [];
-  private moonMat?: THREE.ShaderMaterial;
+  private moons: Moon[] = [];
+  private lastR = 0;
+  /** geometries and materials are per object: shared ones would keep every disposed renderer alive */
   private owned: Array<{ dispose(): void }> = [];
 
-  constructor(
-    private key: BodyKey,
-    tex: BodyTextures,
-  ) {
-    const info = bodyInfo(key);
+  constructor(key: BodyKey, tex: BodyTextures) {
+    const info = (this.info = bodyInfo(key));
     const roll = new THREE.Group(),
       tilt = new THREE.Group();
     roll.rotation.z = -info.roll;
@@ -52,7 +58,7 @@ export class PlanetObject {
     roll.add(tilt);
     tilt.add(this.spin);
 
-    this.planetMat = new THREE.ShaderMaterial({
+    const planetMat = new THREE.ShaderMaterial({
       ...planetShader,
       uniforms: {
         uDay: { value: tex.day },
@@ -63,44 +69,45 @@ export class PlanetObject {
         uHasAtmo: { value: !!info.atmo },
         uGiant: { value: !!info.giant },
         uAtmo: { value: new THREE.Vector4(...(info.atmo ?? [0, 0, 0, 0])) },
-        uLight: { value: new THREE.Vector3() },
-        uCloudShift: { value: 0 },
+        uLight: this.light,
+        uCloudShift: this.cloudShift,
       },
     });
-    this.owned.push(this.planetMat);
-    this.spin.add(new THREE.Mesh(sphereGeo, this.planetMat));
+    const sphereGeo = new THREE.SphereGeometry(1, 128, 96);
+    this.owned.push(planetMat, sphereGeo);
+    this.spin.add(new THREE.Mesh(sphereGeo, planetMat));
 
     if (info.ring && tex.ring) {
-      const geo = new THREE.RingGeometry(RING_IN, RING_OUT + 0.05, 160, 1);
-      this.ringMat = new THREE.ShaderMaterial({
+      const geo = new THREE.RingGeometry(RING_IN, RING_EDGE, 160, 1);
+      const mat = new THREE.ShaderMaterial({
         ...ringShader,
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
         uniforms: {
           uStrip: { value: tex.ring },
-          uLight: { value: new THREE.Vector3() },
-          uCenter: { value: new THREE.Vector3() },
-          uRadiusPx: { value: 1 },
+          uLight: this.light,
+          uRadiusPx: this.radiusPx,
           uIn: { value: RING_IN },
           uOut: { value: RING_OUT },
         },
       });
-      this.ringMesh = new THREE.Mesh(geo, this.ringMat);
-      this.ringMesh.rotation.x = -Math.PI / 2; // into the equatorial (xz) plane
-      this.ringMesh.renderOrder = 2;
-      tilt.add(this.ringMesh);
-      this.owned.push(geo, this.ringMat);
+      const ring = new THREE.Mesh(geo, mat);
+      ring.rotation.x = -Math.PI / 2; // into the equatorial (xz) plane
+      ring.renderOrder = 2;
+      tilt.add(ring);
+      this.owned.push(geo, mat);
     }
 
     if (info.moons) {
-      this.moonMat = new THREE.ShaderMaterial({
+      const mat = new THREE.ShaderMaterial({
         ...moonShader,
-        uniforms: { uLight: { value: new THREE.Vector3() } },
+        uniforms: { uLight: this.light },
       });
-      this.owned.push(this.moonMat);
+      const geo = new THREE.SphereGeometry(1, 24, 16);
+      this.owned.push(mat, geo);
       for (const m of info.moons) {
-        const mesh = new THREE.Mesh(moonGeo, this.moonMat);
+        const mesh = new THREE.Mesh(geo, mat);
         tilt.add(mesh);
         this.moons.push({ mesh, ...m });
       }
@@ -108,20 +115,19 @@ export class PlanetObject {
 
     if (info.atmo) {
       const geo = new THREE.PlaneGeometry(2, 2);
-      this.haloMat = new THREE.ShaderMaterial({
+      const mat = new THREE.ShaderMaterial({
         ...haloShader,
         transparent: true,
         depthWrite: false,
         uniforms: {
           uAtmo: { value: new THREE.Vector4(...info.atmo) },
-          uR: { value: 1 },
-          uR2: { value: 1.1 },
+          uR: this.haloR,
         },
       });
-      this.halo = new THREE.Mesh(geo, this.haloMat);
+      this.halo = new THREE.Mesh(geo, mat);
       this.halo.renderOrder = 1;
       this.root.add(this.halo);
-      this.owned.push(geo, this.haloMat);
+      this.owned.push(geo, mat);
     }
   }
 
@@ -130,35 +136,32 @@ export class PlanetObject {
    * q: the visitor's rotation (identity = the normal pose)
    */
   update(r: number, t: number, light: V3, q: Quat) {
-    const info = bodyInfo(this.key);
-    const L = new THREE.Vector3(light[0], -light[1], light[2]).normalize();
-    const rot = t * info.spin;
+    const rot = t * this.info.spin;
     this.pose.quaternion.set(q[0], q[1], q[2], q[3]);
-    this.pose.scale.setScalar(r);
     this.spin.rotation.y = rot - Math.PI / 2;
-    const u = this.planetMat.uniforms;
-    u.uLight.value.copy(L);
-    u.uCloudShift.value = (rot * 0.18) / TAU + t * 0.002;
-    if (this.ringMat) {
-      const ru = this.ringMat.uniforms;
-      ru.uLight.value.copy(L);
-      ru.uRadiusPx.value = r; // world positions are in px, the planet sits at the origin
-    }
-    if (this.moonMat) this.moonMat.uniforms.uLight.value.copy(L);
+    this.light.value.set(light[0], -light[1], light[2]).normalize();
+    this.cloudShift.value = (rot * 0.18) / TAU + t * 0.002;
     this.moons.forEach((m, i) => {
       const a = t * m.s + i * 2.1;
       m.mesh.position.set(Math.cos(a) * m.d, 0, Math.sin(a) * m.d);
-      m.mesh.scale.setScalar(Math.max(0.7 / r, m.r));
     });
-    if (this.halo && this.haloMat) {
-      const R2 = r * (1 + 0.05 + 4 / r);
-      this.halo.scale.setScalar(R2);
-      this.haloMat.uniforms.uR.value = r / R2;
-      this.haloMat.uniforms.uR2.value = 1;
-    }
+    if (r !== this.lastR) this.resize(r);
   }
 
   dispose() {
     this.owned.forEach((o) => o.dispose());
+  }
+
+  /** everything that only depends on the on-screen radius */
+  private resize(r: number) {
+    this.lastR = r;
+    this.pose.scale.setScalar(r);
+    this.radiusPx.value = r;
+    for (const m of this.moons) m.mesh.scale.setScalar(Math.max(0.7 / r, m.r));
+    if (this.halo) {
+      const R2 = r * 1.05 + 4; // the haze reaches 5% + 4px past the limb, like the 2D renderer
+      this.halo.scale.setScalar(R2);
+      this.haloR.value = r / R2;
+    }
   }
 }
