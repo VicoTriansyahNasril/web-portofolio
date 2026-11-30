@@ -4,7 +4,12 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 import { clamp, ease, prefersReducedMotion } from "../engine/math";
-import { monthYear, bioParagraphs, shortLocation } from "../useAscendData";
+import {
+  monthYear,
+  bioParagraphs,
+  shortLocation,
+  roleOf,
+} from "../useAscendData";
 import { transformedFileUrl } from "@/utils/url";
 import type { Profile } from "@/features/profile/types";
 import type { Experience } from "@/features/experiences/types";
@@ -175,7 +180,10 @@ export default function AboutSection({
                 <div>
                   <b>{profile.full_name}</b>
                   <span>
-                    {[profile.headline, shortLocation(profile.location)]
+                    {[
+                      roleOf(profile.headline, profile.full_name),
+                      shortLocation(profile.location),
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>

@@ -146,6 +146,18 @@ export class FocusStage {
     return true;
   }
 
+  /**
+   * a press on the page: a touch on the inspectable planet enters inspection and starts turning it in the
+   * same gesture (mouse keeps "click, then drag"); true = consumed
+   */
+  press(e: PointerEvent): boolean {
+    if (e.pointerType !== "touch" || this.inspect.active || !this.canGrab(e))
+      return false;
+    this.inspect.enter();
+    this.inspect.grab(e);
+    return true;
+  }
+
   /** pointer over the page: shows the tip over an inspectable planet */
   hover(e: PointerEvent) {
     const over = e.pointerType !== "touch" && this.canGrab(e);

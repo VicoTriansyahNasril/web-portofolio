@@ -10,6 +10,23 @@ export interface WorkPlanet {
   alpha: number;
 }
 
+/** viewport width at or below which the project panel stacks under the planet (ascend.css, 960px query) */
+export const NARROW_W = 960;
+
+/**
+ * where the planet holds while its project is shown: beside the panel on wide screens; on narrow ones
+ * centred in the band between the section heading and the panel stacked at the bottom
+ */
+export function workCenter(W: number, H: number): [number, number] {
+  return W <= NARROW_W ? [W * 0.5, H * 0.39] : [W * 0.32, H * 0.52];
+}
+
+/** planet radius while held; on narrow screens it also keeps a ring or moons (extent, in radii) on screen */
+function workRadius(W: number, H: number, extent: number): number {
+  if (W > NARROW_W) return Math.min(W, H) * 0.26;
+  return Math.min(W * 0.34, H * 0.16, (W * 0.48) / extent);
+}
+
 /** where the active project's planet sits; loc = 0..1 progress through that project's segment */
 export function workPlanet(
   W: number,
@@ -17,10 +34,12 @@ export function workPlanet(
   mx: number,
   my: number,
   loc: number,
+  extent = 1,
 ): WorkPlanet {
-  const cxp = W * 0.32 + mx * 18,
-    cyp = H * 0.52 + my * 12,
-    R = Math.min(W, H) * 0.26;
+  const [wx, wy] = workCenter(W, H),
+    cxp = wx + mx * 18,
+    cyp = wy + my * 12,
+    R = workRadius(W, H, extent);
   const ap = sm(0, 0.3, loc),
     ex = sm(0.72, 1, loc);
   return {

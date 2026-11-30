@@ -9,8 +9,9 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { buildCampKit, type CampKit } from "./campKit";
+import { Traveller } from "./traveller";
 
 export type CampLayout = {
   W: number;
@@ -19,6 +20,9 @@ export type CampLayout = {
   rvX: number;
   rvY: number;
   rvPx: number;
+  /** where the painted meadow meets the mountains: the 3D horizon is put
+   *  exactly there, so the van stands on the same ground the 2D layer shows */
+  horizonY: number;
 };
 
 const night = new THREE.Color();
@@ -219,7 +223,20 @@ export class CampStage3D {
   private litGlass: THREE.MeshPhysicalMaterial[] = [];
   /** headlight sprites (core + halo per lamp) */
   private glows: THREE.Sprite[] = [];
-  private traveller = new THREE.Group();
+  /** the man on the roof (a small rig: he gets up, walks and climbs down) */
+  private rig = new Traveller();
+  private traveller = this.rig.group;
+  /** the camp site left behind when the van drives off (same frame as the van's home) */
+  private siteRoot = new THREE.Group();
+  /** where the van camps: ground point, heading, scale (set by place) */
+  private home = { p: new THREE.Vector3(), yaw: VEHICLE.yaw, s: 1, set: false };
+  /** breaking camp and driving off: 0 camped … 1 gone (see setDeparture) */
+  private dep = 0;
+  private lastDep = -1;
+  /** roof rack, awning, chairs, lantern and campfire (see campKit.ts) */
+  private kit: CampKit | null = null;
+  /** soft occlusion on the ground under the body and each tyre */
+  private contactMat: THREE.MeshBasicMaterial | null = null;
   private layout: CampLayout | null = null;
   private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private ray = new THREE.Raycaster();
@@ -267,15 +284,15 @@ export class CampStage3D {
     this.groundShadow.position.y = 0.002;
     this.groundShadow.receiveShadow = true;
     this.scene.add(this.groundShadow);
-    // camera a little above the grass, looking slightly down at the camp
+    // camera at eye height, level: the horizon is then shifted to the
+    // painted one with a view offset (see place), never by tilting
     this.camera.position.set(0, 1.5, 12);
-    this.camera.lookAt(0, 1.1, 0);
+    this.camera.lookAt(0, 1.5, 0);
     this.moon.position.set(6, 9, 4);
     this.rim.position.set(-2, 2.5, -10); // sunset glow behind the camp
     this.fill.position.set(-2, 3, 10);
     this.scene.add(this.fill);
     this.scene.add(this.hemi, this.moon, this.rim, this.sun, this.traveller);
-    this.buildTraveller();
   }
 
   async load(base = "/models/journal") {
@@ -309,7 +326,8 @@ export class CampStage3D {
     const box = new THREE.Box3().setFromObject(o);
     const size = box.getSize(new THREE.Vector3());
     const ctr = box.getCenter(new THREE.Vector3());
-    o.position.set(-ctr.x, -box.min.y, -ctr.z);
+    // settle a touch into the grass: tyres flatten where they bear the load
+    o.position.set(-ctr.x, -box.min.y - size.y * 0.006, -ctr.z);
     const pivot = new THREE.Group();
     pivot.add(o);
     pivot.userData.len = Math.max(size.x, size.z);
@@ -356,8 +374,148 @@ export class CampStage3D {
       });
       mesh.material = Array.isArray(mesh.material) ? out : out[0];
     });
+    o.updateMatrixWorld(true);
+    pivot.add(this.contactShadow(o, size));
+    // camping kit, authored in metres around the van's centre
+    this.kit = buildCampKit({ L: size.x, ...this.bodyFit(o, size) });
+    pivot.add(this.kit.group);
+    this.siteRoot.add(this.kit.site);
+    this.scene.add(this.siteRoot);
     this.rv = pivot;
     this.scene.add(pivot);
+  }
+
+  /**
+   * Where the kit can mount, measured from the mesh rather than its bounding
+   * box (the mirrors make that wider than the body): the flat of the roof,
+   * and the flank at gutter height on the viewer's side (-z).
+   */
+  private bodyFit(o: THREE.Object3D, size: THREE.Vector3) {
+    const v = new THREE.Vector3();
+    const H = size.y,
+      L = size.x;
+    const meshes: THREE.Mesh[] = [];
+    o.traverse((m) => {
+      if ((m as THREE.Mesh).isMesh) meshes.push(m as THREE.Mesh);
+    });
+    const each = (fn: (p: THREE.Vector3) => void) => {
+      for (const mesh of meshes) {
+        const pos = mesh.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++)
+          fn(v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld));
+      }
+    };
+    // 1. roof top, and the body's half-width per height band (mid-body only,
+    //    so mirrors and bumpers don't count)
+    let top = 0;
+    const B = 64,
+      y0 = H * 0.6;
+    const bandZ = new Float32Array(B);
+    each((p) => {
+      top = Math.max(top, p.y);
+      if (p.y < y0 || Math.abs(p.x) > L * 0.3) return;
+      const k = Math.min(B - 1, Math.floor(((p.y - y0) / (H - y0)) * B));
+      bandZ[k] = Math.max(bandZ[k], Math.abs(p.z));
+    });
+    // 2. the rain gutter: its lip stands proud of the body just below the
+    //    roof dome, a small bump in the width profile; take the sharpest
+    //    widening in the upper bands
+    let gk = Math.round(B * 0.7),
+      best = -Infinity;
+    for (let k = Math.round(B * 0.5); k < Math.round(B * 0.85); k++) {
+      const bump = bandZ[k] - bandZ[k - 2];
+      if (bump > best) {
+        best = bump;
+        gk = k;
+      }
+    }
+    const gutterY = y0 + ((gk + 0.5) / B) * (H - y0);
+    const gutterZ = bandZ[gk] || size.z * 0.42;
+    // 3. the flat crown of the roof, where a rack can sit
+    let rx0 = Infinity,
+      rx1 = -Infinity,
+      rz = 0;
+    each((p) => {
+      if (p.y < top - H * 0.025) return;
+      rx0 = Math.min(rx0, p.x);
+      rx1 = Math.max(rx1, p.x);
+      rz = Math.max(rz, Math.abs(p.z));
+    });
+    if (!isFinite(rx0)) {
+      rx0 = -L * 0.35;
+      rx1 = L * 0.35;
+      rz = gutterZ * 0.7;
+    }
+    return {
+      H: top,
+      W: size.z,
+      roof: { x0: rx0, x1: rx1, halfW: rz },
+      gutterY,
+      gutterZ,
+    };
+  }
+
+  /**
+   * Ambient occlusion where the van meets the ground: a soft dark footprint
+   * under the body and a tighter, darker pool under each tyre (found from
+   * the lowest vertices of the model), lying on the ground in perspective.
+   */
+  private contactShadow(o: THREE.Object3D, size: THREE.Vector3) {
+    const g = new THREE.Group();
+    const lowY = size.y * 0.06;
+    const v = new THREE.Vector3();
+    // tyre contact points: lowest vertices, split into the four corners
+    const corners = [0, 0, 0, 0].map(() => ({ x: 0, z: 0, n: 0 }));
+    o.traverse((m) => {
+      const mesh = m as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const pos = mesh.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+        if (v.y > lowY) continue;
+        const c = corners[(v.x > 0 ? 2 : 0) + (v.z > 0 ? 1 : 0)];
+        c.x += v.x;
+        c.z += v.z;
+        c.n++;
+      }
+    });
+    const tex = (inner: number) => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 128;
+      const x = c.getContext("2d")!;
+      const r = x.createRadialGradient(64, 64, 64 * inner, 64, 64, 64);
+      r.addColorStop(0, "rgba(255,255,255,1)");
+      r.addColorStop(1, "rgba(255,255,255,0)");
+      x.fillStyle = r;
+      x.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    };
+    this.contactMat = new THREE.MeshBasicMaterial({
+      color: 0x050806,
+      alphaMap: tex(0.35),
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.55,
+    });
+    const body = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.contactMat);
+    body.rotation.x = -Math.PI / 2;
+    body.scale.set(size.x * 1.08, size.z * 1.45, 1);
+    body.position.y = size.y * 0.004;
+    body.renderOrder = -1;
+    g.add(body);
+    const tyreMat = this.contactMat.clone();
+    tyreMat.alphaMap = tex(0.15);
+    tyreMat.opacity = 0.85;
+    for (const c of corners) {
+      if (!c.n) continue;
+      const t = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), tyreMat);
+      t.rotation.x = -Math.PI / 2;
+      t.scale.set(size.y * 0.42, size.y * 0.22, 1);
+      t.position.set(c.x / c.n, size.y * 0.005, c.z / c.n);
+      t.renderOrder = -1;
+      g.add(t);
+    }
+    return g;
   }
 
   /**
@@ -408,175 +566,6 @@ export class CampStage3D {
     }
   }
 
-  /**
-   * A man sitting on the roof, back to us, arms round his knees, head tilted
-   * up at the sky: short dark hair, canvas jacket with the hood down, jeans,
-   * leather boots, a small pack beside him. Units ≈ metres (seated ~0.95).
-   */
-  private buildTraveller() {
-    const mat = (color: number, roughness = 0.9, extra = {}) =>
-      new THREE.MeshPhysicalMaterial({ color, roughness, ...extra });
-    const jacket = mat(0x9c7434, 0.82, { sheen: 0.4, sheenColor: 0xd8b070 }),
-      jacketDark = mat(0x7a5a28, 0.85),
-      denim = mat(0x34445c, 0.88, { sheen: 0.25, sheenColor: 0x7a8aa8 }),
-      boot = mat(0x4a3020, 0.6, { clearcoat: 0.2 }),
-      sole = mat(0x1d1712, 0.9),
-      skin = mat(0xb9805e, 0.62, { sheen: 0.3, sheenColor: 0xffc0a0 }),
-      hair = mat(0x241913, 0.75, { sheen: 0.6, sheenColor: 0x6a5040 }),
-      pack = mat(0x3d4636, 0.9),
-      strap = mat(0x231f1a, 0.8);
-    const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-    /** a rounded limb between two points, optionally tapering */
-    const limb = (
-      a: THREE.Vector3,
-      b: THREE.Vector3,
-      r: number,
-      m: THREE.Material,
-    ) => {
-      const len = a.distanceTo(b);
-      const mesh = new THREE.Mesh(
-        new THREE.CapsuleGeometry(r, Math.max(0.01, len - 2 * r), 8, 16),
-        m,
-      );
-      mesh.position.copy(a).add(b).multiplyScalar(0.5);
-      mesh.quaternion.setFromUnitVectors(
-        V(0, 1, 0),
-        b.clone().sub(a).normalize(),
-      );
-      return mesh;
-    };
-    const ball = (
-      r: number,
-      m: THREE.Material,
-      p: THREE.Vector3,
-      sc = V(1, 1, 1),
-    ) => {
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), m);
-      mesh.position.copy(p);
-      mesh.scale.copy(sc);
-      return mesh;
-    };
-
-    // torso: lathe profile (hips → waist → broad shoulders), leaning forward
-    const prof = [
-      [0.0, 0.0],
-      [0.13, 0.0],
-      [0.145, 0.08],
-      [0.135, 0.2],
-      [0.155, 0.32],
-      [0.17, 0.4],
-      [0.14, 0.46],
-      [0.07, 0.5],
-      [0.0, 0.505],
-    ].map(([r, y]) => new THREE.Vector2(r, y));
-    const torso = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), jacket);
-    torso.scale.set(1.3, 1, 0.82);
-    torso.position.set(0, 0.1, 0.03);
-    torso.rotation.x = -0.18;
-    // jacket hem and the hood bunched behind the neck
-    const hem = new THREE.Mesh(
-      new THREE.TorusGeometry(0.135, 0.022, 10, 32),
-      jacketDark,
-    );
-    hem.rotation.x = Math.PI / 2;
-    hem.scale.set(1.3, 0.82, 1);
-    hem.position.set(0, 0.13, 0.03);
-    const hood = new THREE.Mesh(
-      new THREE.TorusGeometry(0.075, 0.042, 12, 28),
-      jacketDark,
-    );
-    hood.rotation.x = Math.PI / 2 - 0.5;
-    hood.scale.set(1.25, 1, 1);
-    hood.position.set(0, 0.6, 0.06);
-
-    // neck and head, tilted up towards the sky
-    const neck = limb(V(0, 0.58, 0.0), V(0, 0.71, -0.02), 0.048, skin);
-    const head = new THREE.Group();
-    head.position.set(0, 0.8, -0.03);
-    head.rotation.x = 0.32;
-    head.rotation.y = -0.12;
-    head.add(
-      ball(0.105, skin, V(0, 0, 0), V(0.9, 1.08, 1.02)),
-      // jaw
-      ball(0.08, skin, V(0, -0.05, -0.03), V(0.95, 0.8, 1)),
-      // ears
-      ball(0.026, skin, V(-0.094, -0.005, 0.0), V(0.45, 1, 0.8)),
-      ball(0.026, skin, V(0.094, -0.005, 0.0), V(0.45, 1, 0.8)),
-    );
-    // short hair: a cap over the top and back of the skull, fade at the nape
-    const cap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      hair,
-    );
-    cap.scale.set(0.93, 1.08, 1.06);
-    cap.rotation.x = 0.55;
-    cap.position.set(0, 0.008, 0.004);
-    const nape = ball(0.07, hair, V(0, -0.05, 0.05), V(1.15, 0.55, 0.6));
-    head.add(cap, nape);
-
-    const parts: THREE.Object3D[] = [torso, hem, hood, neck, head];
-    for (const sx of [-1, 1]) {
-      // legs: knees up, boots flat on the roof
-      const hip = V(sx * 0.09, 0.12, -0.02),
-        knee = V(sx * 0.11, 0.42, -0.34),
-        ankle = V(sx * 0.11, 0.09, -0.44);
-      parts.push(
-        limb(hip, knee, 0.078, denim),
-        limb(knee, ankle, 0.062, denim),
-      );
-      const b = new THREE.Mesh(
-        new RoundedBoxGeometry(0.1, 0.09, 0.22, 4, 0.04),
-        boot,
-      );
-      b.position.set(sx * 0.11, 0.045, -0.5);
-      const so = new THREE.Mesh(
-        new RoundedBoxGeometry(0.106, 0.025, 0.23, 2, 0.01),
-        sole,
-      );
-      so.position.set(sx * 0.11, 0.012, -0.5);
-      parts.push(b, so);
-      // arms wrapped round the knees, hands clasped in front
-      const shoulder = V(sx * 0.2, 0.52, -0.02),
-        elbow = V(sx * 0.22, 0.36, -0.24),
-        wrist = V(sx * 0.05, 0.4, -0.42);
-      parts.push(
-        ball(0.075, jacket, shoulder),
-        limb(shoulder, elbow, 0.062, jacket),
-        limb(elbow, wrist, 0.054, jacket),
-        // cuff + hand
-        limb(wrist.clone().lerp(elbow, 0.12), wrist, 0.058, jacketDark),
-        ball(
-          0.042,
-          skin,
-          wrist.clone().add(V(-sx * 0.02, 0, -0.03)),
-          V(1, 0.8, 1.2),
-        ),
-      );
-    }
-    // small backpack on the roof beside him
-    const bag = new THREE.Mesh(
-      new RoundedBoxGeometry(0.26, 0.34, 0.16, 4, 0.05),
-      pack,
-    );
-    bag.position.set(0.36, 0.17, 0.12);
-    bag.rotation.set(-0.15, -0.5, 0.12);
-    const flap = new THREE.Mesh(
-      new RoundedBoxGeometry(0.27, 0.1, 0.17, 3, 0.04),
-      strap,
-    );
-    flap.position.set(0, 0.13, 0.005);
-    bag.add(flap);
-    parts.push(bag);
-
-    for (const p of parts)
-      p.traverse((o) => {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      });
-    this.traveller.add(...parts);
-    this.traveller.visible = false;
-  }
-
   /** world point on the ground under a screen pixel */
   private groundAt(px: number, py: number, W: number, H: number) {
     const ndc = new THREE.Vector2((px / W) * 2 - 1, -(py / H) * 2 + 1);
@@ -585,9 +574,10 @@ export class CampStage3D {
     return this.ray.ray.intersectPlane(this.ground, p) ?? p.set(0, 0, 0);
   }
 
-  /** world units per screen pixel at a given world point */
+  /** world units per screen pixel at a given world point (by its depth
+   *  along the level view axis, which stays exact under the view offset) */
   private unitsPerPx(p: THREE.Vector3, H: number) {
-    const d = this.camera.position.distanceTo(p);
+    const d = this.camera.position.z - p.z;
     return (
       (2 * d * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) / H
     );
@@ -615,6 +605,10 @@ export class CampStage3D {
     this.layout = l;
     this.sizeTo(l.W, l.H);
     this.camera.aspect = l.W / l.H;
+    // the level camera's horizon sits mid-frame; shift the frame so it lands
+    // on the painted horizon. A van in front of the camera then shows the
+    // same eye height the meadow implies, instead of a view from above.
+    this.camera.setViewOffset(l.W, l.H, 0, l.H / 2 - l.horizonY, l.W, l.H);
     this.camera.updateProjectionMatrix();
     if (!this.ready) return;
     if (this.rv) {
@@ -626,6 +620,14 @@ export class CampStage3D {
         ? new URLSearchParams(location.search).get("yaw")
         : null; // dev only: ?yaw=<rad> to try poses
       this.rv.rotation.y = devYaw ? +devYaw : VEHICLE.yaw;
+      this.home.p.copy(p);
+      this.home.yaw = this.rv.rotation.y;
+      this.home.s = s;
+      this.home.set = true;
+      this.siteRoot.position.copy(p);
+      this.siteRoot.rotation.y = this.rv.rotation.y;
+      this.siteRoot.scale.setScalar(s);
+      this.lastDep = -1; // re-apply the departure pose for the new layout
       // traveller sits on the roof, towards the back of the RV
       const roof = this.rv.userData.h * s;
       const back = new THREE.Vector3(
@@ -646,8 +648,9 @@ export class CampStage3D {
       this.focus.copy(p);
       this.focusLen = L;
       const cam = this.sun.shadow.camera;
-      cam.left = cam.bottom = -L * 1.1;
-      cam.right = cam.top = L * 1.1;
+      // wide enough for the awning and the campfire beside the van
+      cam.left = cam.bottom = -L * 1.5;
+      cam.right = cam.top = L * 1.5;
       cam.near = 0.1;
       cam.far = L * 14;
       cam.updateProjectionMatrix();
@@ -655,6 +658,98 @@ export class CampStage3D {
       this.sun.target.updateMatrixWorld();
       this.renderer.shadowMap.needsUpdate = true;
     }
+  }
+
+  /** breaking camp and driving off, 0 (camped) … 1 (gone); scroll-driven */
+  setDeparture(dep: number) {
+    this.dep = Math.min(1, Math.max(0, dep));
+  }
+
+  /** screen y of the van's ground point (for layering the painted grass) */
+  vanGroundY() {
+    if (!this.ready || !this.rv || !this.layout) return null;
+    const v = this.tmpV.copy(this.rv.position).project(this.camera);
+    return (1 - (v.y + 1) / 2) * this.layout.H;
+  }
+  private tmpV = new THREE.Vector3();
+
+  /**
+   * Pose for the departure: the camp is packed (kit), the traveller climbs
+   * down the far side and gets in, then the van pulls away on a gentle
+   * left-hand curve towards the viewer's left, picking up speed.
+   */
+  private applyDeparture() {
+    if (!this.rv || !this.home.set) return;
+    const d = this.dep;
+    const moving = d > 0.38 && d < 1;
+    if (d === this.lastDep && !moving) return;
+    this.lastDep = d;
+    const sm = (e0: number, e1: number, v: number) => {
+      const k = Math.min(1, Math.max(0, (v - e0) / (e1 - e0)));
+      return k * k * (3 - 2 * k);
+    };
+    this.kit?.pack(sm(0, 0.42, d));
+
+    // traveller: gets up (pack on his back), walks to the rear corner on
+    // the far side, and climbs down behind the van, out of sight
+    const c = sm(0.02, 0.36, d);
+    const { p, yaw, s } = this.home;
+    const len = this.rv.userData.len * s,
+      roof = this.rv.userData.h * s;
+    const unit = roof * 0.36; // world size of one traveller "metre"
+    const stand = sm(0, 0.28, c),
+      walkK = sm(0.28, 0.72, c),
+      down = sm(0.72, 1, c);
+    // van-local path (x towards the front, z towards the far side)
+    const seat = new THREE.Vector2(VEHICLE.rear * 0.12 * len, 0),
+      edge = new THREE.Vector2(VEHICLE.rear * 0.3 * len, 0.19 * len);
+    const at = seat.clone().lerp(edge, walkK);
+    at.y += 0.07 * len * down; // steps off the roof edge onto the ladder
+    const cy = Math.cos(yaw),
+      sy = Math.sin(yaw);
+    const toWorld = (v: THREE.Vector2) => ({
+      x: v.x * cy + v.y * sy,
+      z: -v.x * sy + v.y * cy,
+    });
+    const w = toWorld(at);
+    this.traveller.position.set(
+      p.x + w.x,
+      p.y + roof * 0.96 * (1 - down),
+      p.z + w.z,
+    );
+    // face the way he walks (his forward is -z): turn while getting up
+    const dir = toWorld(edge.clone().sub(seat));
+    const walkYaw = Math.atan2(-dir.x, -dir.z);
+    let turn = walkYaw - 0.5;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // shortest way round
+    this.traveller.rotation.y = 0.5 + turn * sm(0.15, 1, stand);
+    // gait from distance covered, so it plays the same forwards or back
+    const dist = edge.distanceTo(seat) / unit;
+    const phase = ((walkK * dist) / 0.62) * Math.PI + down * 6 * Math.PI;
+    const stride =
+      walkK > 0 && walkK < 1
+        ? Math.min(1, walkK * 6, (1 - walkK) * 6)
+        : down > 0 && down < 1
+          ? 0.6
+          : 0;
+    this.rig.pose(stand, phase, stride);
+    this.traveller.visible = down < 0.999;
+
+    // drive: arc of length S with the heading turning by TURN along it
+    const u = Math.min(1, Math.max(0, (d - 0.38) / 0.62));
+    const S = 5.5 * len * Math.pow(u, 1.6);
+    const TURN = -0.6,
+      k = TURN / (5.5 * len);
+    const th = yaw + k * S;
+    this.rv.position.set(
+      p.x + (Math.sin(th) - Math.sin(yaw)) / k,
+      p.y,
+      p.z + (Math.cos(th) - Math.cos(yaw)) / k,
+    );
+    this.rv.rotation.y = th;
+    // keep the van planted: no bounce or roll while it pulls away
+    this.rv.rotation.z = 0;
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   /** dl: 0 night … 1 dawn */
@@ -695,9 +790,13 @@ export class CampStage3D {
       m.emissiveIntensity = n * (0.62 + 0.04 * Math.sin(t * 0.7));
     for (const g of this.glows)
       (g.material as THREE.SpriteMaterial).opacity = n * g.userData.peak;
+    this.applyDeparture();
+    this.kit?.update(t, n, animate);
+    // occlusion reads stronger under the flat light of day
+    if (this.contactMat) this.contactMat.opacity = 0.45 + 0.2 * dl;
     if (animate) {
       // the traveller breathes a little
-      this.traveller.children[0].scale.y = 1 + Math.sin(t * 1.4) * 0.015;
+      this.rig.breathe(t);
     }
     this.renderer.render(this.scene, this.camera);
   }
@@ -705,6 +804,7 @@ export class CampStage3D {
   dispose() {
     this.scene.environment?.dispose();
     for (const g of this.glows) g.material.dispose();
+    this.kit?.dispose();
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;

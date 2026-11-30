@@ -169,6 +169,23 @@ export function leadParagraph(bio?: string) {
   const ps = bioParagraphs(bio);
   return ps.find((x) => x.length >= 40) ?? ps[0] ?? "";
 }
+/**
+ * The role part of the profile headline. The hero puts the full name in
+ * front of it, so a headline that already starts with the name (e.g.
+ * "Vico … Software Engineer") has the name and any separator dropped.
+ */
+export function roleOf(headline?: string, name?: string) {
+  const h = (headline || "").trim();
+  const n = (name || "").trim();
+  if (!n || !h.toLowerCase().startsWith(n.toLowerCase())) return h;
+  return h
+    .slice(n.length)
+    .replace(/^[\s,·|:–—-]+/, "")
+    .trim();
+}
+/** hero headline: full name, then the role (never the name twice) */
+export const heroTitle = (name?: string, headline?: string) =>
+  [(name || "").trim(), roleOf(headline, name)].filter(Boolean).join(" ");
 /** "Kota, Kabupaten" without trailing postal codes */
 export const shortLocation = (loc?: string) =>
   (loc || "")

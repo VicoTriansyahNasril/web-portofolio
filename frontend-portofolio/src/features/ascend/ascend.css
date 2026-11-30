@@ -736,11 +736,9 @@
   border-color: var(--fg2);
 }
 @media (max-width: 960px) {
+  /* the planet sits above the stacked panel: no screenshot competing with it */
   .asc .panel .shot {
-    max-width: 100%;
-  }
-  .asc .panel .shot img {
-    aspect-ratio: 21/9;
+    display: none;
   }
 }
 
@@ -1732,7 +1730,15 @@ section.sec {
     padding: 0 24px;
     justify-content: flex-end;
     padding-bottom: 40px;
-    background: linear-gradient(transparent, rgba(7, 8, 15, 0.9) 40%);
+    /* dark only behind the text, so the planet above stays bright */
+    background: linear-gradient(transparent 42%, rgba(7, 8, 15, 0.9) 64%);
+  }
+  /* the panel covers the screen but only its content takes the pointer: a touch on the planet turns it */
+  .asc .panel.on {
+    pointer-events: none;
+  }
+  .asc .panel.on > * {
+    pointer-events: auto;
   }
   .asc .prog {
     display: none;
@@ -3179,6 +3185,167 @@ body.asc-inspecting .asc .nexthint {
     animation: none;
   }
   #world-veil {
+    display: none;
+  }
+}
+
+/* ---- journal: the hero holds while the van breaks camp and drives off ---- */
+.asc .lk-pin {
+  position: relative;
+  height: calc(min(1000px, max(640px, 100vh)) + 150vh);
+}
+.asc .lk-pin > .lk-hero {
+  position: sticky;
+  top: 0;
+}
+/* the hero copy steps aside as soon as the camp starts packing up
+   (filter/translate, so the entrance animation's opacity/transform stay free) */
+.asc .lk-hero .lk-card,
+.asc .lk-hero .lk-title,
+.asc .lk-hero .lk-cta,
+.asc .lk-hero .lk-stat {
+  filter: opacity(calc(1 - var(--dep, 0) * 5));
+  translate: 0 calc(var(--dep, 0) * -60px);
+}
+.asc .lk-hero.lk-leaving .lk-card,
+.asc .lk-hero.lk-leaving .lk-title,
+.asc .lk-hero.lk-leaving .lk-cta,
+.asc .lk-hero.lk-leaving .lk-stat {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .asc .lk-pin {
+    height: auto;
+  }
+  .asc .lk-pin > .lk-hero {
+    position: relative;
+  }
+}
+
+/* ---- journal list as a road trip: a lane through every log ---- */
+.asc .lg-route {
+  position: relative;
+}
+.asc .lg-road {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.asc .lg-road path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.asc .lg-road .edge {
+  stroke: rgba(255, 236, 205, 0.1);
+  stroke-width: 19px;
+}
+.asc .lg-road .asphalt {
+  stroke: #141826;
+  stroke-width: 16px;
+}
+.asc .lg-road .lane {
+  stroke: rgba(255, 214, 150, 0.38);
+  stroke-width: 1.4px;
+  stroke-dasharray: 7 9;
+}
+/* the stretch already driven */
+.asc .lg-road .trail {
+  stroke: var(--amber);
+  stroke-opacity: 0.55;
+  stroke-width: 2px;
+  stroke-dasharray: 0 99999;
+}
+.asc .lg-road .probe {
+  stroke: none;
+}
+.asc .lg-month {
+  position: relative;
+}
+.asc .lg-month h2 small {
+  margin-left: 14px;
+  color: var(--amber);
+  opacity: 0.85;
+  font-size: inherit;
+}
+.asc .lg-row {
+  grid-template-columns: 150px 56px 1fr 40px;
+}
+.asc .lg-dot {
+  background: none;
+}
+.asc .lg-dot::after {
+  display: none;
+}
+/* a stop on the road, marked by the kind of log */
+.asc .lg-stop {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  margin-left: -15px;
+  border-radius: 50%;
+  border: 1.5px solid var(--c);
+  background: var(--ink);
+  color: var(--c);
+  display: grid;
+  place-items: center;
+  z-index: 2;
+  transition: 0.25s;
+}
+.asc .lg-stop svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.asc .lg-row:hover .lg-stop {
+  background: var(--c);
+  color: var(--ink);
+}
+.asc .lg-depart {
+  position: absolute;
+  translate: 18px -2px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg3);
+  white-space: nowrap;
+}
+/* the van, seen from above, driving down the road with the reader */
+.asc .lg-van {
+  position: absolute;
+  left: -11px;
+  top: -20px;
+  width: 22px;
+  height: 40px;
+  transform-origin: 11px 20px;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.55));
+}
+.asc .lg-van svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 960px) {
+  .asc .lg-row {
+    grid-template-columns: 30px 1fr;
+  }
+  .asc .lg-stop {
+    width: 26px;
+    height: 26px;
+    margin-left: -13px;
+  }
+  .asc .lg-depart {
     display: none;
   }
 }

@@ -55,6 +55,21 @@ describe("InspectController", () => {
     expect(hint.classList.contains("on")).toBe(false);
     expect(onChange).toHaveBeenLastCalledWith(false);
   });
+  it("grab turns the planet in the same gesture that entered", () => {
+    const { c, spin } = setup();
+    const down = new MouseEvent("pointerdown", {
+      clientX: 200,
+      clientY: 200,
+      cancelable: true,
+    });
+    Object.assign(down, { pointerId: 1 });
+    c.grab(down as PointerEvent); // ignored while not inspecting
+    c.enter();
+    c.grab(down as PointerEvent);
+    ptr("pointermove", 260, 200);
+    expect(quatAngle(spin.q)).toBeGreaterThan(0);
+    c.exit();
+  });
   it("rotates the planet when dragged on it", () => {
     const { c, spin } = setup();
     c.enter();

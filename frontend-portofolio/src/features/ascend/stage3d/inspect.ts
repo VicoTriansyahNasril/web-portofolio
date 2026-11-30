@@ -97,20 +97,26 @@ export class InspectController {
     this.exit();
   }
 
+  /** start dragging the planet with this pointer (also used to begin turning in the press that entered) */
+  grab(e: PointerEvent) {
+    if (!this.on) return;
+    e.preventDefault();
+    this.drag = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      vx: 0,
+      vy: 0,
+      t: performance.now(),
+    };
+    document.body.classList.add("asc-grabbing");
+  }
+
   private onDown = (e: PointerEvent) => {
     const t = e.target instanceof Element ? e.target : null;
     if (t && this.o.close.contains(t)) return;
     if (inCircle(this.o.getFocus(), e.clientX, e.clientY)) {
-      e.preventDefault();
-      this.drag = {
-        id: e.pointerId,
-        x: e.clientX,
-        y: e.clientY,
-        vx: 0,
-        vy: 0,
-        t: performance.now(),
-      };
-      document.body.classList.add("asc-grabbing");
+      this.grab(e);
       return;
     }
     // outside the planet: leave; a plain click on the background must not do anything else,

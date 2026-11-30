@@ -12,13 +12,14 @@
  */
 import { clamp, ease, sm, prefersReducedMotion } from "./math";
 import { dawnLevel } from "./heroVista";
-import { DEFAULT_LIGHT, type BodyKey } from "./bodies";
+import { DEFAULT_LIGHT, bodyExtent, type BodyKey } from "./bodies";
 import { drawPlanet } from "./planets";
 import { layoutFor, type Pos } from "./scene/layout";
 import { CinematicScroll } from "./scene/cinematicScroll";
 import { Starfield } from "./scene/starfield";
 import { SystemScene, type SystemFrame } from "./scene/system";
-import { drawNextPreview, workPlanet } from "./scene/flyThrough";
+import { drawNextPreview, workCenter, workPlanet } from "./scene/flyThrough";
+import { followScroll } from "./scene/follow";
 import { Ground, drawDuskSky, drawHorizon } from "./scene/landing";
 import { runDive } from "./scene/dive";
 import { NextHint } from "./scene/nextHint";
@@ -282,6 +283,8 @@ export class OrbitScene {
       },
       { passive: true },
     );
+    // touch: pressing the highlighted planet starts turning it at once (no tap-then-swipe)
+    this.on("pointerdown", (e) => this.fx.press(e));
     this.on("click", (e) => {
       if (this.fx.click(e)) return; // click on the highlighted planet: turn it
       if (isControl(e.target)) return;
@@ -396,28 +399,39 @@ export class OrbitScene {
   /** rendered scroll follows real scroll with easing + a hard speed cap so jumps animate instead of teleporting */
   private followScroll(dt: number) {
     const fsy = this.opts.forcedSy;
-    if (fsy != null) this.sy = fsy;
-    else if (
-      scrollY >= this.dom.about.offsetTop - 2 &&
-      Math.abs(scrollY - this.sy) > this.H * 1.2
-    )
-      this.sy = scrollY;
-    else {
-      const d = scrollY - this.sy,
-        maxV = Math.max(this.H * 1.6, this.scroll.ctl.boost * 1.2) * dt;
-      this.sy += clamp(d * Math.min(1, dt * 10), -maxV, maxV);
-      if (Math.abs(scrollY - this.sy) < 0.5) this.sy = scrollY;
+    if (fsy != null) {
+      this.sy = fsy;
+      return;
     }
+    // past the landing (progress().after === 1) the work scene is cleared;
+    // never later than the About section itself
+    const { wTop, wLen, OUT } = this.workSpan();
+    this.sy = followScroll({
+      sy: this.sy,
+      target: scrollY,
+      H: this.H,
+      dt,
+      boost: this.scroll.ctl.boost,
+      snapFrom: Math.min(wTop + wLen + OUT, this.dom.about.offsetTop - 2),
+    });
+  }
+
+  /** where the work fly-through starts, its length, and the landing after it */
+  private workSpan() {
+    const { H, N } = this;
+    return {
+      wTop: this.dom.work.offsetTop,
+      wLen: Math.max(N, 1) * H * 1.2,
+      OUT: H * 1.4,
+    };
   }
 
   private progress(): Progress {
     const { sy, H, N } = this,
-      wTop = this.dom.work.offsetTop,
-      wLen = Math.max(N, 1) * H * 1.2,
+      { wTop, wLen, OUT } = this.workSpan(),
       wRaw = (sy - wTop) / wLen,
       w = clamp(wRaw, 0, 1),
-      seg = Math.min(N - 1, Math.floor(w * N)),
-      OUT = H * 1.4;
+      seg = Math.min(N - 1, Math.floor(w * N));
     return {
       sy,
       h: clamp(sy / (H * 1.3), 0, 1),
@@ -485,7 +499,7 @@ export class OrbitScene {
       dsc,
       dawn,
       warp,
-      wc: [W * 0.32, H * 0.52],
+      wc: workCenter(W, H),
       drift: ease(p.after) * H * 0.35 + Math.min(p.post, 3) * H * 0.08,
     });
     drawHorizon(cx, W, H, t, mx, p.after, p.post, eF);
@@ -566,7 +580,7 @@ export class OrbitScene {
       { seg, loc } = p,
       planet = this.planets[seg];
     dom.workhead.classList.toggle("on", p.wRaw < 1);
-    const wp = workPlanet(W, H, this.mx, this.my, loc);
+    const wp = workPlanet(W, H, this.mx, this.my, loc, bodyExtent(planet.key));
     const focused =
       this.dive_ !== "diving" &&
       this.fx.show(

@@ -9,6 +9,8 @@ import {
   firstName,
   leadParagraph,
   shortLocation,
+  heroTitle,
+  roleOf,
 } from "@/features/ascend/useAscendData";
 import { OrbitScene } from "@/features/ascend/engine/orbitScene";
 import { acquireWorlds, releaseWorlds } from "@/features/ascend/engine/planets";
@@ -148,7 +150,7 @@ export default function Home() {
         .map((p) => transformedFileUrl(p.cover_url, { width: 900 })),
     [projects],
   );
-  const lines = headlineLines(profile?.headline || profile?.full_name || "");
+  const lines = headlineLines(heroTitle(profile?.full_name, profile?.headline));
   const lead = leadParagraph(profile?.bio);
   const roles = projects.map((p) => p.role).filter(Boolean);
   const mainRole = roles.sort(
@@ -161,7 +163,10 @@ export default function Home() {
 
   return (
     <div ref={rootRef}>
-      <SEO title="Portfolio" description={profile?.headline || undefined} />
+      <SEO
+        title="Portfolio"
+        description={roleOf(profile?.headline, profile?.full_name) || undefined}
+      />
       {introMounted && !debugY && (
         <Intro
           name={profile?.full_name || ""}

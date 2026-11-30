@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import SEO from "@/components/ui/SEO";
 import CampScene from "@/features/ascend/journal/CampScene";
 import LogSky from "@/features/ascend/journal/LogSky";
+import RoadRoute, { StopIcon } from "@/features/ascend/journal/RoadRoute";
+import { DOWN_KEYS, holdAt } from "@/features/ascend/journal/departureGate";
 import {
   JOURNAL_KIND_COLOR,
   JOURNAL_KIND_LABEL,
@@ -30,6 +32,117 @@ export default function Journal() {
     scrollTo(0, 0);
   }, []);
 
+  // the hero stays pinned while the van breaks camp and drives off; how far
+  // through that stretch the reader has scrolled is the departure (0 … 1)
+  const pinRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const departure = useCallback(() => {
+    const pin = pinRef.current,
+      hero = heroRef.current;
+    if (!pin || !hero) return 0;
+    const span = pin.offsetHeight - hero.offsetHeight;
+    if (span <= 0) return 0;
+    return Math.min(1, Math.max(0, -pin.getBoundingClientRect().top / span));
+  }, []);
+  useEffect(() => {
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
+      const d = departure();
+      const hero = heroRef.current;
+      if (!hero) return;
+      hero.style.setProperty("--dep", d.toFixed(3));
+      hero.classList.toggle("lk-leaving", d > 0.2);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    apply();
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll);
+    return () => {
+      removeEventListener("scroll", onScroll);
+      removeEventListener("resize", onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, [departure]);
+
+  // don't let the page run on to the list before the van has driven off:
+  // scrolling down is held at the end of the pinned hero until the
+  // departure (which plays at a capped pace) has caught up; up stays free
+  const shownDep = useRef(0);
+  /** the reader wants to go on (held scroll, "Mulai membaca"): carry on to
+   *  the list as soon as the van is gone */
+  const toList = useRef(false);
+  const pinEnd = useCallback(() => {
+    const pin = pinRef.current,
+      hero = heroRef.current;
+    if (!pin || !hero) return 0;
+    const span = pin.offsetHeight - hero.offsetHeight;
+    return span > 0 ? pin.getBoundingClientRect().top + scrollY + span : 0;
+  }, []);
+  const onDeparture = useCallback((d: number) => {
+    shownDep.current = d;
+    if (d >= 0.995 && toList.current) {
+      toList.current = false;
+      document
+        .getElementById("log-list")
+        ?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, []);
+  useEffect(() => {
+    const held = () =>
+      holdAt({
+        scrollY: scrollY + 1,
+        pinEnd: pinEnd(),
+        shown: shownDep.current,
+      }) !== null;
+    // a held scroll isn't lost: it carries on to the list once the van is gone
+    const block = (e: Event) => {
+      if (e.cancelable) e.preventDefault();
+      toList.current = true;
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY > 0 && held()) block(e);
+      else if (e.deltaY < 0) toList.current = false; // changed their mind
+    };
+    let touchY = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      touchY = e.touches[0]?.clientY ?? 0;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const y = e.touches[0]?.clientY ?? touchY;
+      // finger moving up scrolls the page down
+      if (y < touchY && held()) block(e);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (t?.closest("input,textarea,select,[contenteditable]")) return;
+      if (DOWN_KEYS.has(e.key) && held()) block(e);
+    };
+    // the scrollbar, a smooth scroll in flight, a resize: put the page back
+    const onScroll = () => {
+      const y = holdAt({ scrollY, pinEnd: pinEnd(), shown: shownDep.current });
+      if (y !== null) {
+        toList.current = true;
+        scrollTo(0, y);
+      }
+    };
+    const opt = { capture: true, passive: false } as const;
+    addEventListener("wheel", onWheel, opt);
+    addEventListener("touchstart", onTouchStart, { passive: true });
+    addEventListener("touchmove", onTouchMove, opt);
+    addEventListener("keydown", onKey, true);
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      removeEventListener("wheel", onWheel, opt);
+      removeEventListener("touchstart", onTouchStart);
+      removeEventListener("touchmove", onTouchMove, opt);
+      removeEventListener("keydown", onKey, true);
+      removeEventListener("scroll", onScroll);
+    };
+  }, [pinEnd]);
+
   const shown = kind === "all" ? all : all.filter((e) => e.kind === kind);
   const groups = useMemo(() => {
     const m = new Map<string, typeof shown>();
@@ -46,61 +159,74 @@ export default function Journal() {
         title="Captain's Log"
         description="Catatan dari perjalanan membangun."
       />
-      <section className="lk-hero">
-        <CampScene className="lk-canvas" />
-        <div className="lk-shade" aria-hidden="true" />
+      <div className="lk-pin" ref={pinRef}>
+        <section className="lk-hero" ref={heroRef}>
+          <CampScene
+            className="lk-canvas"
+            departure={departure}
+            onDeparture={onDeparture}
+          />
+          <div className="lk-shade" aria-hidden="true" />
 
-        <div className="lk-card">
-          <div className="lk-thumbs">
-            {all.slice(0, 2).map((e) => (
-              <Link
-                key={e.id}
-                to={`/journal/${e.slug}`}
-                style={{ ["--c" as string]: JOURNAL_KIND_COLOR[e.kind] }}
-              >
-                <span className="lk-thumb">
-                  <b>#{logNo(e.id)}</b>
-                  <i>{JOURNAL_KIND_LABEL[e.kind]}</i>
-                </span>
-                <small>{e.title}</small>
-              </Link>
-            ))}
+          <div className="lk-card">
+            <div className="lk-thumbs">
+              {all.slice(0, 2).map((e) => (
+                <Link
+                  key={e.id}
+                  to={`/journal/${e.slug}`}
+                  style={{ ["--c" as string]: JOURNAL_KIND_COLOR[e.kind] }}
+                >
+                  <span className="lk-thumb">
+                    <b>#{logNo(e.id)}</b>
+                    <i>{JOURNAL_KIND_LABEL[e.kind]}</i>
+                  </span>
+                  <small>{e.title}</small>
+                </Link>
+              ))}
+            </div>
+            <p>
+              Log terbaru dari perjalanan — catatan pendek tentang keputusan,
+              jalan buntu, dan hal kecil yang membuat aplikasi terasa hidup.
+            </p>
           </div>
-          <p>
-            Log terbaru dari perjalanan — catatan pendek tentang keputusan,
-            jalan buntu, dan hal kecil yang membuat aplikasi terasa hidup.
-          </p>
-        </div>
 
-        <h1 className="lk-title">
-          Catat —
-          <br />
-          Pelajari — Ulangi
-        </h1>
-        <div className="lk-cta">
-          <p>
-            Keputusan, jalan buntu, dan pelajaran di balik setiap planet.
-            Ditulis di malam yang tenang, dibaca kapan saja.
-          </p>
-          <button
-            type="button"
-            onClick={() =>
-              document
-                .getElementById("log-list")
-                ?.scrollIntoView({ behavior: "smooth" })
-            }
-          >
-            Mulai membaca ↓
-          </button>
-        </div>
-        <span className="lk-stat l mono">
-          ◎ {all.length} log tercatat
-          {all[0] && <> · {stardate(all[0].date)}</>}
-        </span>
-        <span className="lk-stat r mono">
-          {all.reduce((s, e) => s + e.read_minutes, 0)} menit bacaan
-        </span>
-      </section>
+          <h1 className="lk-title">
+            Catat —
+            <br />
+            Pelajari — Ulangi
+          </h1>
+          <div className="lk-cta">
+            <p>
+              Keputusan, jalan buntu, dan pelajaran di balik setiap planet.
+              Ditulis di malam yang tenang, dibaca kapan saja.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                // ride along: to the end of the hero, watch the van leave,
+                // then on to the list
+                const end = pinEnd();
+                if (end > 0 && shownDep.current < 0.995) {
+                  toList.current = true;
+                  scrollTo({ top: end, behavior: "smooth" });
+                } else
+                  document
+                    .getElementById("log-list")
+                    ?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              Mulai membaca ↓
+            </button>
+          </div>
+          <span className="lk-stat l mono">
+            ◎ {all.length} log tercatat
+            {all[0] && <> · {stardate(all[0].date)}</>}
+          </span>
+          <span className="lk-stat r mono">
+            {all.reduce((s, e) => s + e.read_minutes, 0)} menit bacaan
+          </span>
+        </section>
+      </div>
 
       <div className="lg-body">
         <LogSky />
@@ -153,46 +279,53 @@ export default function Journal() {
           {!isLoading && !error && shown.length === 0 && (
             <p className="lg-state">Belum ada catatan di sini.</p>
           )}
-          {groups.map(([month, entries]) => (
-            <section className="lg-month" key={month}>
-              <h2 className="mono">{month}</h2>
-              <ol>
-                {entries.map((e, n) => (
-                  <li
-                    key={e.id}
-                    style={{
-                      ["--c" as string]: JOURNAL_KIND_COLOR[e.kind],
-                      ["--i" as string]: n,
-                    }}
-                  >
-                    <Link to={`/journal/${e.slug}`} className="lg-row">
-                      <span className="lg-sd">
-                        <b>LOG #{logNo(e.id)}</b>
-                        {stardate(e.date)}
-                      </span>
-                      <span className="lg-dot" aria-hidden="true" />
-                      <span className="lg-main">
-                        <span className="lg-kind">
-                          {JOURNAL_KIND_LABEL[e.kind]}
+          <RoadRoute layoutKey={`${kind}:${shown.map((e) => e.id).join(",")}`}>
+            {groups.map(([month, entries]) => (
+              <section className="lg-month" key={month}>
+                <h2 className="mono">
+                  {month}
+                  <small>KM {logNo(entries[0].id)}</small>
+                </h2>
+                <ol>
+                  {entries.map((e, n) => (
+                    <li
+                      key={e.id}
+                      style={{
+                        ["--c" as string]: JOURNAL_KIND_COLOR[e.kind],
+                        ["--i" as string]: n,
+                      }}
+                    >
+                      <Link to={`/journal/${e.slug}`} className="lg-row">
+                        <span className="lg-sd">
+                          <b>LOG #{logNo(e.id)}</b>
+                          {stardate(e.date)}
                         </span>
-                        <h3>{e.title}</h3>
-                        <p>{e.excerpt}</p>
-                        <span className="lg-meta">
-                          {fmtDate(e.date)} · {e.read_minutes} mnt baca
-                          {e.tags.map((t) => (
-                            <em key={t}>#{t}</em>
-                          ))}
+                        <span className="lg-dot" aria-hidden="true">
+                          <StopIcon kind={e.kind} />
                         </span>
-                      </span>
-                      <span className="lg-go" aria-hidden="true">
-                        →
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ))}
+                        <span className="lg-main">
+                          <span className="lg-kind">
+                            {JOURNAL_KIND_LABEL[e.kind]}
+                          </span>
+                          <h3>{e.title}</h3>
+                          <p>{e.excerpt}</p>
+                          <span className="lg-meta">
+                            {fmtDate(e.date)} · {e.read_minutes} mnt baca
+                            {e.tags.map((t) => (
+                              <em key={t}>#{t}</em>
+                            ))}
+                          </span>
+                        </span>
+                        <span className="lg-go" aria-hidden="true">
+                          →
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+          </RoadRoute>
         </div>
       </div>
     </div>

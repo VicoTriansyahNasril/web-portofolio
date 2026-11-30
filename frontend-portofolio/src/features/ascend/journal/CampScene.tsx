@@ -13,6 +13,12 @@ import { TAU, prefersReducedMotion } from "../engine/math";
 import type { CampStage3D } from "./campStage3d";
 import { drawMeteors, spawnMeteor, type Meteor } from "./meteor";
 import { veilCovering } from "../worldVeil";
+import { approach } from "./approach";
+
+/** top speed of the departure (share of the whole per second): breaking
+ *  camp and driving off never takes less than ~3 s, however fast the scroll */
+const DEP_SPEED = 0.32;
+import { buildRange, drawRange, meadowTexture, type Range } from "./terrain";
 
 type RGB = [number, number, number];
 const hex = (h: string): RGB => [
@@ -330,11 +336,21 @@ const rgb = (r: number, g: number, b: number) =>
 export default function CampScene({
   compact = false,
   className,
+  departure,
+  onDeparture,
 }: {
   compact?: boolean;
   className?: string;
+  /** scroll-driven departure, 0 (camped) … 1 (the van has driven off) */
+  departure?: () => number;
+  /** the departure as actually drawn this frame (it trails the scroll) */
+  onDeparture?: (shown: number) => void;
 }) {
   const backRef = useRef<HTMLCanvasElement>(null);
+  const departureRef = useRef(departure);
+  departureRef.current = departure;
+  const onDepartureRef = useRef(onDeparture);
+  onDepartureRef.current = onDeparture;
   /** host for the shared 3D stage's canvas */
   const glRef = useRef<HTMLDivElement>(null);
   const frontRef = useRef<HTMLCanvasElement>(null);
@@ -378,6 +394,9 @@ export default function CampScene({
     let milky: HTMLCanvasElement | null = null;
     /** soft sun/shade patches on the meadow, painted once per resize */
     let patches: HTMLCanvasElement | null = null;
+    /** far range, wooded mid hills, near foothills; and the meadow's texture */
+    let ranges: Range[] = [];
+    let meadowTex: HTMLCanvasElement | null = null;
     // dev only: ?dl=0..1 freezes the light level to inspect day/dusk
     const devDl = import.meta.env.DEV
       ? new URLSearchParams(location.search).get("dl")
@@ -401,15 +420,11 @@ export default function CampScene({
       ],
       256,
     );
-    const contactSprite = radialSprite([
-      [0, "rgba(5,4,2,.55)"],
-      [1, "rgba(5,4,2,0)"],
-    ]);
     let vignette: HTMLCanvasElement | null = null;
     let nextStreak = 1.5,
       nextComet = 6;
 
-    const VX = () => W * (compact ? 0.72 : W < 700 ? 0.6 : 0.58);
+    const VX = () => W * (compact ? 0.72 : W < 700 ? 0.6 : 0.53);
     const narrow = () => W < 700;
     const VB = () => H * (compact ? 0.84 : narrow() ? 0.6 : 0.83);
     // on-screen RV length: tied to the strip height on the entry page and
@@ -422,9 +437,21 @@ export default function CampScene({
       rvX: VX(),
       rvY: VB(),
       rvPx: rvPx(),
+      horizonY: GY,
     });
     /** true unless the 3D stage failed (while it loads, nothing stands in) */
     const has3d = () => !stageFailed && !stage?.failed;
+    /** departure progress for this frame (0 camped … 1 gone), chasing the
+     *  scroll position at a capped pace; and when it was last stepped */
+    let dep = 0,
+      depT = 0;
+    /** where the van's wheels meet the grass now (it moves as it drives off) */
+    const vanY = () => {
+      const g = has3d() ? stage?.vanGroundY() : null;
+      return g == null ? VB() : Math.max(GY + 1, Math.min(H, g));
+    };
+    /** headlight glow on the grass stays with the camp until the van pulls away */
+    const lampsHere = () => 1 - smooth(0.38, 0.55, dep);
 
     const fit = () => {
       const r = cv.getBoundingClientRect();
@@ -469,6 +496,12 @@ export default function CampScene({
         };
       });
       patches = meadowPatches(W, H - GY, d);
+      meadowTex = meadowTexture(W, H - GY, S / 0.78);
+      ranges = [
+        buildRange("far", W, GY - 6 * S, GY + 3, 130 * S, 0.37, S),
+        buildRange("forest", W, GY + 1, GY + 3, 62 * S, 2.71, S),
+        buildRange("hills", W, GY + 2, GY + 3, 24 * S, 5.13, S),
+      ];
       // blurred cloud sprites are GPU-heavy: paint them one per idle slot at
       // half resolution (they're soft anyway) instead of all at mount
       const batch = clouds;
@@ -677,7 +710,7 @@ export default function CampScene({
     /** cloud shadows sliding over the meadow (and anything standing in it) */
     const cloudShadows = (t: number, dl: number, front: boolean) => {
       if (dl < 0.05) return;
-      const kVan = (VB() - GY) / (H - GY);
+      const kVan = (vanY() - GY) / (H - GY);
       const sun = sunAt(dl);
       x.save();
       x.globalCompositeOperation = "multiply";
@@ -695,32 +728,14 @@ export default function CampScene({
       x.restore();
     };
 
-    const ridge = (
-      base: number,
-      amp: number,
-      seed: number,
-      top: string,
-      bottom: string,
-    ) => {
-      const g = x.createLinearGradient(0, base - amp * 1.1, 0, GY + 2);
-      g.addColorStop(0, top);
-      g.addColorStop(1, bottom);
+    /** pale mist pooling at the foot of a range (blue at night, warm by day) */
+    const valleyMist = (y0: number, y1: number, dl: number, k: number) => {
+      const g = x.createLinearGradient(0, y0, 0, y1);
+      const col = mix("#3a4470", "#e6e4da", dl, 0);
+      g.addColorStop(0, col);
+      g.addColorStop(1, mix("#3a4470", "#e6e4da", dl, k * (0.45 + 0.55 * dl)));
       x.fillStyle = g;
-      x.beginPath();
-      x.moveTo(0, GY + 2);
-      const n = 60;
-      for (let i = 0; i <= n; i++) {
-        const k = i / n;
-        const h =
-          amp *
-          (0.55 +
-            0.3 * Math.sin(k * 7.1 + seed) +
-            0.15 * Math.sin(k * 19.3 + seed * 2) +
-            0.1 * Math.sin(k * 41 + seed));
-        x.lineTo(k * W, base - Math.max(0, h));
-      }
-      x.lineTo(W, GY + 2);
-      x.fill();
+      x.fillRect(0, y0, W, y1 - y0);
     };
 
     /* ---------- meadow ---------- */
@@ -737,6 +752,14 @@ export default function CampScene({
         x.globalAlpha = 0.25 + 0.75 * dl;
         x.drawImage(patches, 0, GY, W, H - GY);
         x.globalAlpha = 1;
+      }
+      // ground texture: tufts, swells and streaks in perspective
+      if (meadowTex) {
+        x.save();
+        x.globalCompositeOperation = "overlay";
+        x.globalAlpha = 0.35 + 0.35 * dl;
+        x.drawImage(meadowTex, 0, GY, W, H - GY);
+        x.restore();
       }
       // glare on the field under the sun
       if (dl > 0.02) {
@@ -758,7 +781,8 @@ export default function CampScene({
     const grass = (t: number, dl: number, front: boolean) => {
       const vx = VX(),
         vb = VB();
-      const kVan = (vb - GY) / (H - GY);
+      const kVan = (vanY() - GY) / (H - GY);
+      const lamps = lampsHere();
       const sc = Math.max(0.75, S / 0.78);
       const sunX = sunAt(dl).x;
       // the three base greens for this light level, once per frame
@@ -784,6 +808,7 @@ export default function CampScene({
           ty = by - Math.cos(a) * len;
         // warm light: horizon glow on the far grass, headlights near the van
         const head =
+          lamps *
           (1 - dl) *
           Math.max(
             0,
@@ -876,7 +901,7 @@ export default function CampScene({
 
     /* ---------- van, traveller, cat ---------- */
     const van = (t: number, dl: number) => {
-      const night = 1 - dl;
+      const night = (1 - dl) * lampsHere();
       const cx = VX(),
         bottom = VB();
       // headlight light pooling softly on the grass in front of the van
@@ -898,15 +923,8 @@ export default function CampScene({
         x.fill();
         x.restore();
       }
-      if (has3d()) {
-        // soft contact shadow under the 3D van (once its model is in)
-        if (stage?.ready) {
-          const rx = rvPx() * 0.46,
-            ry = rx * 0.18;
-          x.drawImage(contactSprite, VX() - rx, VB() - ry, rx * 2, ry * 2);
-        }
-        return;
-      }
+      // the 3D van brings its own contact shadows (see campStage3d)
+      if (has3d()) return;
       x.save();
       x.translate(cx, bottom);
       x.scale(S, S);
@@ -1069,22 +1087,40 @@ export default function CampScene({
       x.clearRect(0, 0, W, H);
       sky(t, dl);
       drawMeteors(x, meteors, t, dl);
-      // atmospheric perspective: the far range is pale and blue, the near
-      // hills greener and darker, both hazier towards their feet
-      ridge(
-        GY - 6 * S,
-        95 * S,
-        1.3,
-        mix("#1d1f3a", "#7f98c0", dl),
-        mix("#22243f", "#bccbdc", dl),
-      );
-      ridge(
-        GY + 2,
-        55 * S,
-        4.1,
-        mix("#120f1c", "#4a6a52", dl),
-        mix("#15121f", "#86a07a", dl),
-      );
+      // atmospheric perspective: the far range is pale and blue, the wooded
+      // hills greener and darker, mist lying in the valleys between them
+      if (ranges.length === 3) {
+        const [far, forest, hills] = ranges;
+        drawRange(
+          x,
+          far,
+          W,
+          mix("#1c2040", "#7f97bf", dl),
+          mix("#272a4a", "#c4d1e0", dl),
+          GY,
+          0.22 + 0.33 * dl,
+        );
+        valleyMist(GY - 30 * S, GY + 2, dl, 0.22);
+        drawRange(
+          x,
+          forest,
+          W,
+          mix("#121428", "#4d6b5c", dl),
+          mix("#1a1c32", "#93aa9a", dl),
+          GY,
+          0.3 + 0.45 * dl,
+        );
+        valleyMist(GY - 12 * S, GY + 2, dl, 0.16);
+        drawRange(
+          x,
+          hills,
+          W,
+          mix("#0f1a14", "#46703a", dl),
+          mix("#1f3a26", "#90ad62", dl),
+          GY + 3,
+          0.3 + 0.4 * dl,
+        );
+      }
       // morning haze lying on the horizon
       if (dl > 0.02) {
         const hz = x.createLinearGradient(0, GY - 40 * S, 0, GY + 14 * S);
@@ -1094,6 +1130,16 @@ export default function CampScene({
         x.fillStyle = hz;
         x.fillRect(0, GY - 40 * S, W, 54 * S);
       }
+      const depTarget = still ? 0 : (departureRef.current?.() ?? 0);
+      // after a pause (off screen, under the veil) nobody watched: catch up
+      const gap = depT ? t - depT : Infinity;
+      depT = t;
+      dep =
+        gap > 0.25
+          ? depTarget
+          : approach(dep, depTarget, gap, { ease: 6, maxSpeed: DEP_SPEED });
+      stage?.setDeparture(dep);
+      onDepartureRef.current?.(dep);
       meadow(dl);
       grass(t, dl, false);
       cloudShadows(t, dl, false);

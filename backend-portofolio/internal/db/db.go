@@ -60,9 +60,6 @@ func Init(cfg config.Config) *gorm.DB {
 					log.Printf("⚠️ Migration warning: %v", err)
 				}
 
-				// Never fatal: logs and continues on error.
-				SeedJournal(db)
-
 				mu.Lock()
 				Conn = db
 				isReady = true
