@@ -3,25 +3,26 @@ import { Link } from "react-router-dom";
 import SEO from "@/components/ui/SEO";
 import CampScene from "@/features/ascend/journal/CampScene";
 import LogSky from "@/features/ascend/journal/LogSky";
-import RoadRoute, { StopIcon } from "@/features/ascend/journal/RoadRoute";
-import { DOWN_KEYS, holdAt } from "@/features/ascend/journal/departureGate";
+import RoadTrip from "@/features/ascend/journal/RoadTrip";
+import StopIcon from "@/features/ascend/journal/StopIcon";
+import { prefersReducedMotion } from "@/features/ascend/engine/math";
+import {
+  DOWN_KEYS,
+  holdAt,
+  holdHeight,
+} from "@/features/ascend/journal/departureGate";
 import {
   JOURNAL_KIND_COLOR,
   JOURNAL_KIND_LABEL,
   fmtDate,
   logNo,
+  monthKey,
   stardate,
 } from "@/features/journal/format";
 import { JOURNAL_KINDS, type JournalKind } from "@/features/journal/types";
 import { useJournalList } from "@/features/journal/usePublicJournal";
 
 const KINDS = JOURNAL_KINDS;
-
-const monthKey = (iso: string) =>
-  new Date(iso + "T00:00:00").toLocaleDateString("id-ID", {
-    month: "long",
-    year: "numeric",
-  });
 
 /** Public journal index ("Captain's Log"): its own page, outside the orbit scroll. */
 export default function Journal() {
@@ -81,23 +82,60 @@ export default function Journal() {
     const span = pin.offsetHeight - hero.offsetHeight;
     return span > 0 ? pin.getBoundingClientRect().top + scrollY + span : 0;
   }, []);
-  const onDeparture = useCallback((d: number) => {
-    shownDep.current = d;
-    if (d >= 0.995 && toList.current) {
-      toList.current = false;
-      document
-        .getElementById("log-list")
-        ?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, []);
+  // the page is cut off at the end of the hero while the van is leaving, so
+  // the browser itself stops a fast scroll there: nothing overshoots and has
+  // to be pulled back (which read as a bounce)
+  const applyHold = useCallback(() => {
+    const root = document.getElementById("asc-root");
+    if (!root) return;
+    const h = holdHeight({
+      pinEnd: pinEnd(),
+      viewport: innerHeight,
+      rootTop: root.getBoundingClientRect().top + scrollY,
+      shown: shownDep.current,
+    });
+    root.style.maxHeight = h === null ? "" : `${h}px`;
+    root.classList.toggle("lk-hold", h !== null);
+    // and no rubber-band at the cut either
+    document.documentElement.style.overscrollBehaviorY =
+      h === null ? "" : "none";
+  }, [pinEnd]);
+  const gone = useRef(false);
+  const onDeparture = useCallback(
+    (d: number) => {
+      shownDep.current = d;
+      if (d >= 0.995 === gone.current) return;
+      gone.current = d >= 0.995;
+      applyHold();
+      if (gone.current && toList.current) {
+        toList.current = false;
+        document
+          .getElementById("log-list")
+          ?.scrollIntoView({ behavior: "smooth" });
+      }
+    },
+    [applyHold],
+  );
   useEffect(() => {
+    applyHold();
+    addEventListener("resize", applyHold);
+    return () => {
+      removeEventListener("resize", applyHold);
+      const root = document.getElementById("asc-root");
+      root?.style.removeProperty("max-height");
+      root?.classList.remove("lk-hold");
+      document.documentElement.style.overscrollBehaviorY = "";
+    };
+  }, [applyHold]);
+  useEffect(() => {
+    // at the cut, trying to go on is remembered (and swallowed, so there is
+    // no overscroll): it carries on to the list once the van is gone
     const held = () =>
       holdAt({
-        scrollY: scrollY + 1,
+        scrollY: scrollY + 2,
         pinEnd: pinEnd(),
         shown: shownDep.current,
       }) !== null;
-    // a held scroll isn't lost: it carries on to the list once the van is gone
     const block = (e: Event) => {
       if (e.cancelable) e.preventDefault();
       toList.current = true;
@@ -120,26 +158,16 @@ export default function Journal() {
       if (t?.closest("input,textarea,select,[contenteditable]")) return;
       if (DOWN_KEYS.has(e.key) && held()) block(e);
     };
-    // the scrollbar, a smooth scroll in flight, a resize: put the page back
-    const onScroll = () => {
-      const y = holdAt({ scrollY, pinEnd: pinEnd(), shown: shownDep.current });
-      if (y !== null) {
-        toList.current = true;
-        scrollTo(0, y);
-      }
-    };
     const opt = { capture: true, passive: false } as const;
     addEventListener("wheel", onWheel, opt);
     addEventListener("touchstart", onTouchStart, { passive: true });
     addEventListener("touchmove", onTouchMove, opt);
     addEventListener("keydown", onKey, true);
-    addEventListener("scroll", onScroll, { passive: true });
     return () => {
       removeEventListener("wheel", onWheel, opt);
       removeEventListener("touchstart", onTouchStart);
       removeEventListener("touchmove", onTouchMove, opt);
       removeEventListener("keydown", onKey, true);
-      removeEventListener("scroll", onScroll);
     };
   }, [pinEnd]);
 
@@ -152,6 +180,35 @@ export default function Journal() {
     }
     return [...m.entries()];
   }, [shown]);
+
+  const still = useMemo(() => prefersReducedMotion(), []);
+  const layoutKey = `${kind}:${shown.map((e) => e.id).join(",")}`;
+  const tabs = (
+    <div className="lg-tabs" role="tablist" aria-label="Jenis catatan">
+      <button
+        role="tab"
+        aria-selected={kind === "all"}
+        className={kind === "all" ? "on" : ""}
+        onClick={() => setKind("all")}
+      >
+        Semua <small>{all.length}</small>
+      </button>
+      {KINDS.map((k) => (
+        <button
+          key={k}
+          role="tab"
+          aria-selected={kind === k}
+          className={kind === k ? "on" : ""}
+          style={{ ["--c" as string]: JOURNAL_KIND_COLOR[k] }}
+          onClick={() => setKind(k)}
+        >
+          <i />
+          {JOURNAL_KIND_LABEL[k]}{" "}
+          <small>{all.filter((e) => e.kind === k).length}</small>
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="lg">
@@ -229,7 +286,7 @@ export default function Journal() {
       </div>
 
       <div className="lg-body">
-        <LogSky />
+        <LogSky treeline={still || shown.length === 0} />
         <div className="wrap" id="log-list">
           <span className="mono">Captain's Log</span>
           <h2 className="lg-h2">
@@ -237,49 +294,28 @@ export default function Journal() {
           </h2>
         </div>
 
-        <div className="wrap">
-          <div className="lg-tabs" role="tablist" aria-label="Jenis catatan">
-            <button
-              role="tab"
-              aria-selected={kind === "all"}
-              className={kind === "all" ? "on" : ""}
-              onClick={() => setKind("all")}
-            >
-              Semua <small>{all.length}</small>
-            </button>
-            {KINDS.map((k) => (
-              <button
-                key={k}
-                role="tab"
-                aria-selected={kind === k}
-                className={kind === k ? "on" : ""}
-                style={{ ["--c" as string]: JOURNAL_KIND_COLOR[k] }}
-                onClick={() => setKind(k)}
-              >
-                <i />
-                {JOURNAL_KIND_LABEL[k]}{" "}
-                <small>{all.filter((e) => e.kind === k).length}</small>
-              </button>
-            ))}
-          </div>
-
-          {isLoading && (
-            <p className="lg-state mono" role="status">
-              Memuat catatan…
-            </p>
-          )}
-          {error && (
-            <p className="lg-state">
-              Catatan belum bisa dimuat.{" "}
-              <button type="button" onClick={() => void retry()}>
-                Coba lagi
-              </button>
-            </p>
-          )}
-          {!isLoading && !error && shown.length === 0 && (
-            <p className="lg-state">Belum ada catatan di sini.</p>
-          )}
-          <RoadRoute layoutKey={`${kind}:${shown.map((e) => e.id).join(",")}`}>
+        {shown.length > 0 && !still ? (
+          <RoadTrip entries={shown} layoutKey={layoutKey} toolbar={tabs} />
+        ) : (
+          <div className="wrap">
+            {tabs}
+            {isLoading && (
+              <p className="lg-state mono" role="status">
+                Memuat catatan…
+              </p>
+            )}
+            {error && (
+              <p className="lg-state">
+                Catatan belum bisa dimuat.{" "}
+                <button type="button" onClick={() => void retry()}>
+                  Coba lagi
+                </button>
+              </p>
+            )}
+            {!isLoading && !error && shown.length === 0 && (
+              <p className="lg-state">Belum ada catatan di sini.</p>
+            )}
+            {/* reduced motion: the logs as a plain list, no drive */}
             {groups.map(([month, entries]) => (
               <section className="lg-month" key={month}>
                 <h2 className="mono">
@@ -325,8 +361,8 @@ export default function Journal() {
                 </ol>
               </section>
             ))}
-          </RoadRoute>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

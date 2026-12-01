@@ -30,3 +30,10 @@ export const fmtDate = (iso: string) =>
   });
 
 export const logNo = (id: number) => String(id).padStart(3, "0");
+
+/** "Desember 2026": the month a log falls in */
+export const monthKey = (iso: string) =>
+  new Date(iso + "T00:00:00").toLocaleDateString("id-ID", {
+    month: "long",
+    year: "numeric",
+  });

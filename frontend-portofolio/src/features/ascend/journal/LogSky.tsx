@@ -34,8 +34,12 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 export default function LogSky({
   /** aurora strength: lower behind long-form text (journal entries) */
   aurora: auroraK = 1,
+  /** the pines rising at the end of the page (off when the road trip
+   *  already draws its own landscape) */
+  treeline: showTrees = true,
 }: {
   aurora?: number;
+  treeline?: boolean;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const cvRef = useRef<HTMLCanvasElement>(null);
@@ -256,7 +260,7 @@ export default function LogSky({
       aurora(t, p);
       drawMeteors(x, meteors, t);
       fireflies(t, p);
-      treeline(t, p);
+      if (showTrees) treeline(t, p);
       if (!still) {
         if (t > nextMeteor) {
           meteors.push(
@@ -301,7 +305,7 @@ export default function LogSky({
       io.disconnect();
       removeEventListener("scroll", onScroll);
     };
-  }, [auroraK]);
+  }, [auroraK, showTrees]);
 
   return (
     <div className="lg-sky" ref={wrapRef} aria-hidden="true">

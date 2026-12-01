@@ -3190,6 +3190,11 @@ body.asc-inspecting .asc .nexthint {
 }
 
 /* ---- journal: the hero holds while the van breaks camp and drives off ---- */
+/* the page is cut at the end of the hero (max-height set from script) until
+   the van is gone; clip, not hidden, so the sticky hero keeps working */
+.asc.lk-hold {
+  overflow-y: clip;
+}
 .asc .lk-pin {
   position: relative;
   height: calc(min(1000px, max(640px, 100vh)) + 150vh);
@@ -3222,46 +3227,7 @@ body.asc-inspecting .asc .nexthint {
   }
 }
 
-/* ---- journal list as a road trip: a lane through every log ---- */
-.asc .lg-route {
-  position: relative;
-}
-.asc .lg-road {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-.asc .lg-road path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.asc .lg-road .edge {
-  stroke: rgba(255, 236, 205, 0.1);
-  stroke-width: 19px;
-}
-.asc .lg-road .asphalt {
-  stroke: #141826;
-  stroke-width: 16px;
-}
-.asc .lg-road .lane {
-  stroke: rgba(255, 214, 150, 0.38);
-  stroke-width: 1.4px;
-  stroke-dasharray: 7 9;
-}
-/* the stretch already driven */
-.asc .lg-road .trail {
-  stroke: var(--amber);
-  stroke-opacity: 0.55;
-  stroke-width: 2px;
-  stroke-dasharray: 0 99999;
-}
-.asc .lg-road .probe {
-  stroke: none;
-}
+/* ---- journal list, reduced motion: a plain list with stop markers ---- */
 .asc .lg-month {
   position: relative;
 }
@@ -3280,7 +3246,7 @@ body.asc-inspecting .asc .nexthint {
 .asc .lg-dot::after {
   display: none;
 }
-/* a stop on the road, marked by the kind of log */
+/* a stop marker, by the kind of log */
 .asc .lg-stop {
   position: absolute;
   top: 26px;
@@ -3310,32 +3276,6 @@ body.asc-inspecting .asc .nexthint {
   background: var(--c);
   color: var(--ink);
 }
-.asc .lg-depart {
-  position: absolute;
-  translate: 18px -2px;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--fg3);
-  white-space: nowrap;
-}
-/* the van, seen from above, driving down the road with the reader */
-.asc .lg-van {
-  position: absolute;
-  left: -11px;
-  top: -20px;
-  width: 22px;
-  height: 40px;
-  transform-origin: 11px 20px;
-  z-index: 3;
-  pointer-events: none;
-  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.55));
-}
-.asc .lg-van svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
 @media (max-width: 960px) {
   .asc .lg-row {
     grid-template-columns: 30px 1fr;
@@ -3345,7 +3285,477 @@ body.asc-inspecting .asc .nexthint {
     height: 26px;
     margin-left: -13px;
   }
-  .asc .lg-depart {
-    display: none;
+}
+
+/* ---- journal list as a road trip: the van drives past every log ---- */
+.asc .rt {
+  position: relative;
+  z-index: 1;
+  margin-top: 28px;
+}
+/* the road, pinned while the page scrolls past it (clip, not hidden: a
+   focused sign must never scroll the stage sideways) */
+.asc .rt-stage {
+  position: sticky;
+  top: 0;
+  overflow: clip;
+}
+.asc .rt-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* everything standing along the road; panned as one by the camera */
+.asc .rt-world {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.asc .rt-stops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* a log: a sign on a post at the far edge of the road */
+.asc .rt-stop {
+  position: absolute;
+  top: var(--rt-top);
+  width: 0;
+}
+.asc .rt-post {
+  position: absolute;
+  left: -2px;
+  bottom: -3px;
+  width: 4px;
+  height: var(--rt-post);
+  background: linear-gradient(#8a8272, #3d3a33);
+  border-radius: 2px;
+}
+.asc .rt-board {
+  position: absolute;
+  left: -22px;
+  bottom: calc(var(--rt-post) - 6px);
+  width: var(--rt-bw);
+  display: block;
+  padding: 14px 16px 15px;
+  color: var(--fg);
+  text-decoration: none;
+  background: rgba(13, 19, 38, 0.82);
+  border: 1px solid rgba(243, 236, 220, 0.14);
+  border-top: 3px solid var(--c);
+  border-radius: 10px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  opacity: 0.72;
+  transition:
+    opacity 0.35s,
+    border-color 0.35s,
+    box-shadow 0.35s,
+    background 0.35s;
+}
+.asc .rt-board-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg3);
+}
+.asc .rt-board-top b {
+  color: var(--c);
+  font-weight: 500;
+}
+.asc .rt-board-top i {
+  font-style: normal;
+  margin-left: auto;
+}
+.asc .rt-board .lg-stop {
+  position: static;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: none;
+}
+.asc .rt-board .lg-stop svg {
+  width: 12px;
+  height: 12px;
+}
+.asc .rt-board h3 {
+  margin: 10px 0 0;
+  font-family: var(--disp);
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* the rest opens when the van pulls up beside the sign */
+.asc .rt-more {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.asc .rt-more > span {
+  overflow: hidden;
+  min-height: 0;
+}
+.asc .rt-sd {
+  display: block;
+  margin-top: 12px;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--fg3);
+}
+.asc .rt-more p {
+  margin: 6px 0 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--fg2);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.asc .rt-go {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+/* lit by the headlights */
+.asc .rt-stop.on .rt-board,
+.asc .rt-board:hover,
+.asc .rt-board:focus-visible {
+  opacity: 1;
+  background: rgba(16, 23, 44, 0.92);
+  border-color: rgba(243, 236, 220, 0.24);
+  border-top-color: var(--c);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.5),
+    0 0 46px -10px var(--c);
+}
+.asc .rt-stop.on .rt-more {
+  grid-template-rows: 1fr;
+}
+.asc .rt-board:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 3px;
+}
+
+/* month boards: a green road sign on two legs */
+.asc .rt-month {
+  position: absolute;
+  top: var(--rt-top);
+  translate: -50% calc(-100% - var(--rt-post) * 0.55);
+  padding: 7px 14px 8px;
+  background: #1d4a3a;
+  border: 2px solid rgba(236, 240, 228, 0.85);
+  border-radius: 6px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  color: #eef2e6;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-align: center;
+}
+.asc .rt-month::before,
+.asc .rt-month::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  width: 3px;
+  height: calc(var(--rt-post) * 0.55 + 2px);
+  background: #6f6a5e;
+}
+.asc .rt-month::before {
+  left: 22%;
+}
+.asc .rt-month::after {
+  right: 22%;
+}
+.asc .rt-month b {
+  font-weight: 500;
+}
+.asc .rt-month small {
+  display: block;
+  margin-top: 2px;
+  font-size: 9.5px;
+  opacity: 0.75;
+}
+.asc .rt-end {
+  background: #5a3a24;
+}
+
+/* the van, its headlight beam and its shadow on the asphalt */
+.asc .rt-van {
+  position: absolute;
+  pointer-events: none;
+}
+.asc .rt-van svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+.asc .rt-beam {
+  position: absolute;
+  left: 96%;
+  top: 45%;
+  width: 260%;
+  height: 120%;
+  translate: 0 -38%;
+  background: radial-gradient(
+    ellipse at 0% 40%,
+    rgba(255, 236, 190, 0.32),
+    rgba(255, 236, 190, 0.08) 45%,
+    transparent 70%
+  );
+  clip-path: polygon(0 34%, 100% 0, 100% 100%, 0 46%);
+  mix-blend-mode: screen;
+}
+.asc .rt-shadow {
+  position: absolute;
+  left: 4%;
+  right: 2%;
+  bottom: -3%;
+  height: 12%;
+  border-radius: 50%;
+  background: radial-gradient(rgba(0, 0, 0, 0.6), transparent 70%);
+}
+
+/* over the stage: the kind filter and the odometer */
+.asc .rt-hud {
+  position: absolute;
+  top: 88px;
+  left: 0;
+  right: 0;
+  padding: 0 clamp(20px, 4vw, 56px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  z-index: 3;
+  pointer-events: none;
+  opacity: var(--hud, 1);
+}
+.asc .rt-hud-r {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+/* the steering hint, only where there is a keyboard and a fine pointer */
+.asc .rt-keys {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg3);
+}
+@media (hover: hover) and (pointer: fine) {
+  .asc .rt-keys {
+    display: inline-flex;
+  }
+}
+.asc .rt-keys kbd {
+  font: inherit;
+  min-width: 18px;
+  padding: 2px 5px;
+  text-align: center;
+  color: var(--fg2);
+  border: 1px solid rgba(243, 236, 220, 0.2);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: rgba(10, 16, 34, 0.55);
+}
+.asc .rt-hud .lg-tabs {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: auto;
+}
+.asc .rt-hud .lg-tabs button {
+  background: rgba(10, 16, 34, 0.55);
+  backdrop-filter: blur(6px);
+}
+.asc .rt-hud .lg-tabs button.on {
+  background: var(--fg);
+}
+.asc .rt-odo {
+  flex: none;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(10, 16, 34, 0.55);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--amber);
+  white-space: nowrap;
+}
+
+/* the whole route in miniature, at the bottom */
+.asc .rt-map {
+  position: absolute;
+  left: clamp(20px, 4vw, 56px);
+  right: clamp(20px, 4vw, 56px);
+  bottom: 22px;
+  height: 14px;
+  z-index: 3;
+  opacity: var(--hud, 1);
+}
+.asc .rt-map-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(243, 236, 220, 0.14);
+}
+.asc .rt-map button {
+  position: absolute;
+  top: 2px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--c);
+  background: var(--ink);
+  cursor: pointer;
+  transition: 0.2s;
+}
+.asc .rt-map button:hover,
+.asc .rt-map button.on {
+  background: var(--c);
+  scale: 1.3;
+}
+.asc .rt-map-van {
+  position: absolute;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 4px;
+  background: #d99a8c;
+  border: 2px solid #efe7d6;
+  pointer-events: none;
+}
+
+/* the end: the van drives on out of frame and the night closes in, down to
+   the page's own colour, so the footer follows on without a seam */
+.asc .rt-dusk {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: var(--bg);
+  opacity: var(--dusk, 0);
+  pointer-events: none;
+}
+.asc .rt-outro {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 24px;
+  text-align: center;
+  opacity: var(--outro, 0);
+  translate: 0 calc((1 - var(--outro, 0)) * 18px);
+  visibility: hidden;
+  pointer-events: none;
+}
+.asc .rt-ending .rt-outro {
+  visibility: visible;
+  pointer-events: auto;
+}
+.asc .rt-outro .mono {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.asc .rt-outro h3 {
+  margin: 0;
+  font-family: var(--disp);
+  font-weight: 400;
+  font-size: clamp(30px, 4.4vw, 52px);
+  line-height: 1.1;
+}
+.asc .rt-outro p {
+  margin: 0;
+  max-width: 36ch;
+  color: var(--fg2);
+}
+.asc .rt-outro button {
+  margin-top: 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid rgba(243, 236, 220, 0.25);
+  border-radius: 999px;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.asc .rt-outro button:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+@media (max-width: 700px) {
+  .asc .rt-hud-r {
+    align-items: flex-start;
+  }
+  .asc .rt-hud {
+    top: 76px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .asc .rt-hud .lg-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+  .asc .rt-hud .lg-tabs button {
+    flex: none;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .asc .rt-board {
+    padding: 12px 13px 13px;
+  }
+  .asc .rt-board h3 {
+    font-size: 16px;
+  }
+  .asc .rt-board-top {
+    gap: 6px;
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .asc .rt-more p {
+    font-size: 13px;
+    -webkit-line-clamp: 3;
   }
 }

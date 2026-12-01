@@ -101,13 +101,16 @@ export function buildRange(
   amp: number,
   seed: number,
   S: number,
+  /** width one "screen" of features spans (defaults to W); a wider W then
+   *  carries on the same landscape instead of stretching it */
+  featureW = W,
 ): Range {
   const step = 2;
   const n = Math.ceil(W / step) + 1;
   const crest = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const px = i * step;
-    const u = px / Math.max(W, 1) + seed;
+    const u = px / Math.max(featureW, 1) + seed;
     let h: number;
     if (kind === "far") {
       // massifs (contrast-stretched so it isn't one long plateau) with
