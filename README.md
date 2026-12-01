@@ -1,121 +1,82 @@
 # Personal Portfolio & CMS (Go + React)
 
-Sebuah platform portofolio pribadi yang canggih, dibangun dari awal dengan arsitektur modern yang memisahkan backend dan frontend. Proyek ini tidak hanya berfungsi sebagai situs portofolio, tetapi juga sebagai **Content Management System (CMS)** lengkap yang memungkinkan pengelolaan semua konten secara dinamis melalui panel admin yang aman.
+Portofolio pribadi bertema tata surya: setiap project adalah planet yang bisa diputar, dan catatan perjalanan membangunnya ditulis di **Captain's Log**. Semua konten (profil, project, pengalaman, keahlian, testimoni, journal, sampai teks halaman) dikelola lewat panel admin sendiri.
 
-**[Lihat Demo Langsung »](https://web-portofolio-vico.vercel.app/)**
+**[Lihat situsnya »](https://web-portofolio-vico.vercel.app/)**
 
----
-
-## ✨ Fitur Utama
-
-Proyek ini terbagi menjadi dua bagian utama: **Situs Publik** yang dilihat pengunjung dan **Panel Admin** untuk mengelola konten.
-
-### 🌐 Situs Publik
--   **Halaman Utama Interaktif:** Pengalaman 3D yang imersif menggunakan **React Three Fiber** sebagai "kartu nama" digital.
--   **Desain Modern & Responsif:** Tampilan yang elegan dan berfungsi dengan baik di semua perangkat, dari desktop hingga mobile, dibangun dengan **Material-UI** dan **Framer Motion**.
--   **Pembaruan Konten Real-time:** Menggunakan **WebSockets**, setiap perubahan konten yang dibuat di panel admin akan langsung tercermin di situs publik tanpa perlu me-refresh halaman, memberikan pengalaman yang mulus bagi pengunjung.
--   **Halaman Proyek Dinamis:** Menampilkan daftar proyek yang diambil langsung dari database, lengkap dengan *tech stack*, ringkasan, dan gambar sampul.
--   **Detail Proyek Lengkap:** Halaman detail untuk setiap proyek dengan deskripsi dalam format Markdown, galeri gambar, dan tautan ke demo atau repositori.
--   **Halaman "Tentang Saya":** Menampilkan profil, bio, pengalaman kerja, pendidikan, keahlian, dan pencapaian yang semuanya dikelola dari CMS.
--   **Tema Terang & Gelap:** Pengguna dapat beralih antara mode terang dan gelap, dengan latar belakang animasi yang unik untuk setiap tema.
-
-### 🔐 Panel Admin (CMS)
--   **Autentikasi Aman:** Halaman login yang dilindungi, menggunakan **JWT (JSON Web Tokens)** untuk mengamankan semua rute admin.
--   **Analitik Pengunjung:** Fitur untuk melacak dan menampilkan data pengunjung situs, seperti halaman yang paling sering dikunjungi dan riwayat kunjungan.
--   **Manajemen Konten Penuh (CRUD):**
-    -   **Proyek:** Tambah, edit, dan hapus proyek. Kelola deskripsi (mendukung Markdown), *tech stack*, URL, gambar sampul, dan galeri.
-    -   **Profil:** Kelola semua detail pribadi, termasuk bio, foto, CV, dan tautan sosial.
-    -   **Keahlian (Skills):** Tambah, edit, dan hapus keahlian, lalu kelompokkan berdasarkan kategori.
-    -   **Pengalaman & Pencapaian:** Kelola riwayat pekerjaan, pendidikan, organisasi, dan sertifikasi.
--   **Fitur Drag-and-Drop:** Mengatur ulang urutan proyek, keahlian, dan pencapaian dengan mudah untuk ditampilkan di situs publik menggunakan **dnd-kit**.
--   **Pengelola Gambar Canggih:**
-    -   Integrasi dengan **Cloudinary** untuk unggahan dan penyajian gambar yang cepat.
-    -   Unggah gambar dengan *drag-and-drop* melalui komponen **Dropzone**.
-    -   Fitur **Image Cropper** untuk memotong gambar agar sesuai dengan rasio aspek yang diinginkan.
-
-## 🏛️ Arsitektur & Teknologi
-
-Proyek ini dibangun dengan arsitektur *monorepo* yang terorganisir, memisahkan logika backend dan frontend secara bersih.
-
-### Frontend (Client App)
-![React](https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![Material-UI](https://img.shields.io/badge/Material--UI-007FFF?style=for-the-badge&logo=mui&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![Three.js](https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=three.js&logoColor=white)
-
--   **Library:** React.js
--   **Build Tool:** Vite (untuk pengembangan yang sangat cepat).
--   **UI:** Material-UI (MUI) & Tailwind CSS.
--   **Routing:** React Router.
--   **Data Fetching:** SWR (untuk *caching* data di sisi klien dan revalidasi otomatis).
--   **Animasi & 3D:** Framer Motion, React Three Fiber (Three.js), dan TSParticles.
--   **Drag & Drop:** dnd-kit.
-
-### Backend (API Service)
-![Go](https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white)
-![Gin](https://img.shields.io/badge/Gin-008ECF?style=for-the-badge&logo=gin&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)
-
--   **Bahasa:** Go (Golang)
--   **Framework:** Gin Gonic (untuk performa tinggi dan *routing* yang cepat).
--   **Database:** PostgreSQL.
--   **ORM:** GORM (untuk interaksi database yang efisien dan aman).
--   **Caching:** Redis untuk *caching* data publik dan mengurangi beban database.
--   **API:** Arsitektur RESTful.
--   **Real-time:** WebSockets (Gorilla WebSocket) untuk notifikasi pembaruan konten secara langsung ke klien.
--   **Autentikasi:** JWT (JSON Web Tokens).
-
-## ☁️ DevOps & Deployment
-
--   **Containerization:** Backend Go dibungkus dalam kontainer **Docker** menggunakan *multi-stage build* untuk menghasilkan *image distroless* yang minimalis dan aman.
--   **Backend Hosting:** Dideploy di **Render** sebagai *Web Service*.
-    -   Terhubung ke database **PostgreSQL** dan **Redis** yang dikelola oleh Render.
--   **Penyimpanan Aset:** Menggunakan **Cloudinary** untuk hosting gambar, memungkinkan transformasi dan pengiriman gambar yang dioptimalkan melalui CDN.
--   **Frontend Hosting:** Dideploy di **Vercel**. Vercel secara otomatis membangun aplikasi Vite dan menyajikannya secara global.
-    -   Menggunakan *rewrite rules* untuk mengarahkan permintaan `/api` ke backend di Render.
--   **CI/CD:** Setiap `git push` ke *branch* `main` secara otomatis memicu *deployment* baru di Render dan Vercel.
-
-## 🚀 Menjalankan Proyek Secara Lokal
-
-Proyek ini dirancang untuk dijalankan dengan mudah menggunakan Docker.
-
-### 1. Prasyarat
--   [Docker](https://www.docker.com/) dan Docker Compose terinstal di komputer Anda.
--   [Git](https://git-scm.com/) terinstal.
-
-### 2. Instalasi & Konfigurasi
-1.  **Clone repositori ini:**
-    ```bash
-    git clone https://github.com/VicoTriansyahNasril/web-portofolio.git
-    cd web-portofolio
-    ```
-
-2.  **Buat file `.env`:**
-    Salin file `.env.example` menjadi file baru bernama `.env`.
-    ```bash
-    cp .env.example .env
-    ```
-    Isi nilai-nilai di dalam file `.env` (seperti `DB_PASSWORD`, `JWT_SECRET`, dan `CLOUDINARY_URL`).
-
-3.  **Jalankan dengan Docker Compose:**
-    Perintah ini akan membangun *image* backend dan menjalankan semua layanan yang dibutuhkan (backend, database PostgreSQL, Redis, dan Adminer).
-    ```bash
-    docker-compose up --build
-    ```
-
-4.  **Jalankan Frontend:**
-    Buka terminal baru, masuk ke folder frontend, instal dependensi, dan jalankan server pengembangan Vite.
-    ```bash
-    cd frontend-portofolio
-    npm install
-    npm run dev
-    ```
-
-### 5. Akses Aplikasi
--   **Frontend (Situs Publik & Admin):** [http://localhost:5173](http://localhost:5173)
--   **Backend API:** Berjalan di [http://localhost:8080](http://localhost:8080)
--   **Adminer (Manajemen Database):** [http://localhost:8081](http://localhost:8081)
+[![CI](https://github.com/VicoTriansyahNasril/web-portofolio/actions/workflows/ci.yml/badge.svg)](https://github.com/VicoTriansyahNasril/web-portofolio/actions/workflows/ci.yml)
 
 ---
+
+## Fitur
+
+### Situs publik
+- **Tata surya interaktif**: canvas 2D untuk koreografi orbit dan scroll, three.js untuk planet 3D yang bisa diputar. Animasi menghormati `prefers-reduced-motion`.
+- **Halaman project** dengan isi Markdown (disanitasi DOMPurify), galeri, dan planet sendiri.
+- **Captain's Log (journal)**: daftar log sebagai perjalanan van di jalan malam, filter per jenis dan per tag, log terkait, tombol bagikan, dan feed RSS (`/rss.xml`).
+- **Form kontak** yang aman: pesan selalu tersimpan di database dulu, lalu dikirim notifikasi email. Dilindungi validasi, honeypot anti-bot, rate limit per IP, dan batas per jam.
+- **Siap dibagikan**: setiap project dan log punya judul, deskripsi, dan gambar preview sendiri (1200×630) yang dibuat saat build, plus `sitemap.xml`, `robots.txt`, dan JSON-LD.
+- **Update langsung** lewat WebSocket: perubahan di admin langsung terlihat tanpa refresh.
+
+### Panel admin (`/admin`)
+- CRUD project (draft/published, urutan drag-and-drop), profil dan tautan sosial, pengalaman, keahlian, pencapaian, testimoni, dan journal dengan editor blok.
+- **Site Text**: ubah teks halaman (judul section, tagline, teks journal, SEO) tanpa menyentuh kode.
+- **Inbox**: semua pesan dari form kontak, dengan status baca dan balas lewat email.
+- **Pratinjau draft**: buka project atau log yang belum tayang di halaman aslinya.
+- **Errors**: error dari browser pengunjung dan error server, dikelompokkan dan dihitung.
+- **Analytics**: pengunjung, halaman populer, dan siapa yang sedang online.
+
+## Arsitektur
+
+```
+frontend-portofolio/   React 19 + Vite + TypeScript (Vercel)
+backend-portofolio/    Go 1.23 + Gin + GORM, hexagonal: domain / ports / services / adapters (Render)
+.github/workflows/     CI dan backup database harian
+docs/                  Dokumentasi lengkap (Bahasa Indonesia)
+```
+
+| Bagian | Teknologi |
+|---|---|
+| Frontend publik | React, React Router, SWR, three.js, CSS sendiri (tanpa UI library, ~100 kB gzip) |
+| Panel admin | MUI, dnd-kit, Formik + Yup (bundle terpisah, tidak dimuat pengunjung) |
+| Backend | Go, Gin, GORM, Gorilla WebSocket, JWT (cookie HttpOnly), Redis (opsional) |
+| Data & aset | PostgreSQL (Neon), Cloudinary |
+| Build-time SEO | satori + resvg untuk gambar preview, sitemap, dan RSS |
+
+Hosting memakai paket gratis: **Vercel** (frontend), **Render** (backend), dan **Neon** (database). Keputusan desain yang menyesuaikan batasannya:
+- Render free tidur setelah tidak aktif dan memblokir SMTP. Akibatnya, metadata halaman dibuat saat build, dan email dikirim lewat API HTTPS (Resend) dengan pesan tersimpan di DB sebagai sumber utama.
+- Neon free hanya menyimpan riwayat beberapa jam, jadi ada backup harian terenkripsi lewat GitHub Actions.
+
+## Menjalankan secara lokal
+
+Prasyarat: Docker + Docker Compose, Node.js 22+, Go 1.23 (opsional).
+
+```bash
+git clone https://github.com/VicoTriansyahNasril/web-portofolio.git
+cd web-portofolio
+cp .env.example .env            # isi DB_PASSWORD, JWT_SECRET, ADMIN_*, CLOUDINARY_URL
+docker compose up --build       # PostgreSQL, Redis, backend, Adminer
+
+cd frontend-portofolio          # terminal lain
+npm install
+npm run dev
+```
+
+| Layanan | URL |
+|---|---|
+| Situs & admin | http://localhost:5173 |
+| API | http://localhost:8080 (`/health`) |
+| Adminer | http://localhost:8081 |
+
+## Testing
+
+```bash
+cd backend-portofolio && go test -race ./...     # + TEST_DATABASE_DSN untuk tes integrasi PostgreSQL
+cd frontend-portofolio && npm test && npm run lint && npm run build
+```
+
+CI ([`ci.yml`](.github/workflows/ci.yml)) menjalankan semuanya di setiap push dan pull request: gofmt, go vet, test dengan race detector dan PostgreSQL, govulncheck, build image Docker, ESLint tanpa warning, Prettier, Vitest, build produksi lengkap, dan `npm audit` untuk dependency produksi.
+
+## Dokumentasi
+
+Lihat [`docs/`](docs/README.md): gambaran umum, fitur, API, keamanan, serta setup, deployment, dan backup/restore ([`docs/07-setup-deployment.md`](docs/07-setup-deployment.md)).

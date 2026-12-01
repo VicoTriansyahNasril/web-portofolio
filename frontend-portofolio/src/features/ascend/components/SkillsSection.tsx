@@ -1,26 +1,9 @@
 /** Skills grouped by the CMS "group" field, in the admin-defined group order, with plain-language titles. */
 import { useMemo } from "react";
 import type { Skill } from "@/features/skills/types";
+import { useSiteCopy } from "@/features/siteCopy/useSiteCopy";
+import { Inline } from "@/features/siteCopy/rich";
 
-const PLAIN: Array<[RegExp, string, string]> = [
-  [/front/i, "Tampilan website", "Bagian website yang Anda lihat dan klik."],
-  [
-    /back|server|api/i,
-    "Server & logika",
-    "Mesin di balik layar: memproses data, login, dan API.",
-  ],
-  [/mobile|android|ios|flutter/i, "Aplikasi HP", "Aplikasi Android & iOS."],
-  [
-    /data|db|sql/i,
-    "Penyimpanan data",
-    "Tempat data pengguna disimpan dengan aman dan rapi.",
-  ],
-  [
-    /devops|cloud|deploy|tool|infra|ci/i,
-    "Rilis & kolaborasi",
-    "Membawa aplikasi online dan menjaga kode tim tetap tertata.",
-  ],
-];
 const COLORS = [
   "var(--slate)",
   "var(--copper)",
@@ -37,6 +20,7 @@ export default function SkillsSection({
   skills: Skill[];
   groupOrder?: string;
 }) {
+  const { t, skillGroup } = useSiteCopy();
   const groups = useMemo(() => {
     const map = new Map<string, Skill[]>();
     [...skills]
@@ -57,31 +41,28 @@ export default function SkillsSection({
       order = order.sort();
     }
     return order.map((name, i) => {
-      const plain = PLAIN.find(([re]) => re.test(name));
+      const { title, desc } = skillGroup(name);
       return {
         name,
-        title: plain?.[1] ?? name,
-        desc: plain?.[2] ?? "",
+        title,
+        desc,
         color: COLORS[i % COLORS.length],
         items: map.get(name)!,
       };
     });
-  }, [skills, groupOrder]);
+  }, [skills, groupOrder, skillGroup]);
 
   if (!groups.length) return null;
   return (
     <div className="wrap" id="skills">
       <div className="sechead reveal">
         <div>
-          <span className="mono">03 — Keahlian</span>
+          <span className="mono">03 — {t("skills.label")}</span>
           <h2 className="h2" style={{ marginTop: 12 }}>
-            Yang saya <i>kuasai.</i>
+            <Inline text={t("skills.title")} />
           </h2>
         </div>
-        <p>
-          Dikelompokkan berdasarkan bagian aplikasi yang dikerjakan, dari
-          tampilan sampai server.
-        </p>
+        <p>{t("skills.intro")}</p>
       </div>
       <div className="skgrid reveal">
         {groups.map((g) => (

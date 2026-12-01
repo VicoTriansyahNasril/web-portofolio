@@ -52,12 +52,16 @@ const connect = (mutate: Mutator) => {
   if (isConnecting) return;
   isConnecting = true;
 
+  // the backend's websocket origin: Vercel can't proxy websockets, so in
+  // production this points straight at the API host (.env.production)
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  const host = import.meta.env.DEV
-    ? "localhost:8080"
-    : "web-portofolio-p2rn.onrender.com";
+  const origin =
+    import.meta.env.VITE_WS_ORIGIN ||
+    (import.meta.env.DEV
+      ? "ws://localhost:8080"
+      : `${protocol}//${window.location.host}`);
 
-  const wsUrl = `${protocol}//${host}/ws`;
+  const wsUrl = `${origin.replace(/\/+$/, "")}/ws`;
 
   console.log("[WS] Connecting to:", wsUrl);
 

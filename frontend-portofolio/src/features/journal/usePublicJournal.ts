@@ -1,4 +1,6 @@
 import useSWR from "swr";
+import { api } from "@/lib/axios";
+import { statusOf } from "@/features/preview/preview";
 import { JOURNAL_KEY, journalEntryKey } from "./api";
 import type { JournalEntry, JournalListItem } from "./types";
 
@@ -22,6 +24,27 @@ export function useJournalEntry(slug?: string) {
     entry: data?.data,
     isLoading,
     missing: status === 404,
+    error: error && status !== 404 ? error : undefined,
+  };
+}
+
+/**
+ * An entry by id from the admin API, drafts included (admin preview, needs
+ * the admin session). `denied` = not signed in as admin.
+ */
+export function useJournalPreview(id: number | null) {
+  const { data, error, isLoading } = useSWR<JournalEntry>(
+    id ? `/api/admin/journal/${id}` : null,
+    (url: string) =>
+      api.get<{ data: JournalEntry }>(url).then((r) => r.data.data),
+    { shouldRetryOnError: false, revalidateOnFocus: true },
+  );
+  const status = statusOf(error);
+  return {
+    entry: data,
+    isLoading,
+    missing: status === 404,
+    denied: status === 401 || status === 403,
     error: error && status !== 404 ? error : undefined,
   };
 }

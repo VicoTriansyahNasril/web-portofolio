@@ -2100,6 +2100,13 @@ body.asc-body {
 .asc .cform textarea:focus {
   border-color: var(--amber);
 }
+.asc .cform-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
 .asc .cform-foot {
   display: flex;
   align-items: center;
@@ -2768,6 +2775,10 @@ body.asc-inspecting .asc .nexthint {
 }
 .asc .lg-tabs button.on small {
   color: rgba(10, 16, 34, 0.55);
+}
+
+.asc .lg-tabs button.lg-tagchip {
+  font-family: var(--mono);
 }
 
 /* month groups + timeline rows */
@@ -3758,4 +3769,124 @@ body.asc-inspecting .asc .nexthint {
     font-size: 13px;
     -webkit-line-clamp: 3;
   }
+}
+
+/* journal entry: clickable tags, share bar, related logs */
+.asc .lge-meta .lge-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg2);
+  border-bottom: 1px dashed transparent;
+  transition: 0.2s;
+}
+.asc .lge-meta .lge-tag:hover,
+.asc .lge-meta .lge-tag:focus-visible {
+  color: var(--fg);
+  border-bottom-color: currentColor;
+}
+.asc .lge-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.asc .lge-share .mono {
+  color: var(--fg3);
+  margin-right: 4px;
+}
+.asc .lge-share button,
+.asc .lge-share a {
+  font: inherit;
+  color: var(--fg2);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.asc .lge-share button:hover,
+.asc .lge-share a:hover {
+  color: var(--fg);
+  border-color: rgba(243, 236, 220, 0.3);
+}
+.asc .lge-related {
+  max-width: 920px;
+  margin-top: 96px;
+}
+.asc .lge-related > .mono {
+  color: var(--fg3);
+}
+.asc .lge-related ul {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.asc .lge-related a {
+  display: grid;
+  gap: 8px;
+  height: 100%;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--c);
+  border-radius: 14px;
+  background: rgba(17, 26, 51, 0.6);
+  transition: 0.25s;
+}
+.asc .lge-related a:hover {
+  border-color: rgba(243, 236, 220, 0.3);
+  border-left-color: var(--c);
+  transform: translateY(-2px);
+}
+.asc .lge-related small {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg3);
+}
+.asc .lge-related b {
+  font-family: var(--disp);
+  font-weight: 300;
+  font-size: 18px;
+  line-height: 1.3;
+}
+.asc .lge-related + .lge-nav {
+  margin-top: 24px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .asc .lge-related a:hover {
+    transform: none;
+  }
+}
+
+/* admin draft preview */
+.asc .pv-banner {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 10px 16px;
+  font-size: 13px;
+  color: #1a1408;
+  background: #e9b35a;
+}
+.asc .pv-banner .mono {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.asc .pv-banner a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
 }

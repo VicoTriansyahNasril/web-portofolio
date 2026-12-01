@@ -109,10 +109,14 @@ type TrackVisitReq struct {
 }
 
 // --- Contact ---
+// Fields are validated (and cleaned) by the contact service so visitors get
+// readable messages. Website is a honeypot: hidden from people, filled in by
+// bots; a request that fills it is accepted and silently dropped.
 type ContactReq struct {
-	Name    string `json:"name" binding:"required"`
-	Email   string `json:"email" binding:"required,email"`
-	Message string `json:"message" binding:"required"`
+	Name    string `json:"name"`
+	Email   string `json:"email"`
+	Message string `json:"message"`
+	Website string `json:"website"`
 }
 
 // --- Testimonials ---
@@ -147,4 +151,13 @@ type JournalReq struct {
 	Tags        []string          `json:"tags"`
 	Body        []JournalBlockReq `json:"body"`
 	Published   *bool             `json:"published"`
+}
+
+// --- Client errors ---
+// An error caught in a visitor's browser (window.onerror, unhandled
+// rejections, the React error boundary). Long fields are cut, not rejected.
+type ClientErrorReq struct {
+	Message string `json:"message"`
+	Stack   string `json:"stack"`
+	Path    string `json:"path"`
 }

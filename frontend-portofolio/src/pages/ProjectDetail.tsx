@@ -4,12 +4,16 @@ import {
   useLocation,
   useNavigate,
   useParams,
+  useSearchParams,
 } from "react-router-dom";
 import useSWR from "swr";
 
 // the gallery viewer (MUI + framer) loads on first open, not with the page
 const Lightbox = lazy(() => import("@/components/ui/Lightbox"));
 import SEO from "@/components/ui/SEO";
+import { cardFor } from "@/utils/previewCard";
+import { previewId, statusOf } from "@/features/preview/preview";
+import PreviewBanner from "@/features/preview/PreviewBanner";
 import ProjectBody from "@/features/projects/components/ProjectBody";
 import { projectAPI } from "@/features/projects/api/projectAPI";
 import type { Project } from "@/features/projects/types";
@@ -26,11 +30,22 @@ export default function ProjectDetail() {
   const { slug } = useParams<{ slug: string }>();
   const location = useLocation();
   const navigate = useNavigate();
-  const initial = (location.state as { project?: Project } | null)?.project;
-  const { data: fetched, isLoading } = useSWR<Project | null>(
-    slug ? `/api/projects/${slug}` : null,
-    () => projectAPI.getBySlug(slug!),
+  const [params] = useSearchParams();
+  const pid = previewId(params);
+  const initial = pid
+    ? undefined
+    : (location.state as { project?: Project } | null)?.project;
+  // ?preview=<id>: the admin's view of the record, drafts included
+  const {
+    data: fetched,
+    isLoading,
+    error: fetchError,
+  } = useSWR<Project | null>(
+    pid ? `/api/admin/projects/${pid}` : slug ? `/api/projects/${slug}` : null,
+    () => (pid ? projectAPI.getByIdAdmin(pid) : projectAPI.getBySlug(slug!)),
+    { shouldRetryOnError: false },
   );
+  const denied = !!pid && [401, 403].includes(statusOf(fetchError) ?? 0);
   const { projects } = useProjects();
   const data = fetched || initial;
   const [lightbox, setLightbox] = useState(false);
@@ -98,7 +113,15 @@ export default function ProjectDetail() {
         style={{ flexDirection: "column", gap: 18 }}
       >
         <h2 className="h2">
-          Project tidak <i>ditemukan.</i>
+          {denied ? (
+            <>
+              Pratinjau hanya untuk <i>admin.</i>
+            </>
+          ) : (
+            <>
+              Project tidak <i>ditemukan.</i>
+            </>
+          )}
         </h2>
         <RouterLink className="btn" to="/" state={{ scrollTo: "projects" }}>
           ← Kembali ke project
@@ -115,10 +138,21 @@ export default function ProjectDetail() {
       className={`dpage${shown ? " in" : ""}`}
       style={{ ["--sc" as string]: view.color }}
     >
+      {pid && (
+        <PreviewBanner
+          draft={data.status === "draft"}
+          adminPath={`/admin/projects/${pid}`}
+        />
+      )}
       <SEO
         title={data.title}
         description={data.summary}
-        image={data.cover_url ? fileUrl(data.cover_url) : undefined}
+        type="article"
+        image={
+          data.cover_url
+            ? fileUrl(data.cover_url)
+            : cardFor(`/projects/${data.slug}`)
+        }
       />
       <div className="bar st" style={{ ["--d" as string]: 0 }}>
         <button type="button" className="x" onClick={back}>

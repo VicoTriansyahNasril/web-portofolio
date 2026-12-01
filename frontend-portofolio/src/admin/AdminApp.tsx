@@ -30,6 +30,9 @@ const AdminExperiences = lazy(() => import("@/pages/admin/AdminExperiences"));
 const AdminAchievements = lazy(() => import("@/pages/admin/AdminAchievements"));
 const AdminTestimonials = lazy(() => import("@/pages/admin/AdminTestimonials"));
 const AdminJournal = lazy(() => import("@/pages/admin/AdminJournal"));
+const AdminSiteCopy = lazy(() => import("@/pages/admin/AdminSiteCopy"));
+const AdminInbox = lazy(() => import("@/pages/admin/AdminInbox"));
+const AdminErrors = lazy(() => import("@/pages/admin/AdminErrors"));
 const AnalyticsPage = lazy(
   () => import("@/features/analytics/routes/AnalyticsPage"),
 );
@@ -150,6 +153,30 @@ export default function AdminApp() {
             element={
               <Shell>
                 <AdminJournal />
+              </Shell>
+            }
+          />
+          <Route
+            path="inbox"
+            element={
+              <Shell>
+                <AdminInbox />
+              </Shell>
+            }
+          />
+          <Route
+            path="errors"
+            element={
+              <Shell>
+                <AdminErrors />
+              </Shell>
+            }
+          />
+          <Route
+            path="site-text"
+            element={
+              <Shell>
+                <AdminSiteCopy />
               </Shell>
             }
           />

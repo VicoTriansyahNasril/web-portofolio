@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import SEO from "@/components/ui/SEO";
+import { cardFor } from "@/utils/previewCard";
 import CampScene from "@/features/ascend/journal/CampScene";
 import LogSky from "@/features/ascend/journal/LogSky";
 import RoadTrip from "@/features/ascend/journal/RoadTrip";
@@ -21,13 +22,18 @@ import {
 } from "@/features/journal/format";
 import { JOURNAL_KINDS, type JournalKind } from "@/features/journal/types";
 import { useJournalList } from "@/features/journal/usePublicJournal";
+import { useSiteCopy } from "@/features/siteCopy/useSiteCopy";
+import { withTag } from "@/features/journal/related";
+import { Inline, Lines } from "@/features/siteCopy/rich";
 
 const KINDS = JOURNAL_KINDS;
 
 /** Public journal index ("Captain's Log"): its own page, outside the orbit scroll. */
 export default function Journal() {
   const { list: all, isLoading, error, retry } = useJournalList();
+  const { t } = useSiteCopy();
   const [kind, setKind] = useState<JournalKind | "all">("all");
+  const [params, setParams] = useSearchParams();
 
   useEffect(() => {
     scrollTo(0, 0);
@@ -82,6 +88,26 @@ export default function Journal() {
     const span = pin.offsetHeight - hero.offsetHeight;
     return span > 0 ? pin.getBoundingClientRect().top + scrollY + span : 0;
   }, []);
+  // ride along: to the end of the hero, watch the van leave, then on to the list
+  const startReading = useCallback(() => {
+    const end = pinEnd();
+    if (end > 0 && shownDep.current < 0.995) {
+      toList.current = true;
+      scrollTo({ top: end, behavior: "smooth" });
+    } else
+      document
+        .getElementById("log-list")
+        ?.scrollIntoView({ behavior: "smooth" });
+  }, [pinEnd]);
+  // arriving with ?tag= (a tag clicked on a log): go straight to the list
+  const tagParam = Boolean(params.get("tag"));
+  const listReady = all.length > 0;
+  useEffect(() => {
+    if (!tagParam || !listReady) return;
+    const id = setTimeout(startReading, 400);
+    return () => clearTimeout(id);
+  }, [tagParam, listReady, startReading]);
+
   // the page is cut off at the end of the hero while the van is leaving, so
   // the browser itself stops a fast scroll there: nothing overshoots and has
   // to be pulled back (which read as a bounce)
@@ -171,7 +197,17 @@ export default function Journal() {
     };
   }, [pinEnd]);
 
-  const shown = kind === "all" ? all : all.filter((e) => e.kind === kind);
+  const tag = params.get("tag")?.trim() || "";
+  const byKind = kind === "all" ? all : all.filter((e) => e.kind === kind);
+  const shown = tag ? withTag(byKind, tag) : byKind;
+  const clearTag = () =>
+    setParams(
+      (p) => {
+        p.delete("tag");
+        return p;
+      },
+      { replace: true },
+    );
   const groups = useMemo(() => {
     const m = new Map<string, typeof shown>();
     for (const e of shown) {
@@ -182,7 +218,7 @@ export default function Journal() {
   }, [shown]);
 
   const still = useMemo(() => prefersReducedMotion(), []);
-  const layoutKey = `${kind}:${shown.map((e) => e.id).join(",")}`;
+  const layoutKey = `${kind}:${tag}:${shown.map((e) => e.id).join(",")}`;
   const tabs = (
     <div className="lg-tabs" role="tablist" aria-label="Jenis catatan">
       <button
@@ -207,6 +243,16 @@ export default function Journal() {
           <small>{all.filter((e) => e.kind === k).length}</small>
         </button>
       ))}
+      {tag && (
+        <button
+          type="button"
+          className="on lg-tagchip"
+          onClick={clearTag}
+          aria-label={`Hapus filter tag ${tag}`}
+        >
+          #{tag} <small>✕</small>
+        </button>
+      )}
     </div>
   );
 
@@ -214,7 +260,8 @@ export default function Journal() {
     <div className="lg">
       <SEO
         title="Captain's Log"
-        description="Catatan dari perjalanan membangun."
+        description={t("journal.seo_description")}
+        image={cardFor("/journal")}
       />
       <div className="lk-pin" ref={pinRef}>
         <section className="lk-hero" ref={heroRef}>
@@ -241,37 +288,15 @@ export default function Journal() {
                 </Link>
               ))}
             </div>
-            <p>
-              Log terbaru dari perjalanan — catatan pendek tentang keputusan,
-              jalan buntu, dan hal kecil yang membuat aplikasi terasa hidup.
-            </p>
+            <p>{t("journal.card_text")}</p>
           </div>
 
           <h1 className="lk-title">
-            Catat —
-            <br />
-            Pelajari — Ulangi
+            <Lines text={t("journal.title")} />
           </h1>
           <div className="lk-cta">
-            <p>
-              Keputusan, jalan buntu, dan pelajaran di balik setiap planet.
-              Ditulis di malam yang tenang, dibaca kapan saja.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                // ride along: to the end of the hero, watch the van leave,
-                // then on to the list
-                const end = pinEnd();
-                if (end > 0 && shownDep.current < 0.995) {
-                  toList.current = true;
-                  scrollTo({ top: end, behavior: "smooth" });
-                } else
-                  document
-                    .getElementById("log-list")
-                    ?.scrollIntoView({ behavior: "smooth" });
-              }}
-            >
+            <p>{t("journal.intro")}</p>
+            <button type="button" onClick={startReading}>
               Mulai membaca ↓
             </button>
           </div>
@@ -290,7 +315,7 @@ export default function Journal() {
         <div className="wrap" id="log-list">
           <span className="mono">Captain's Log</span>
           <h2 className="lg-h2">
-            Semua catatan, <i>terbaru dulu.</i>
+            <Inline text={t("journal.list_title")} />
           </h2>
         </div>
 

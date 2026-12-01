@@ -4,6 +4,7 @@ import (
 	"backend-portofolio/internal/core/domain"
 	"backend-portofolio/internal/dto"
 	"context"
+	"time"
 )
 
 // --- Repositories ---
@@ -102,6 +103,16 @@ type ProjectService interface {
 	ReorderProjects(ctx context.Context, req dto.ReorderReq) error
 }
 
+type SiteCopyRepository interface {
+	Get(ctx context.Context) (*domain.SiteCopy, error)
+	Save(ctx context.Context, texts map[string]string) (*domain.SiteCopy, error)
+}
+
+type SiteCopyService interface {
+	GetSiteCopy(ctx context.Context) (*domain.SiteCopy, error)
+	UpdateSiteCopy(ctx context.Context, texts map[string]string) (*domain.SiteCopy, error)
+}
+
 type ProfileService interface {
 	GetPublicProfile(ctx context.Context) (*domain.Profile, error)
 	UpdateProfile(ctx context.Context, reqProfile domain.Profile, reqSocials []domain.SocialLink) error
@@ -110,7 +121,7 @@ type ProfileService interface {
 type SkillService interface {
 	GetPublicSkills(ctx context.Context) ([]domain.Skill, error)
 	GetAdminSkills(ctx context.Context) ([]domain.Skill, error)
-	CreateSkill(ctx context.Context, reqSkill domain.Skill) error
+	CreateSkill(ctx context.Context, skill *domain.Skill) error
 	UpdateSkill(ctx context.Context, id uint, reqSkill domain.Skill) error
 	DeleteSkill(ctx context.Context, id uint) error
 	ReorderSkills(ctx context.Context, orders []struct {
@@ -157,8 +168,64 @@ type UploadService interface {
 	GenerateSignature(ctx context.Context) (map[string]interface{}, error)
 }
 
+type ContactRepository interface {
+	Create(ctx context.Context, m *domain.ContactMessage) error
+	CountSince(ctx context.Context, since time.Time) (int64, error)
+	ExistsRecent(ctx context.Context, email, message string, since time.Time) (bool, error)
+	List(ctx context.Context, limit int) ([]domain.ContactMessage, error)
+	CountUnread(ctx context.Context) (int64, error)
+	SetRead(ctx context.Context, id uint, read bool) error
+	SetEmailStatus(ctx context.Context, id uint, status string) error
+	Delete(ctx context.Context, id uint) error
+	Prune(ctx context.Context, keep int) error
+}
+
+// Mail is one notification email.
+type Mail struct {
+	To      string
+	ReplyTo string
+	Subject string
+	Text    string
+	HTML    string
+}
+
+// Mailer sends notification emails (Resend over HTTPS, or SMTP).
+type Mailer interface {
+	Send(ctx context.Context, m Mail) error
+	// Enabled reports whether a provider is configured at all.
+	Enabled() bool
+}
+
+type ErrorReportRepository interface {
+	Upsert(ctx context.Context, e *domain.ErrorReport) (isNew bool, err error)
+	List(ctx context.Context, limit int) ([]domain.ErrorReport, error)
+	CountUnresolved(ctx context.Context) (int64, error)
+	SetResolved(ctx context.Context, id uint, resolved bool) error
+	Delete(ctx context.Context, id uint) error
+	DeleteResolved(ctx context.Context) (int64, error)
+	Prune(ctx context.Context, keep int) error
+}
+
+type ErrorLogService interface {
+	// ReportClient records an error sent by a visitor's browser.
+	ReportClient(ctx context.Context, req dto.ClientErrorReq, userAgent string) error
+	// ReportServer records a server-side failure in the background.
+	ReportServer(op, message, stack, path string)
+	List(ctx context.Context) ([]domain.ErrorReport, error)
+	UnresolvedCount(ctx context.Context) (int64, error)
+	SetResolved(ctx context.Context, id uint, resolved bool) error
+	Delete(ctx context.Context, id uint) error
+	DeleteResolved(ctx context.Context) (int64, error)
+}
+
 type ContactService interface {
-	SendMessage(ctx context.Context, name, email, message string) error
+	// Submit validates and stores a message from the public form, then
+	// notifies the owner by email in the background.
+	Submit(ctx context.Context, req dto.ContactReq) error
+	List(ctx context.Context) ([]domain.ContactMessage, error)
+	UnreadCount(ctx context.Context) (int64, error)
+	SetRead(ctx context.Context, id uint, read bool) error
+	Delete(ctx context.Context, id uint) error
 }
 
 type TestimonialService interface {
@@ -174,6 +241,8 @@ type JournalService interface {
 	GetPublicList(ctx context.Context) ([]domain.JournalEntry, error)
 	GetPublicBySlug(ctx context.Context, slug string) (*domain.JournalEntry, error)
 	GetAdminList(ctx context.Context) ([]domain.JournalEntry, error)
+	// GetAdminByID returns any entry, drafts included (admin preview).
+	GetAdminByID(ctx context.Context, id uint) (*domain.JournalEntry, error)
 	CreateEntry(ctx context.Context, req dto.JournalReq) (*domain.JournalEntry, error)
 	UpdateEntry(ctx context.Context, id uint, req dto.JournalReq) (*domain.JournalEntry, error)
 	DeleteEntry(ctx context.Context, id uint) error

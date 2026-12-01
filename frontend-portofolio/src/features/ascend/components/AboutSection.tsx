@@ -13,6 +13,9 @@ import {
 import { transformedFileUrl } from "@/utils/url";
 import type { Profile } from "@/features/profile/types";
 import type { Experience } from "@/features/experiences/types";
+import { useSiteCopy } from "@/features/siteCopy/useSiteCopy";
+import { Inline } from "@/features/siteCopy/rich";
+import { copyLines } from "@/features/siteCopy/parse";
 
 interface Props {
   profile?: Profile;
@@ -41,6 +44,7 @@ export default function AboutSection({
   projectCount,
   achievementCount,
 }: Props) {
+  const { t } = useSiteCopy();
   const quoteRef = useRef<HTMLParagraphElement>(null);
   const statsRef = useRef<HTMLDivElement>(null);
   const tlRef = useRef<HTMLDivElement>(null);
@@ -59,14 +63,19 @@ export default function AboutSection({
     {
       n: yearsOfExperience(experiences),
       s: "+",
-      label: "tahun pengalaman",
+      label: t("about.stat_years"),
       c: "var(--amber)",
     },
-    { n: projectCount, s: "", label: "proyek", c: "var(--sage)" },
+    {
+      n: projectCount,
+      s: "",
+      label: t("about.stat_projects"),
+      c: "var(--sage)",
+    },
     {
       n: achievementCount,
       s: "",
-      label: "sertifikasi & penghargaan",
+      label: t("about.stat_awards"),
       c: "var(--lilac)",
     },
   ];
@@ -151,16 +160,15 @@ export default function AboutSection({
       <div className="wrap">
         <div className="sechead reveal">
           <div>
-            <span className="mono">02 — Tentang</span>
+            <span className="mono">02 — {t("about.label")}</span>
             <h2 className="h2 lines" style={{ marginTop: 12 }}>
-              <span className="l">
-                <span>Kenalan dengan</span>
-              </span>
-              <span className="l">
-                <span>
-                  yang <i>membangun.</i>
+              {copyLines(t("about.title")).map((l, i) => (
+                <span className="l" key={i}>
+                  <span>
+                    <Inline text={l} />
+                  </span>
                 </span>
-              </span>
+              ))}
             </h2>
           </div>
         </div>
@@ -212,7 +220,7 @@ export default function AboutSection({
               {stats.map((s) => (
                 <div
                   className="stat"
-                  key={s.label}
+                  key={s.c}
                   style={{ ["--c" as string]: s.c }}
                 >
                   <b data-n={s.n} data-s={s.s}>

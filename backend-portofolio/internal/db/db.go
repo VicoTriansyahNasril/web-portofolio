@@ -54,7 +54,7 @@ func Init(cfg config.Config) *gorm.DB {
 					&domain.Project{}, &domain.Profile{}, &domain.SocialLink{},
 					&domain.Skill{}, &domain.Experience{}, &domain.Achievement{},
 					&domain.PageVisit{}, &domain.Testimonial{},
-					&domain.JournalEntry{},
+					&domain.JournalEntry{}, &domain.SiteCopy{}, &domain.ContactMessage{}, &domain.ErrorReport{},
 				)
 				if err != nil {
 					log.Printf("⚠️ Migration warning: %v", err)

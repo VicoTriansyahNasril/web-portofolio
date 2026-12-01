@@ -30,6 +30,7 @@ import {
   stardate,
 } from "@/features/journal/format";
 import type { JournalListItem } from "@/features/journal/types";
+import { useSiteCopy } from "@/features/siteCopy/useSiteCopy";
 import { approach } from "./approach";
 import { createRoadScene } from "./roadScene";
 import {
@@ -109,6 +110,7 @@ export default function RoadTrip({
   /** controls shown over the stage (the kind filter) */
   toolbar?: ReactNode;
 }) {
+  const { t: copy } = useSiteCopy();
   const box = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -501,8 +503,8 @@ export default function RoadTrip({
           <span className="mono">
             Ujung jalan · {entries.length} log dilewati
           </span>
-          <h3>Sampai di sini dulu.</h3>
-          <p>Log berikutnya sedang ditulis di perjalanan.</p>
+          <h3>{copy("journal.end_title")}</h3>
+          <p>{copy("journal.end_text")}</p>
           <button
             type="button"
             onClick={() => scrollTo({ top: tripTop(), behavior: "instant" })}

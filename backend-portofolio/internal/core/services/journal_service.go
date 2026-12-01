@@ -104,6 +104,10 @@ func (s *journalService) GetAdminList(ctx context.Context) ([]domain.JournalEntr
 	return s.repo.ListAdmin(ctx)
 }
 
+func (s *journalService) GetAdminByID(ctx context.Context, id uint) (*domain.JournalEntry, error) {
+	return s.repo.FindByID(ctx, id)
+}
+
 func (s *journalService) CreateEntry(ctx context.Context, req dto.JournalReq) (*domain.JournalEntry, error) {
 	e := &domain.JournalEntry{}
 	if err := applyJournalReq(e, req); err != nil {

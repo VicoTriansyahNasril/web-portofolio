@@ -1,5 +1,7 @@
 import type { Testimonial } from "@/features/testimonials/types";
 import { transformedFileUrl } from "@/utils/url";
+import { useSiteCopy } from "@/features/siteCopy/useSiteCopy";
+import { Inline } from "@/features/siteCopy/rich";
 
 /** Testimonials as a slow, pausable marquee (static grid when there are only a few). */
 export default function TestimonialsSection({
@@ -7,6 +9,7 @@ export default function TestimonialsSection({
 }: {
   testimonials: Testimonial[];
 }) {
+  const { t: copy } = useSiteCopy();
   if (!testimonials.length) return null;
   const list = [...testimonials].sort(
     (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0),
@@ -40,9 +43,9 @@ export default function TestimonialsSection({
       <div className="wrap">
         <div className="sechead reveal">
           <div>
-            <span className="mono">05 — Kata mereka</span>
+            <span className="mono">05 — {copy("testimonials.label")}</span>
             <h2 className="h2" style={{ marginTop: 12 }}>
-              Dari yang pernah <i>bekerja bersama.</i>
+              <Inline text={copy("testimonials.title")} />
             </h2>
           </div>
         </div>

@@ -88,6 +88,21 @@ func (h *JournalHandler) GetBySlug(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"data": toJournalDetail(*e)})
 }
 
+// GetAdmin: GET /api/admin/journal/:id -> one entry, drafts included, for
+// previewing a draft on the public page.
+func (h *JournalHandler) GetAdmin(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	e, err := h.svc.GetAdminByID(c.Request.Context(), id)
+	if err != nil {
+		respondError(c, "journal.GetAdminByID", err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": toJournalDetail(*e)})
+}
+
 // ListAdmin: GET /api/admin/journal -> all entries (incl. drafts) with body.
 func (h *JournalHandler) ListAdmin(c *gin.Context) {
 	items, err := h.svc.GetAdminList(c.Request.Context())

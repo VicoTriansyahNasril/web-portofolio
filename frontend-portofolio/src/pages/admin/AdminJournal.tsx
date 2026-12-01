@@ -16,6 +16,8 @@ import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import { previewHref } from "@/features/preview/preview";
 import { journalAPI } from "@/features/journal/api";
 import { JOURNAL_KIND_LABEL, fmtDate, logNo } from "@/features/journal/format";
 import type { JournalEntry, JournalInput } from "@/features/journal/types";
@@ -174,18 +176,22 @@ export default function AdminJournal() {
               </Typography>
             </Box>
             <Stack direction="row" spacing={0.5}>
-              {e.published && (
-                <Tooltip title="Lihat di situs">
-                  <IconButton
-                    component="a"
-                    href={`/journal/${e.slug}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <OpenInNewIcon />
-                  </IconButton>
-                </Tooltip>
-              )}
+              <Tooltip
+                title={e.published ? "Lihat di situs" : "Pratinjau draft"}
+              >
+                <IconButton
+                  component="a"
+                  href={
+                    e.published
+                      ? `/journal/${e.slug}`
+                      : previewHref(`/journal/${e.slug}`, e.id)
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {e.published ? <OpenInNewIcon /> : <VisibilityIcon />}
+                </IconButton>
+              </Tooltip>
               <Tooltip title="Edit">
                 <IconButton color="primary" onClick={() => openEditor(e)}>
                   <EditIcon />

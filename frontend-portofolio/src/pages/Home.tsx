@@ -10,8 +10,9 @@ import {
   leadParagraph,
   shortLocation,
   heroTitle,
-  roleOf,
 } from "@/features/ascend/useAscendData";
+import { useSiteCopy } from "@/features/siteCopy/useSiteCopy";
+import { Inline, Lines } from "@/features/siteCopy/rich";
 import { OrbitScene } from "@/features/ascend/engine/orbitScene";
 import { acquireWorlds, releaseWorlds } from "@/features/ascend/engine/planets";
 import {
@@ -43,7 +44,10 @@ function headlineLines(text: string) {
 
 export default function Home() {
   const data = useHomeData();
-  const { profile, projects, ready } = data;
+  const { profile, projects } = data;
+  const { t, isLoading: copyLoading } = useSiteCopy();
+  // the intro waits for the texts too, so no default wording flashes first
+  const ready = data.ready && !copyLoading;
   const navigate = useNavigate();
   const location = useLocation();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -163,10 +167,7 @@ export default function Home() {
 
   return (
     <div ref={rootRef}>
-      <SEO
-        title="Portfolio"
-        description={roleOf(profile?.headline, profile?.full_name) || undefined}
-      />
+      <SEO />
       {introMounted && !debugY && (
         <Intro
           name={profile?.full_name || ""}
@@ -209,10 +210,15 @@ export default function Home() {
           <div className="pin hero-c" id="home" data-hero>
             <div className="stick">
               <div className="hero hero-fade" data-hero-text>
-                {profile?.location && (
+                {t("home.available") !== "off" && (
                   <span className="tag">
                     <i />
-                    Terbuka untuk peluang · {shortLocation(profile.location)}
+                    {[
+                      t("home.available_text"),
+                      shortLocation(profile?.location),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                 )}
                 <h1>
@@ -278,8 +284,7 @@ export default function Home() {
                   )}
                 </h2>
                 <p>
-                  Setiap planet adalah <b>aplikasi yang saya bangun</b>. Klik
-                  planet untuk membuka, atau scroll untuk menjelajah.
+                  <Inline text={t("home.worlds_text")} />
                 </p>
               </div>
             </div>
@@ -293,9 +298,9 @@ export default function Home() {
           >
             <div className="stick">
               <div className="workhead" data-workhead>
-                <span className="mono">01 — Project</span>
+                <span className="mono">01 — {t("home.projects_label")}</span>
                 <h2>
-                  Aplikasi yang saya <i>bangun.</i>
+                  <Inline text={t("home.projects_title")} />
                 </h2>
                 <span className="whsub">
                   {N} project · tiap planet = satu aplikasi
@@ -331,16 +336,11 @@ export default function Home() {
                 />
               ))}
               <div className="outro" data-outro>
-                <span className="mono">Pendaratan</span>
+                <span className="mono">{t("home.outro_label")}</span>
                 <h2>
-                  Dari orbit,
-                  <br />
-                  kembali ke <i>bumi.</i>
+                  <Lines text={t("home.outro_title")} />
                 </h2>
-                <p>
-                  Di balik setiap planet, ada orang yang membangunnya. Mari
-                  turun dan berkenalan.
-                </p>
+                <p>{t("home.outro_text")}</p>
               </div>
             </div>
           </div>

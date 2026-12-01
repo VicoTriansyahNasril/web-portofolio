@@ -10,6 +10,7 @@ import (
 	"backend-portofolio/internal/cache"
 	"backend-portofolio/internal/config"
 	"backend-portofolio/internal/core/services"
+	"backend-portofolio/internal/deployhook"
 	"backend-portofolio/internal/middleware"
 	"backend-portofolio/internal/websocket"
 
@@ -81,12 +82,16 @@ func SetupRouter(cfg *config.Config, dbConn *gorm.DB) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 
 	r := gin.New()
-	r.Use(gin.Recovery())
+	errorLog := services.NewErrorLogService(repository.NewErrorReportRepo(dbConn))
+	handler.SetServerErrorSink(errorLog)
+	errorHdl := handler.NewErrorReportHandler(errorLog)
+	r.Use(handler.Recovery())
 	r.Use(gin.Logger())
 
 	r.Use(middleware.SecurityHeaders())
 	r.Use(middleware.CORSMiddleware(cfg.CORSOrigins))
 	r.Use(middleware.GlobalLimit)
+	r.Use(middleware.BodyLimit(2 << 20))
 	r.Use(gzip.Gzip(gzip.DefaultCompression))
 
 	r.Match([]string{"GET", "HEAD"}, "/health", healthCheck(dbConn))
@@ -124,13 +129,16 @@ func SetupRouter(cfg *config.Config, dbConn *gorm.DB) *gin.Engine {
 	journalSvc := services.NewJournalService(journalRepo)
 	journalHdl := handler.NewJournalHandler(journalSvc)
 
+	siteCopyHdl := handler.NewSiteCopyHandler(services.NewSiteCopyService(repository.NewSiteCopyRepo(dbConn)))
+
 	authSvc := services.NewAuthService(cfg.JWTSecret, cfg.AdminEmail, cfg.AdminPassword)
 	authHdl := handler.NewAuthHandler(authSvc, cfg.CookieSecure)
 
 	uploadSvc := services.NewUploadService(cfg.CloudinaryURL)
 	uploadHdl := handler.NewUploadHandler(uploadSvc)
 
-	contactSvc := services.NewContactService(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUser, cfg.SMTPPass, cfg.ContactEmail)
+	mailer := services.NewMailer(cfg.ResendAPIKey, cfg.MailFrom, cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUser, cfg.SMTPPass)
+	contactSvc := services.NewContactService(repository.NewContactRepo(dbConn), mailer, cfg.ContactEmail)
 	contactHdl := handler.NewContactHandler(contactSvc)
 
 	publicAPI := r.Group("/api")
@@ -139,6 +147,7 @@ func SetupRouter(cfg *config.Config, dbConn *gorm.DB) *gin.Engine {
 		publicAPI.GET("/projects", projectHdl.ListPublic)
 		publicAPI.GET("/projects/:slug", projectHdl.GetBySlug)
 		publicAPI.GET("/profile", profileHdl.GetPublic)
+		publicAPI.GET("/site-copy", siteCopyHdl.Get)
 		publicAPI.GET("/skills", skillHdl.ListPublic)
 		publicAPI.GET("/experiences", experienceHdl.ListPublic)
 		publicAPI.GET("/achievements", achievementHdl.ListPublic)
@@ -149,12 +158,17 @@ func SetupRouter(cfg *config.Config, dbConn *gorm.DB) *gin.Engine {
 	}
 
 	r.POST("/api/track", analyticsHdl.TrackVisit)
-	r.POST("/api/contact", contactHdl.SendMessage)
+	r.POST("/api/client-errors", middleware.ClientErrorLimit, middleware.BodyLimit(16<<10), errorHdl.Report)
+	r.POST("/api/contact", middleware.ContactLimit, middleware.BodyLimit(16<<10), contactHdl.SendMessage)
 	r.POST("/api/auth/login", middleware.LoginLimit, authHdl.Login)
 	r.POST("/api/auth/logout", authHdl.Logout)
 	r.GET("/api/auth/me", middleware.JWTAuth(cfg.JWTSecret), authHdl.Me)
 
-	admin := r.Group("/api/admin", middleware.JWTAuth(cfg.JWTSecret), middleware.CSRFProtection())
+	// content that is baked into the static frontend (page metadata, preview
+	// images, sitemap, RSS) triggers a debounced rebuild after it changes
+	rebuild := deployhook.Middleware(deployhook.New(cfg.DeployHookURL, 2*time.Minute),
+		"/api/admin/projects", "/api/admin/journal", "/api/admin/profile", "/api/admin/site-copy")
+	admin := r.Group("/api/admin", middleware.JWTAuth(cfg.JWTSecret), middleware.CSRFProtection(), rebuild)
 	{
 		admin.GET("/projects", projectHdl.AdminList)
 		admin.GET("/projects/:id", projectHdl.GetAdminByID)
@@ -164,6 +178,7 @@ func SetupRouter(cfg *config.Config, dbConn *gorm.DB) *gin.Engine {
 		admin.POST("/projects/reorder", projectHdl.Reorder)
 
 		admin.PUT("/profile", profileHdl.Upsert)
+		admin.PUT("/site-copy", siteCopyHdl.Update)
 
 		admin.GET("/skills", skillHdl.ListAdmin)
 		admin.POST("/skills", skillHdl.Create)
@@ -190,9 +205,21 @@ func SetupRouter(cfg *config.Config, dbConn *gorm.DB) *gin.Engine {
 		admin.POST("/testimonials/reorder", testimonialHdl.Reorder)
 
 		admin.GET("/journal", journalHdl.ListAdmin)
+		admin.GET("/journal/:id", journalHdl.GetAdmin)
 		admin.POST("/journal", journalHdl.Create)
 		admin.PUT("/journal/:id", journalHdl.Update)
 		admin.DELETE("/journal/:id", journalHdl.Delete)
+
+		admin.GET("/errors", errorHdl.List)
+		admin.GET("/errors/unresolved", errorHdl.Unresolved)
+		admin.PUT("/errors/:id/resolved", errorHdl.SetResolved)
+		admin.DELETE("/errors/:id", errorHdl.Delete)
+		admin.DELETE("/errors", errorHdl.DeleteResolved)
+
+		admin.GET("/messages", contactHdl.List)
+		admin.GET("/messages/unread", contactHdl.UnreadCount)
+		admin.PUT("/messages/:id/read", contactHdl.SetRead)
+		admin.DELETE("/messages/:id", contactHdl.Delete)
 
 		admin.GET("/analytics/visitors", analyticsHdl.GetVisitorsSummary)
 		admin.GET("/analytics/presence", analyticsHdl.GetPresence)

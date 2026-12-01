@@ -32,6 +32,9 @@ func (s *testimonialService) GetAdminTestimonials(ctx context.Context) ([]domain
 }
 
 func (s *testimonialService) CreateTestimonial(ctx context.Context, req dto.TestimonialReq) error {
+	if err := validRating(req.Rating); err != nil {
+		return err
+	}
 	maxOrder, err := s.repo.GetMaxSortOrder(ctx)
 	if err != nil {
 		return err
@@ -67,6 +70,9 @@ func (s *testimonialService) CreateTestimonial(ctx context.Context, req dto.Test
 }
 
 func (s *testimonialService) UpdateTestimonial(ctx context.Context, id uint, req dto.TestimonialReq) error {
+	if err := validRating(req.Rating); err != nil {
+		return err
+	}
 	testimonial, err := s.repo.FindByID(ctx, id)
 	if err != nil {
 		return err
@@ -115,5 +121,13 @@ func (s *testimonialService) ReorderTestimonials(ctx context.Context, req dto.Re
 		return err
 	}
 	s.invalidateCache()
+	return nil
+}
+
+// validRating: a rating, when given, is 1–5 stars.
+func validRating(r *int) error {
+	if r != nil && (*r < 1 || *r > 5) {
+		return domain.NewValidationError("rating must be between 1 and 5")
+	}
 	return nil
 }

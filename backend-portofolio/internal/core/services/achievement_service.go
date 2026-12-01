@@ -42,7 +42,7 @@ func (s *achievementService) GetPublicAchievements(ctx context.Context) ([]domai
 	}
 
 	jsonData, _ := json.Marshal(items)
-	cache.Set(cacheKey, jsonData, 300000000000)
+	cache.Set(cacheKey, jsonData, 5*time.Minute)
 	return items, nil
 }
 

@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import SEO from "@/components/ui/SEO";
+import { cardFor } from "@/utils/previewCard";
+import { relatedLogs } from "@/features/journal/related";
+import ShareBar from "@/features/journal/components/ShareBar";
 import CampScene from "@/features/ascend/journal/CampScene";
 import LogSky from "@/features/ascend/journal/LogSky";
 import NotFound from "./NotFound";
@@ -15,7 +18,10 @@ import type { JournalBlock } from "@/features/journal/types";
 import {
   useJournalEntry,
   useJournalList,
+  useJournalPreview,
 } from "@/features/journal/usePublicJournal";
+import { previewId } from "@/features/preview/preview";
+import PreviewBanner from "@/features/preview/PreviewBanner";
 
 const anchor = (s: string) =>
   s
@@ -51,7 +57,11 @@ function Block({ b }: { b: JournalBlock }) {
 /** One journal entry, read like a page from the ship's log. */
 export default function JournalEntry() {
   const { slug } = useParams<{ slug: string }>();
-  const { entry: e, isLoading, missing, error } = useJournalEntry(slug);
+  const [params] = useSearchParams();
+  const pid = previewId(params);
+  const live = useJournalEntry(pid ? undefined : slug);
+  const preview = useJournalPreview(pid);
+  const { entry: e, isLoading, missing, error } = pid ? preview : live;
   // neighbours for the prev/next links come from the (cached) list
   const { list } = useJournalList();
   const i = list.findIndex((x) => x.slug === slug);
@@ -81,22 +91,34 @@ export default function JournalEntry() {
       <article className="lge">
         <CampScene compact className="lk-strip" />
         <p className="lge-state wrap" role="status">
-          {isLoading || !error
-            ? "Membuka log…"
-            : "Log ini belum bisa dimuat. Coba muat ulang halaman."}
+          {pid && preview.denied
+            ? "Pratinjau draft hanya bisa dibuka saat login sebagai admin."
+            : isLoading || !error
+              ? "Membuka log…"
+              : "Log ini belum bisa dimuat. Coba muat ulang halaman."}
         </p>
       </article>
     );
   const newer = i > 0 ? list[i - 1] : undefined;
   const older = i >= 0 ? list[i + 1] : undefined;
   const toc = e.body.filter((b) => b.t === "h");
+  const related = relatedLogs(e, list, {
+    limit: 3,
+    exclude: [newer?.slug, older?.slug].filter((s): s is string => !!s),
+  });
 
   return (
     <article
       className="lge"
       style={{ ["--c" as string]: JOURNAL_KIND_COLOR[e.kind] }}
     >
-      <SEO title={e.title} description={e.excerpt} />
+      <SEO
+        title={e.title}
+        description={e.excerpt}
+        type="article"
+        image={cardFor(`/journal/${e.slug}`)}
+      />
+      {pid && <PreviewBanner draft={!e.published} adminPath="/admin/journal" />}
       <div className="lge-bar" ref={bar} aria-hidden="true" />
 
       <CampScene compact className="lk-strip" />
@@ -117,7 +139,13 @@ export default function JournalEntry() {
             <span>{fmtDate(e.date)}</span>
             <span>{e.read_minutes} menit baca</span>
             {e.tags.map((t) => (
-              <em key={t}>#{t}</em>
+              <Link
+                key={t}
+                to={`/journal?tag=${encodeURIComponent(t)}`}
+                className="lge-tag"
+              >
+                #{t}
+              </Link>
             ))}
           </div>
         </header>
@@ -128,6 +156,10 @@ export default function JournalEntry() {
               <Block b={b} key={k} />
             ))}
             <p className="lge-end mono">— akhir log #{logNo(e.id)} —</p>
+            <ShareBar
+              url={`${location.origin}/journal/${e.slug}`}
+              title={e.title}
+            />
           </div>
           {toc.length > 1 && (
             <aside className="lge-toc" aria-label="Isi log">
@@ -140,6 +172,27 @@ export default function JournalEntry() {
             </aside>
           )}
         </div>
+
+        {related.length > 0 && (
+          <section className="lge-related wrap" aria-label="Log terkait">
+            <span className="mono">Log terkait</span>
+            <ul>
+              {related.map((r) => (
+                <li
+                  key={r.id}
+                  style={{ ["--c" as string]: JOURNAL_KIND_COLOR[r.kind] }}
+                >
+                  <Link to={`/journal/${r.slug}`}>
+                    <small>
+                      {JOURNAL_KIND_LABEL[r.kind]} · {r.read_minutes} mnt
+                    </small>
+                    <b>{r.title}</b>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <nav className="lge-nav wrap" aria-label="Log lain">
           {older ? (

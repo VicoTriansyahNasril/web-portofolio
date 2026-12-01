@@ -31,6 +31,9 @@ func (f *fakeJournalSvc) GetPublicBySlug(context.Context, string) (*domain.Journ
 func (f *fakeJournalSvc) GetAdminList(context.Context) ([]domain.JournalEntry, error) {
 	return f.list, f.err
 }
+func (f *fakeJournalSvc) GetAdminByID(context.Context, uint) (*domain.JournalEntry, error) {
+	return f.one, f.err
+}
 func (f *fakeJournalSvc) CreateEntry(_ context.Context, r dto.JournalReq) (*domain.JournalEntry, error) {
 	f.gotReq = r
 	return f.one, f.err
@@ -48,6 +51,7 @@ func journalRouter(svc *fakeJournalSvc) *gin.Engine {
 	r.GET("/api/journal", h.ListPublic)
 	r.GET("/api/journal/:slug", h.GetBySlug)
 	r.GET("/api/admin/journal", h.ListAdmin)
+	r.GET("/api/admin/journal/:id", h.GetAdmin)
 	r.POST("/api/admin/journal", h.Create)
 	r.PUT("/api/admin/journal/:id", h.Update)
 	r.DELETE("/api/admin/journal/:id", h.Delete)
@@ -176,5 +180,21 @@ func TestAuthCookieAttributes(t *testing.T) {
 			strings.Contains(c, "Secure") != secure || !strings.Contains(c, "Max-Age=0") {
 			t.Errorf("secure=%v: unexpected cookie %q", secure, c)
 		}
+	}
+}
+
+func TestJournalGetAdminIncludesDrafts(t *testing.T) {
+	draft := &domain.JournalEntry{ID: 4, Slug: "draft", Title: "Draft", Kind: "catatan", Published: false,
+		Date: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)}
+	r := journalRouter(&fakeJournalSvc{one: draft})
+	w := do(r, "GET", "/api/admin/journal/4", "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"slug":"draft"`) {
+		t.Fatalf("got %d %s", w.Code, w.Body.String())
+	}
+	if w := do(r, "GET", "/api/admin/journal/x", ""); w.Code != 400 {
+		t.Errorf("bad id: %d", w.Code)
+	}
+	if w := do(journalRouter(&fakeJournalSvc{err: gorm.ErrRecordNotFound}), "GET", "/api/admin/journal/9", ""); w.Code != 404 {
+		t.Errorf("missing: %d", w.Code)
 	}
 }

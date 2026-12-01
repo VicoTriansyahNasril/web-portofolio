@@ -24,6 +24,15 @@ type Config struct {
 	SMTPUser      string
 	SMTPPass      string
 	ContactEmail  string
+	// ResendAPIKey enables email notifications over HTTPS (resend.com).
+	// Needed on hosts that block SMTP, such as Render's free tier.
+	ResendAPIKey string
+	// MailFrom is the sender of notification emails. Resend's shared
+	// onboarding@resend.dev may only send to the Resend account's own address.
+	MailFrom string
+	// DeployHookURL is a Vercel deploy hook; content changes trigger a new
+	// frontend build so link previews, sitemap and RSS stay current.
+	DeployHookURL string
 	// CookieSecure sets the Secure attribute on the admin session cookie.
 	// Enable (COOKIE_SECURE=true) in production behind HTTPS; default false
 	// so local http dev keeps working.
@@ -66,5 +75,8 @@ func Load() Config {
 		SMTPPass:      getenv("SMTP_PASS", ""),
 		ContactEmail:  getenv("CONTACT_EMAIL", getenv("ADMIN_EMAIL", "")),
 		CookieSecure:  getbool("COOKIE_SECURE", false),
+		ResendAPIKey:  getenv("RESEND_API_KEY", ""),
+		MailFrom:      getenv("MAIL_FROM", "Portfolio <onboarding@resend.dev>"),
+		DeployHookURL: getenv("DEPLOY_HOOK_URL", ""),
 	}
 }

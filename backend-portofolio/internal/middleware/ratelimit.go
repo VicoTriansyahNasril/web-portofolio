@@ -9,52 +9,77 @@ import (
 	"golang.org/x/time/rate"
 )
 
+// idleTTL: a client not seen for this long is forgotten. Long enough to
+// outlive every limiter's refill time, so forgetting never grants extra
+// requests.
+const idleTTL = 30 * time.Minute
+
+type visitorLimiter struct {
+	lim  *rate.Limiter
+	seen time.Time
+}
+
+// IPRateLimiter is a token bucket per client IP. Idle entries are swept out
+// so the map can't grow without bound (memory is tight on free hosting).
 type IPRateLimiter struct {
-	ips map[string]*rate.Limiter
-	mu  *sync.RWMutex
-	r   rate.Limit
-	b   int
+	mu    sync.Mutex
+	ips   map[string]*visitorLimiter
+	r     rate.Limit
+	b     int
+	now   func() time.Time
+	sweep time.Time
 }
 
 func NewIPRateLimiter(r rate.Limit, b int) *IPRateLimiter {
-	i := &IPRateLimiter{
-		ips: make(map[string]*rate.Limiter),
-		mu:  &sync.RWMutex{},
-		r:   r,
-		b:   b,
-	}
-
-	return i
+	return &IPRateLimiter{ips: make(map[string]*visitorLimiter), r: r, b: b, now: time.Now}
 }
 
-func (i *IPRateLimiter) AddIP(ip string) *rate.Limiter {
+// Allow reports whether one more request from ip may pass now.
+func (i *IPRateLimiter) Allow(ip string) bool {
 	i.mu.Lock()
 	defer i.mu.Unlock()
-
-	limiter := rate.NewLimiter(i.r, i.b)
-	i.ips[ip] = limiter
-	return limiter
+	now := i.now()
+	if now.Sub(i.sweep) > time.Minute {
+		i.sweep = now
+		for k, v := range i.ips {
+			if now.Sub(v.seen) > idleTTL {
+				delete(i.ips, k)
+			}
+		}
+	}
+	v, ok := i.ips[ip]
+	if !ok {
+		v = &visitorLimiter{lim: rate.NewLimiter(i.r, i.b)}
+		i.ips[ip] = v
+	}
+	v.seen = now
+	return v.lim.AllowN(now, 1)
 }
 
-func (i *IPRateLimiter) GetLimiter(ip string) *rate.Limiter {
-	i.mu.RLock()
-	limiter, exists := i.ips[ip]
-	i.mu.RUnlock()
-
-	if !exists {
-		return i.AddIP(ip)
-	}
-
-	return limiter
+// Len is the number of clients currently tracked.
+func (i *IPRateLimiter) Len() int {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	return len(i.ips)
 }
 
 func RateLimiter(r rate.Limit, b int) gin.HandlerFunc {
 	limiter := NewIPRateLimiter(r, b)
 	return func(c *gin.Context) {
-		ip := c.ClientIP()
-		if !limiter.GetLimiter(ip).Allow() {
-			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "Too many requests, please try again later."})
+		if !limiter.Allow(c.ClientIP()) {
+			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "Terlalu banyak permintaan. Coba lagi nanti."})
 			return
+		}
+		c.Next()
+	}
+}
+
+// BodyLimit caps request bodies; larger ones fail to bind (400) instead of
+// being read into memory.
+func BodyLimit(n int64) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if c.Request.Body != nil {
+			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, n)
 		}
 		c.Next()
 	}
@@ -65,4 +90,8 @@ var (
 	GlobalLimit = RateLimiter(rate.Every(time.Minute/100), 100)
 	// LoginLimit is 5 requests per minute (very strict)
 	LoginLimit = RateLimiter(rate.Every(time.Minute/5), 5)
+	// ContactLimit: 3 messages at once, then one every 10 minutes per IP
+	ContactLimit = RateLimiter(rate.Every(10*time.Minute), 3)
+	// ClientErrorLimit: browser error reports, 10 at once then one per 6 s
+	ClientErrorLimit = RateLimiter(rate.Every(6*time.Second), 10)
 )

@@ -7,6 +7,8 @@ frontend-portofolio/build/
 backend-portofolio/server
 backend-portofolio/*.exe
 backend-portofolio/*.out
+backend-portofolio/tmp_build
+backend-portofolio/tmp/
 backend-portofolio/vendor/
 db_data/
 uploads/*

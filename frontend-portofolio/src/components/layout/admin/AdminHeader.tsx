@@ -1,4 +1,7 @@
-import { AppBar, Toolbar, Button, Box, Typography } from "@mui/material";
+import { AppBar, Toolbar, Button, Box, Typography, Badge } from "@mui/material";
+import useSWR from "swr";
+import { UNREAD_KEY, inboxAPI } from "@/features/contact/inboxAPI";
+import { UNRESOLVED_KEY, errorsAPI } from "@/features/errors/errorsAPI";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/context/useAuth";
 import { confirm } from "@/utils/confirm";
@@ -13,13 +16,31 @@ const navItems = [
   { to: "/admin/achievements", label: "Achievements" },
   { to: "/admin/testimonials", label: "Testimonials" },
   { to: "/admin/journal", label: "Journal" },
+  { to: "/admin/inbox", label: "Inbox" },
+  { to: "/admin/site-text", label: "Site Text" },
   { to: "/admin/analytics", label: "Analytics" },
+  { to: "/admin/errors", label: "Errors" },
 ];
 
 export default function AdminHeader() {
   const { logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  // unread contact messages; live via websocket, polled as a fallback
+  const { data: unread = 0 } = useSWR(UNREAD_KEY, inboxAPI.unread, {
+    refreshInterval: 120_000,
+  });
+  const { data: openErrors = 0 } = useSWR(
+    UNRESOLVED_KEY,
+    errorsAPI.unresolved,
+    {
+      refreshInterval: 120_000,
+    },
+  );
+  const badge: Record<string, [number, "primary" | "error"]> = {
+    "/admin/inbox": [unread, "primary"],
+    "/admin/errors": [openErrors, "error"],
+  };
 
   const handleLogout = async () => {
     const ok = await confirm({
@@ -108,7 +129,18 @@ export default function AdminHeader() {
                     : {},
                 }}
               >
-                {item.label}
+                {badge[item.to]?.[0] ? (
+                  <Badge
+                    color={badge[item.to][1]}
+                    badgeContent={badge[item.to][0]}
+                    max={99}
+                    sx={{ "& .MuiBadge-badge": { right: -10, top: -2 } }}
+                  >
+                    {item.label}
+                  </Badge>
+                ) : (
+                  item.label
+                )}
               </Button>
             );
           })}

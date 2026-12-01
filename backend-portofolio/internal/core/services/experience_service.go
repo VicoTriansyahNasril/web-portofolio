@@ -51,18 +51,9 @@ func (s *experienceService) GetAdminExperiences(ctx context.Context) ([]domain.E
 }
 
 func (s *experienceService) CreateExperience(ctx context.Context, req dto.ExperienceReq) error {
-	startDate, err := time.Parse(time.RFC3339, req.StartDate)
+	startDate, endDate, err := experienceDates(req)
 	if err != nil {
-		return domain.NewValidationError("invalid start_date")
-	}
-
-	var endDate *time.Time
-	if req.EndDate != nil && *req.EndDate != "" {
-		t, err := time.Parse(time.RFC3339, *req.EndDate)
-		if err != nil {
-			return domain.NewValidationError("invalid end_date")
-		}
-		endDate = &t
+		return err
 	}
 
 	// New experiences are appended; order is managed by Reorder afterwards.
@@ -93,18 +84,9 @@ func (s *experienceService) CreateExperience(ctx context.Context, req dto.Experi
 }
 
 func (s *experienceService) UpdateExperience(ctx context.Context, id uint, req dto.ExperienceReq) error {
-	startDate, err := time.Parse(time.RFC3339, req.StartDate)
+	startDate, endDate, err := experienceDates(req)
 	if err != nil {
-		return domain.NewValidationError("invalid start_date")
-	}
-
-	var endDate *time.Time
-	if req.EndDate != nil && *req.EndDate != "" {
-		t, err := time.Parse(time.RFC3339, *req.EndDate)
-		if err != nil {
-			return domain.NewValidationError("invalid end_date")
-		}
-		endDate = &t
+		return err
 	}
 
 	exp := domain.Experience{
@@ -141,4 +123,31 @@ func (s *experienceService) ReorderExperiences(ctx context.Context, req dto.Reor
 	}
 	s.invalidateCache()
 	return nil
+}
+
+// experienceDates parses the dates of an experience (RFC3339 or
+// YYYY-MM-DD, like achievements and projects); an empty end date means it
+// is ongoing. The end may not come before the start.
+func experienceDates(req dto.ExperienceReq) (time.Time, *time.Time, error) {
+	parse := func(s string) (time.Time, error) {
+		if t, err := time.Parse(time.RFC3339, s); err == nil {
+			return t, nil
+		}
+		return time.Parse("2006-01-02", s)
+	}
+	start, err := parse(req.StartDate)
+	if err != nil {
+		return time.Time{}, nil, domain.NewValidationError("invalid start_date")
+	}
+	if req.EndDate == nil || *req.EndDate == "" {
+		return start, nil, nil
+	}
+	end, err := parse(*req.EndDate)
+	if err != nil {
+		return time.Time{}, nil, domain.NewValidationError("invalid end_date")
+	}
+	if end.Before(start) {
+		return time.Time{}, nil, domain.NewValidationError("end_date must not be before start_date")
+	}
+	return start, &end, nil
 }

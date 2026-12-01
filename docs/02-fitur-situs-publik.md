@@ -98,3 +98,17 @@ File: [`ContactSection.tsx`](../frontend-portofolio/src/features/ascend/componen
 - **Pembaruan konten live**: SWR key tetap sama (`/api/profile`, `/api/projects`, …) sehingga pesan WebSocket dari admin tetap memicu refresh (lihat [05](05-fitur-lintas-sistem.md#51-real-time-update-websocket)). Perubahan daftar proyek membangun ulang tata surya.
 - **Pelacakan kunjungan anonim**: section `home` / `projects` / `about` yang dilihat ≥ 0,8 detik dan setiap halaman non-admin dicatat ke `POST /api/track` (lihat [05](05-fitur-lintas-sistem.md#53-analitik-pengunjung)).
 - **Optimasi gambar**: cover/galeri/avatar memakai transformasi Cloudinary (`f_auto,q_auto` + lebar) lewat [`utils/url.ts`](../frontend-portofolio/src/utils/url.ts).
+- **Laporan error otomatis**: error JavaScript di browser pengunjung (produksi) dikirim ke `POST /api/client-errors` dan muncul di admin **Errors**. Laporan dideduplikasi, maksimal 8 per halaman, dan noise (API gagal, kode ekstensi browser) diabaikan ([`errorReporter.ts`](../frontend-portofolio/src/errorReporter.ts)).
+- **Pulih dari deploy baru**: kalau tab yang masih terbuka meminta chunk lama yang sudah hilang setelah deploy (`vite:preloadError`), halaman dimuat ulang sekali secara otomatis.
+- **Preview link & SEO**: setiap project dan log punya HTML statis dengan metadata dan gambar preview sendiri, plus `sitemap.xml`, `robots.txt`, dan `rss.xml` (lihat [07](07-setup-deployment.md#prerender-preview-link--seo)).
+
+## 2.10 Captain's Log: tag, log terkait, dan bagikan
+
+- Tag di halaman log bisa diklik dan membuka `/journal?tag=<tag>`. Daftar log terfilter, dan halaman langsung bergulir ke daftar. Filter tampil sebagai chip `#tag ✕` di samping filter jenis.
+- **Log terkait** di akhir log: maksimal 3 log, diurutkan menurut jumlah tag yang sama (×2), lalu jenis yang sama, lalu yang terbaru. Log sebelumnya/berikutnya tidak diulang ([`related.ts`](../frontend-portofolio/src/features/journal/related.ts)).
+- **Bagikan**: memakai lembar bagikan bawaan perangkat bila ada, selain itu salin tautan, plus LinkedIn, X, dan WhatsApp.
+- Feed RSS di `/rss.xml` (50 log terbaru), ditautkan dari `<head>`.
+
+## 2.11 Form kontak
+
+Validasi di browser (panjang nama/pesan) dan di server. Pesan dari server (mis. "Alamat email tidak valid.", "Terlalu banyak pesan…") ditampilkan apa adanya. Field tersembunyi `website` adalah honeypot anti-bot. Setiap pesan masuk ke **Inbox** admin, meskipun email notifikasi gagal.

@@ -1,5 +1,7 @@
 import type { Achievement } from "@/features/achievements/types";
 import { yearOf } from "../useAscendData";
+import { useSiteCopy } from "@/features/siteCopy/useSiteCopy";
+import { Inline } from "@/features/siteCopy/rich";
 
 const COLORS = [
   "var(--amber)",
@@ -15,14 +17,15 @@ export default function AchievementsSection({
 }: {
   achievements: Achievement[];
 }) {
+  const { t } = useSiteCopy();
   if (!achievements.length) return null;
   return (
     <div className="wrap" id="achievements" style={{ marginTop: 120 }}>
       <div className="sechead reveal">
         <div>
-          <span className="mono">04 — Pengakuan</span>
+          <span className="mono">04 — {t("achievements.label")}</span>
           <h2 className="h2" style={{ marginTop: 12 }}>
-            Jejak yang <i>tercatat.</i>
+            <Inline text={t("achievements.title")} />
           </h2>
         </div>
       </div>

@@ -14,6 +14,7 @@ import { projectAPI } from "@/features/projects/api/projectAPI";
 import { Project } from "@/features/projects/types";
 import { alert, confirm } from "@/utils/confirm";
 import SortableList from "@/components/ui/SortableList";
+import { previewHref } from "@/features/preview/preview";
 
 export default function AdminProjects() {
   const navigate = useNavigate();
@@ -134,6 +135,22 @@ export default function AdminProjects() {
                 {p.is_featured && (
                   <Chip size="small" label="Featured" color="primary" />
                 )}
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  clickable
+                  component="a"
+                  href={
+                    p.status === "draft"
+                      ? previewHref(`/projects/${p.slug}`, p.id)
+                      : `/projects/${p.slug}`
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                  // a link inside a draggable row: don't start a drag
+                  onPointerDown={(e: React.PointerEvent) => e.stopPropagation()}
+                  label={p.status === "draft" ? "Pratinjau ↗" : "Lihat ↗"}
+                />
               </Stack>
               <Typography
                 variant="body2"

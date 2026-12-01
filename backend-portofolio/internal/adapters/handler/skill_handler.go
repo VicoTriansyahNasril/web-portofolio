@@ -48,7 +48,7 @@ func (h *SkillHandler) Create(c *gin.Context) {
 		Name:  req.Name,
 	}
 
-	if err := h.svc.CreateSkill(c.Request.Context(), skill); err != nil {
+	if err := h.svc.CreateSkill(c.Request.Context(), &skill); err != nil {
 		respondError(c, "skill.CreateSkill", err)
 		return
 	}

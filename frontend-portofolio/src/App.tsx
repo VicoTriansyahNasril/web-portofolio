@@ -6,6 +6,7 @@ import { ErrorBoundary } from "react-error-boundary";
 import { api, trackPageVisit } from "@/lib/axios";
 import { initWebSocket, setPresence } from "./websocket";
 import ErrorFallback from "./components/ui/ErrorFallback";
+import { reportError } from "./errorReporter";
 import AscendLayout from "./features/ascend/components/AscendLayout";
 
 const Home = lazy(() => import("./pages/Home"));
@@ -50,7 +51,7 @@ function App() {
   const pub = (el: React.ReactNode) => <AscendLayout>{el}</AscendLayout>;
 
   return (
-    <ErrorBoundary FallbackComponent={ErrorFallback}>
+    <ErrorBoundary FallbackComponent={ErrorFallback} onError={reportError}>
       <SWRConfig value={{ fetcher, revalidateOnFocus: false }}>
         <WebSocketInitializer />
         <Suspense fallback={<LoadingScreen />}>

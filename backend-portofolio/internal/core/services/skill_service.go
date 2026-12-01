@@ -96,7 +96,8 @@ func (s *skillService) GetAdminSkills(ctx context.Context) ([]domain.Skill, erro
 	return s.repo.ListAdmin(ctx)
 }
 
-func (s *skillService) CreateSkill(ctx context.Context, reqSkill domain.Skill) error {
+// CreateSkill appends the skill and fills in its stored ID and sort order.
+func (s *skillService) CreateSkill(ctx context.Context, reqSkill *domain.Skill) error {
 	// New skills are appended; order is managed by Reorder afterwards.
 	maxOrder, err := s.repo.GetMaxSortOrder(ctx)
 	if err != nil {
@@ -104,7 +105,7 @@ func (s *skillService) CreateSkill(ctx context.Context, reqSkill domain.Skill) e
 		maxOrder = 0
 	}
 	reqSkill.SortOrder = maxOrder + 1
-	if err := s.repo.Create(ctx, &reqSkill); err != nil {
+	if err := s.repo.Create(ctx, reqSkill); err != nil {
 		return err
 	}
 	s.invalidateCache()

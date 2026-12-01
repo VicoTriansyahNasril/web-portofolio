@@ -119,3 +119,19 @@ Form: [`TestimonialFormModal`](../frontend-portofolio/src/features/testimonials/
 ## Planet di situs publik (pemilih dunia)
 
 Di form project (bagian **Settings**) ada pemilih **Planet di situs publik**: tujuh kartu dengan preview 3D hidup — *Otomatis* (ditebak dari judul/ringkasan/stack, saran ditampilkan) atau salah satu dari enam dunia: Pohon emas, Galaksi suara, Kota neon, Giroskop waktu, Pabrik perunggu, Kristal data. Pilihan disimpan di kolom `projects.world` (string, kosong = otomatis) lewat `POST/PUT /api/admin/projects`, dan dipakai situs publik untuk menggambar planet project tersebut ([`worldKeys.ts`](../frontend-portofolio/src/features/ascend/worldKeys.ts), [`WorldPicker.tsx`](../frontend-portofolio/src/features/ascend/components/WorldPicker.tsx)).
+
+## 3.11 Site Text (`/admin/site-text`)
+
+Teks halaman publik yang merupakan konten bisa diubah di sini: judul dan label section, status "Terbuka untuk peluang" (bisa disembunyikan), teks journal, catatan footer, judul dan deskripsi grup keahlian, serta judul/deskripsi SEO. Setiap kolom menampilkan teks yang sedang tayang. Teks yang sama dengan bawaan atau dikosongkan tidak disimpan, sehingga situs memakai bawaan dari kode ([`fields.ts`](../frontend-portofolio/src/features/siteCopy/fields.ts)). Format: `*kata*` aksen miring, `**kata**` tebal, baris baru = pindah baris. Label antarmuka (menu, tombol, form) sengaja tetap di kode.
+
+## 3.12 Inbox (`/admin/inbox`)
+
+Semua pesan dari form kontak, terbaru dulu, dengan badge jumlah belum dibaca di menu (update langsung lewat WebSocket). Membuka pesan otomatis menandainya terbaca. Tersedia aksi tandai belum dibaca, balas (membuka email dengan kutipan pesan), dan hapus. Chip status menunjukkan apakah notifikasi email terkirim, gagal, atau nonaktif (belum ada `RESEND_API_KEY`).
+
+## 3.13 Errors (`/admin/errors`)
+
+Error dari browser pengunjung dan error server (500 dan panic beserta stack-nya) dikelompokkan per fingerprint: pesan dan frame pertama, tanpa hash bundle dan nomor baris, sehingga error yang sama tetap satu grup antar-deploy. Setiap grup menampilkan jumlah kejadian, kapan pertama/terakhir terlihat, path, stack, dan user agent. Error yang sudah ditandai selesai akan dibuka lagi otomatis bila muncul kembali. Badge merah di menu menunjukkan jumlah error terbuka.
+
+## 3.14 Pratinjau draft
+
+Di daftar Projects (chip **Pratinjau ↗**) dan Journal (ikon mata), draft bisa dibuka di halaman publiknya dengan `?preview=<id>`. Halaman memuat data lewat API admin (butuh sesi login), menampilkan banner kuning "Pratinjau", dan memakai `noindex`. Pengunjung tanpa sesi admin melihat pesan bahwa pratinjau hanya untuk admin.
