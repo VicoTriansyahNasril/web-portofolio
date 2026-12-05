@@ -67,6 +67,10 @@ type AnalyticsRepository interface {
 	RecordVisit(ctx context.Context, visit *domain.PageVisit) error
 	GetVisitorSummaries(ctx context.Context) ([]domain.VisitorSummary, error)
 	GetVisitsByHash(ctx context.Context, hash string) ([]domain.PageVisit, error)
+	// Totals counts unique visitors and page views in one aggregate query.
+	Totals(ctx context.Context) (visitors, views int64, err error)
+	// PruneBefore deletes visits older than t, returning how many went.
+	PruneBefore(ctx context.Context, t time.Time) (int64, error)
 }
 
 type TestimonialRepository interface {
@@ -162,6 +166,23 @@ type AnalyticsService interface {
 
 type AuthService interface {
 	Login(ctx context.Context, email, password string) (string, error)
+	// ValidateToken accepts a session token that is correctly signed,
+	// unexpired and not logged out.
+	ValidateToken(token string) error
+	// Logout revokes the session token; invalid tokens are ignored.
+	Logout(ctx context.Context, token string) error
+	// LoadRevocations reads logged-out tokens from storage (startup).
+	LoadRevocations(ctx context.Context) error
+	// IssueWSTicket returns a short-lived proof of an admin session that
+	// the browser hands to the websocket (which can't see the cookie).
+	IssueWSTicket() (string, error)
+	VerifyWSTicket(ticket string) bool
+}
+
+type RevokedTokenRepository interface {
+	Revoke(ctx context.Context, jti string, exp time.Time) error
+	ListActive(ctx context.Context, now time.Time) ([]domain.RevokedToken, error)
+	PruneExpired(ctx context.Context, now time.Time) error
 }
 
 type UploadService interface {

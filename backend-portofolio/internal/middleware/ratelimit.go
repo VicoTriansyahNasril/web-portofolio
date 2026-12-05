@@ -94,4 +94,7 @@ var (
 	ContactLimit = RateLimiter(rate.Every(10*time.Minute), 3)
 	// ClientErrorLimit: browser error reports, 10 at once then one per 6 s
 	ClientErrorLimit = RateLimiter(rate.Every(6*time.Second), 10)
+	// TrackLimit: page-view beacons, 20 at once then one per 3 s (normal
+	// browsing is far below this; it stops scripted analytics flooding)
+	TrackLimit = RateLimiter(rate.Every(3*time.Second), 20)
 )

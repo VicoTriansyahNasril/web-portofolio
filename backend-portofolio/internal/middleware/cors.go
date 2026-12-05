@@ -30,21 +30,16 @@ func CORSMiddleware(origins string) gin.HandlerFunc {
 			return
 		}
 
-		// Untuk endpoint API: whitelist
-		if origin != "" {
-			if len(allowed) == 0 {
-				c.Header("Access-Control-Allow-Origin", origin)
-				c.Header("Vary", "Origin")
-			} else {
-				if _, ok := allowed[origin]; ok {
-					c.Header("Access-Control-Allow-Origin", origin)
-					c.Header("Vary", "Origin")
-				}
-			}
+		// API endpoints: only whitelisted origins get CORS headers. An empty
+		// whitelist allows none (fail closed); same-origin requests, such as
+		// those proxied through the Vercel rewrite, don't need CORS at all.
+		c.Header("Vary", "Origin")
+		if _, ok := allowed[origin]; ok && origin != "" {
+			c.Header("Access-Control-Allow-Origin", origin)
+			c.Header("Access-Control-Allow-Credentials", "true")
+			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Requested-With")
+			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		}
-		c.Header("Access-Control-Allow-Credentials", "true")
-		c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Requested-With")
-		c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 
 		if c.Request.Method == http.MethodOptions {
 			c.AbortWithStatus(http.StatusNoContent)

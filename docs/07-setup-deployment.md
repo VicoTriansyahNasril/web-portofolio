@@ -16,17 +16,20 @@ Salin `.env.example` → `.env` di root (untuk backend/Docker), dan `frontend-po
 | `DB_HOST` / `DB_PORT` | `db` / `5432` | Host & port PostgreSQL |
 | `DB_USER` / `DB_PASSWORD` / `DB_NAME` | – | Kredensial & nama database |
 | `DB_SSL_MODE` | `disable` | SSL mode koneksi DB (`require` untuk cloud) |
-| `JWT_SECRET` | – | Kunci tanda tangan JWT (wajib, gunakan string acak panjang) |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | – | Kredensial login admin |
-| `CORS_ORIGINS` | – | Origin frontend yang diizinkan, dipisah koma |
+| `JWT_SECRET` | – | Kunci tanda tangan JWT. **Wajib ≥ 32 karakter**, server menolak start bila kurang (`openssl rand -base64 48`) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | – | Kredensial login admin (wajib; password ≥ 12 karakter disarankan, acak lebih baik) |
+| `CORS_ORIGINS` | – | Origin frontend yang diizinkan, dipisah koma. Kosong = tidak ada origin lain yang diizinkan. Daftar yang sama dipakai untuk origin WebSocket, jadi **wajib berisi domain Vercel** (dan domain sendiri bila ada), atau fitur live mati |
 | `CLOUDINARY_URL` | – | `cloudinary://<key>:<secret>@<cloud_name>` |
-| `REDIS_URL` | – | `redis://...`; kosong/salah = cache nonaktif |
+| `REDIS_URL` | – | `redis://...`; kosong/salah = cache in-memory (cukup untuk satu instance) |
 | `RESEND_API_KEY` | – | Notifikasi email form kontak lewat HTTPS ([resend.com](https://resend.com), gratis 3.000/bulan). **Wajib di Render free**, karena Render free memblokir port SMTP |
 | `MAIL_FROM` | `Portfolio <onboarding@resend.dev>` | Pengirim email. Alamat bawaan Resend hanya bisa mengirim ke email pemilik akun Resend; verifikasi domain sendiri untuk alamat lain |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | – | Alternatif SMTP (lokal atau hosting berbayar). Dipakai bila `RESEND_API_KEY` kosong |
 | `CONTACT_EMAIL` | = `ADMIN_EMAIL` | Penerima notifikasi pesan kontak |
 | `DEPLOY_HOOK_URL` | – | Deploy hook Vercel. Setelah project, journal, profil, atau Site Text diubah, frontend di-build ulang (jeda 2 menit) agar preview link, sitemap, dan RSS ikut ter-update |
-| `COOKIE_SECURE` | `false` | `true` di produksi (HTTPS) |
+| `COOKIE_SECURE` | `false` | `true` di produksi (HTTPS). Bila `true` (atau `APP_ENV=production`), konfigurasi lemah membuat server menolak start |
+| `PROXY_HOPS` | `1` | Jumlah proxy publik di depan backend yang menambah `X-Forwarded-For`. Produksi: browser → Vercel → Render = `1`. Lokal/docker tanpa proxy: `0` |
+| `ANALYTICS_SALT` | salt bawaan | Salt hash pengunjung. Isi dengan string acak; **mengganti nilainya memecah identitas pengunjung lama** |
+| `ANALYTICS_RETENTION_DAYS` | `180` | Kunjungan halaman lebih lama dari ini dihapus otomatis (tiap jam) agar tetap dalam kuota DB gratis. `0` = simpan selamanya |
 
 Tanpa penyedia email, pesan kontak tetap masuk ke **Inbox** admin. Statusnya `off`, dan admin menampilkan pengingat.
 
@@ -60,7 +63,7 @@ npm run dev
 |---|---|
 | Frontend | http://localhost:5173 |
 | Backend API | http://localhost:8080 |
-| Health check | http://localhost:8080/health |
+| Health check | http://localhost:8080/health (DB + cache), http://localhost:8080/health/live (tanpa DB) |
 | Adminer (GUI database) | http://localhost:8081 |
 | PostgreSQL / Redis | `localhost:5432` / `localhost:6379` |
 
@@ -122,11 +125,11 @@ Hook dipasang otomatis lewat script `prepare` saat `npm install`.
 |---|---|---|
 | Frontend | **Vercel** | Build Vite otomatis. [`vercel.json`](../frontend-portofolio/vercel.json) me-rewrite `/api/*` ke backend Render dan semua path lain ke `index.html` (SPA) |
 | Backend | **Render** (Web Service, Docker) | Image multi-stage → distroless |
-| Database | PostgreSQL **Neon** (free) | Tabel dibuat otomatis oleh AutoMigrate. `DB_SSL_MODE=require`. Riwayat Neon free hanya beberapa jam, jadi ada backup harian (7.9) |
-| Cache | Redis | Opsional; tanpa Redis backend tetap jalan (cache nonaktif) |
+| Database | PostgreSQL **Neon** (free) | Tabel dibuat otomatis oleh AutoMigrate. `DB_SSL_MODE=require`. Pakai endpoint **direct** (tanpa `-pooler`); bila memakai pooler, backend otomatis beralih ke simple protocol. Koneksi idle ditutup setelah 2 menit agar Neon bisa scale-to-zero. Riwayat Neon free hanya beberapa jam, jadi ada backup harian (7.9) |
+| Cache | Redis | Opsional; tanpa Redis backend memakai cache in-memory |
 | Email | **Resend** (free) | Notifikasi form kontak lewat HTTPS |
 | Aset | **Cloudinary** | Gambar, foto profil, CV |
-| Monitoring | UptimeRobot → `/health` | Memantau backend, DB, Redis |
+| Monitoring | UptimeRobot → **`/health/live`** | Menjaga Render tetap bangun **tanpa membangunkan Neon**. Jangan arahkan pinger ke `/health`: endpoint itu melakukan ping ke DB setiap kali, sehingga Neon tidak pernah tidur dan kuota compute habis |
 
 Push ke branch `main` memicu deploy otomatis di Vercel dan Render. Perubahan konten di admin memicu build Vercel lewat `DEPLOY_HOOK_URL`.
 
@@ -134,7 +137,8 @@ Push ke branch `main` memicu deploy otomatis di Vercel dan Render. Perubahan kon
 
 ### Checklist pengaturan produksi (sekali saja)
 
-1. **Render** → service backend → Environment: isi `RESEND_API_KEY`, `CONTACT_EMAIL` (email akun Resend), `COOKIE_SECURE=true`, dan `DEPLOY_HOOK_URL` (langkah 2).
+1. **Render** → service backend → Environment: isi `RESEND_API_KEY`, `CONTACT_EMAIL` (email akun Resend), `COOKIE_SECURE=true`, `JWT_SECRET` (≥ 32 karakter acak), `CORS_ORIGINS=https://<domain-vercel>`, `ANALYTICS_SALT`, `DB_SSL_MODE=require`, dan `DEPLOY_HOOK_URL` (langkah 2). Di Settings → Health Check Path isi `/health/live`.
+   Setelah deploy, cek log Render: kolom IP di log request harus menunjukkan IP Anda sendiri saat membuka situs. Bila semua request tampil dengan IP yang sama, sesuaikan `PROXY_HOPS`.
 2. **Vercel** → Project → Settings → Git → Deploy Hooks: buat hook untuk branch `main`, lalu salin URL-nya ke `DEPLOY_HOOK_URL` di Render. Isi juga `SITE_URL` di Vercel bila memakai domain sendiri.
 3. **GitHub** → Settings → Secrets and variables → Actions: isi `NEON_DATABASE_URL` (connection string Neon) dan `BACKUP_PASSPHRASE` (≥ 20 karakter acak; **simpan juga di password manager**, karena backup tidak bisa dibuka tanpanya).
 4. Jalankan workflow **Database backup** sekali dari tab Actions (*Run workflow*) untuk memastikan konfigurasinya benar.

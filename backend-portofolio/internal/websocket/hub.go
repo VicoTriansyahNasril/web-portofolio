@@ -13,6 +13,7 @@ import (
 	"log"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"backend-portofolio/internal/visitor"
@@ -26,6 +27,11 @@ const PresenceKey = "/api/admin/analytics/presence"
 
 const writeWait = 5 * time.Second
 
+// sendBuffer is how many messages may queue for one tab. A tab that falls
+// this far behind (dead network, frozen device) is dropped instead of
+// stalling everyone else.
+const sendBuffer = 32
+
 // client is one connected tab.
 type client struct {
 	ip, ua string
@@ -37,6 +43,8 @@ type client struct {
 	since   time.Time
 	// when the path/visibility last changed
 	moved time.Time
+	// outgoing messages; drained by this tab's own writer goroutine
+	send chan []byte
 }
 
 // ClientMessage is what a tab sends.
@@ -44,8 +52,11 @@ type ClientMessage struct {
 	Type      string `json:"type"` // hello | presence | ping
 	VisitorID string `json:"visitorId"`
 	Path      string `json:"path"`
-	Admin     *bool  `json:"admin"`
-	Hidden    *bool  `json:"hidden"`
+	// Admin as claimed by the tab: only "false" is taken at its word;
+	// "true" needs a valid AdminTicket (see authorize)
+	Admin       *bool  `json:"admin"`
+	AdminTicket string `json:"adminTicket"`
+	Hidden      *bool  `json:"hidden"`
 }
 
 type registration struct {
@@ -64,7 +75,10 @@ type Hub struct {
 	register   chan registration
 	unregister chan *websocket.Conn
 	updates    chan update
-	mu         sync.Mutex
+	// keys marked changed, sent as "change" events at most once per tick
+	marks   chan string
+	pending map[string]struct{}
+	mu      sync.Mutex
 	// presence changed since the last "change" event (sent at most 1/s)
 	dirty     bool
 	lastCount int
@@ -72,9 +86,38 @@ type Hub struct {
 
 var hub *Hub
 
+// adminVerifier checks websocket admin tickets (set at startup).
+var adminVerifier atomic.Pointer[func(string) bool]
+
+// SetAdminVerifier installs the admin ticket check. Without one no tab can
+// become admin.
+func (h *Hub) SetAdminVerifier(v func(ticket string) bool) {
+	adminVerifier.Store(&v)
+}
+
+// authorize replaces the tab's own admin claim with what can be trusted:
+// admin only with a valid ticket; giving up admin (after logout) is always
+// fine; anything else leaves the current state unchanged.
+func authorize(m *ClientMessage) {
+	claimed := m.Admin
+	m.Admin = nil
+	if m.AdminTicket != "" {
+		if v := adminVerifier.Load(); v != nil && (*v)(m.AdminTicket) {
+			t := true
+			m.Admin = &t
+		}
+	} else if claimed != nil && !*claimed {
+		f := false
+		m.Admin = &f
+	}
+	m.AdminTicket = ""
+}
+
 func init() {
 	hub = &Hub{
-		broadcast:  make(chan []byte),
+		broadcast:  make(chan []byte, 64),
+		marks:      make(chan string, 64),
+		pending:    map[string]struct{}{},
 		register:   make(chan registration),
 		unregister: make(chan *websocket.Conn),
 		updates:    make(chan update, 64),
@@ -95,19 +138,21 @@ func (h *Hub) run() {
 		select {
 		case r := <-h.register:
 			now := time.Now()
+			c := &client{ip: r.ip, ua: r.ua, since: now, moved: now, send: make(chan []byte, sendBuffer)}
 			h.mu.Lock()
-			h.clients[r.conn] = &client{ip: r.ip, ua: r.ua, since: now, moved: now}
+			h.clients[r.conn] = c
 			h.mu.Unlock()
+			go writePump(r.conn, c.send)
 			h.changed()
 
 		case conn := <-h.unregister:
 			h.mu.Lock()
-			if _, ok := h.clients[conn]; ok {
-				delete(h.clients, conn)
-				conn.Close()
-			}
+			h.drop(conn)
 			h.mu.Unlock()
 			h.changed()
+
+		case key := <-h.marks:
+			h.pending[key] = struct{}{}
 
 		case u := <-h.updates:
 			if h.apply(u) {
@@ -121,6 +166,10 @@ func (h *Hub) run() {
 			if h.dirty {
 				h.dirty = false
 				h.writeAll(mustJSON(BroadcastMessage{Event: "change", Key: PresenceKey}))
+			}
+			for key := range h.pending {
+				delete(h.pending, key)
+				h.writeAll(mustJSON(BroadcastMessage{Event: "change", Key: key}))
 			}
 		}
 	}
@@ -188,17 +237,44 @@ func (h *Hub) countVisitors() int {
 	return len(seen)
 }
 
-// writeAll sends message to every client. It must only be called from run(),
-// which is the single writer for all connections.
+// writeAll queues message for every client without blocking: a tab whose
+// queue is full is dropped. Called from run() only, which also owns closing
+// the send channels, so a channel is never written after it was closed.
 func (h *Hub) writeAll(message []byte) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	for conn := range h.clients {
+	for conn, c := range h.clients {
+		select {
+		case c.send <- message:
+		default:
+			log.Printf("websocket: dropping slow client %s", c.ip)
+			h.drop(conn)
+		}
+	}
+}
+
+// drop forgets a tab and stops its writer. Caller holds h.mu; run() only.
+func (h *Hub) drop(conn *websocket.Conn) {
+	c, ok := h.clients[conn]
+	if !ok {
+		return
+	}
+	delete(h.clients, conn)
+	close(c.send)
+	conn.Close()
+}
+
+// writePump is the only goroutine writing to conn (gorilla allows one
+// concurrent writer). On a write error it closes the connection; the
+// reader then fails and unregisters the tab.
+func writePump(conn *websocket.Conn, send <-chan []byte) {
+	for msg := range send {
 		_ = conn.SetWriteDeadline(time.Now().Add(writeWait))
-		if err := conn.WriteMessage(websocket.TextMessage, message); err != nil {
-			log.Printf("websocket error: %v", err)
+		if err := conn.WriteMessage(websocket.TextMessage, msg); err != nil {
 			conn.Close()
-			delete(h.clients, conn)
+			for range send { // drain until run() closes the channel
+			}
+			return
 		}
 	}
 }
@@ -219,6 +295,7 @@ func (h *Hub) UnregisterClient(conn *websocket.Conn) {
 
 // Update hands a tab's message to the hub (never blocks the reader for long).
 func (h *Hub) Update(conn *websocket.Conn, msg ClientMessage) {
+	authorize(&msg) // in the reader goroutine, off the hub's lock
 	h.updates <- update{conn: conn, msg: msg}
 }
 
@@ -230,6 +307,24 @@ type BroadcastMessage struct {
 
 func (h *Hub) BroadcastEvent(event, key string) {
 	h.broadcast <- mustJSON(BroadcastMessage{Event: event, Key: key})
+}
+
+// MarkChanged schedules a "change" event for key, coalesced: many marks
+// within one second produce a single event. Never blocks: under a burst
+// large enough to fill the queue extra marks are dropped, which only
+// matters for refresh hints, never for data.
+func (h *Hub) MarkChanged(key string) {
+	select {
+	case h.marks <- key:
+	default:
+	}
+}
+
+// Count is the number of connected tabs.
+func (h *Hub) Count() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.clients)
 }
 
 func mustJSON(v interface{}) []byte {

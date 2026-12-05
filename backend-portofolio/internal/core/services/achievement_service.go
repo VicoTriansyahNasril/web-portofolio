@@ -51,6 +51,9 @@ func (s *achievementService) GetAdminAchievements(ctx context.Context) ([]domain
 }
 
 func (s *achievementService) CreateAchievement(ctx context.Context, req dto.AchievementReq) error {
+	if err := validLink("credential_url", req.CredentialURL); err != nil {
+		return err
+	}
 	date, err := time.Parse(time.RFC3339, req.Date)
 	if err != nil {
 		date, err = time.Parse("2006-01-02", req.Date)
@@ -88,6 +91,9 @@ func (s *achievementService) CreateAchievement(ctx context.Context, req dto.Achi
 }
 
 func (s *achievementService) UpdateAchievement(ctx context.Context, id uint, req dto.AchievementReq) error {
+	if err := validLink("credential_url", req.CredentialURL); err != nil {
+		return err
+	}
 	date, err := time.Parse(time.RFC3339, req.Date)
 	if err != nil {
 		date, err = time.Parse("2006-01-02", req.Date)

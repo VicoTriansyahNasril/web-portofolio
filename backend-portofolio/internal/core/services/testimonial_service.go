@@ -35,6 +35,9 @@ func (s *testimonialService) CreateTestimonial(ctx context.Context, req dto.Test
 	if err := validRating(req.Rating); err != nil {
 		return err
 	}
+	if err := validLink("avatar_url", req.AvatarURL); err != nil {
+		return err
+	}
 	maxOrder, err := s.repo.GetMaxSortOrder(ctx)
 	if err != nil {
 		return err
@@ -71,6 +74,9 @@ func (s *testimonialService) CreateTestimonial(ctx context.Context, req dto.Test
 
 func (s *testimonialService) UpdateTestimonial(ctx context.Context, id uint, req dto.TestimonialReq) error {
 	if err := validRating(req.Rating); err != nil {
+		return err
+	}
+	if err := validLink("avatar_url", req.AvatarURL); err != nil {
 		return err
 	}
 	testimonial, err := s.repo.FindByID(ctx, id)

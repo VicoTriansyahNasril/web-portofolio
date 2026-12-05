@@ -50,6 +50,17 @@ func (s *profileService) GetPublicProfile(ctx context.Context) (*domain.Profile,
 }
 
 func (s *profileService) UpdateProfile(ctx context.Context, reqProfile domain.Profile, reqSocials []domain.SocialLink) error {
+	if err := validLinks(
+		[2]string{"photo_url", reqProfile.PhotoURL},
+		[2]string{"resume_url", reqProfile.ResumeURL},
+	); err != nil {
+		return err
+	}
+	for _, sl := range reqSocials {
+		if err := validLink("socials.url", sl.URL); err != nil {
+			return err
+		}
+	}
 	existing, err := s.repo.Get(ctx)
 	if err == nil && existing != nil {
 		reqProfile.ID = existing.ID

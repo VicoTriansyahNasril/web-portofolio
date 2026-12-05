@@ -1,42 +1,43 @@
 package middleware
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
 )
 
-func TestJWTAuthRestrictsSigningMethod(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	const secret = "test-secret"
-	r := gin.New()
-	r.GET("/me", JWTAuth(secret), func(c *gin.Context) { c.Status(http.StatusOK) })
+// Token checks themselves (algorithm, expiry, revocation) are tested in the
+// auth service; here only the cookie handling and the 401 path.
+type fakeValidator struct{ good string }
 
-	sign := func(m jwt.SigningMethod, key any) string {
-		s, err := jwt.NewWithClaims(m, jwt.MapClaims{"sub": "x", "exp": time.Now().Add(time.Hour).Unix()}).SignedString(key)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return s
+func (f fakeValidator) ValidateToken(tok string) error {
+	if tok == f.good {
+		return nil
 	}
+	return errors.New("invalid")
+}
+
+func TestJWTAuth(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.GET("/me", JWTAuth(fakeValidator{good: "valid"}), func(c *gin.Context) { c.Status(http.StatusOK) })
+
 	cases := []struct {
 		name  string
 		token string
 		want  int
 	}{
-		{"HS256 accepted", sign(jwt.SigningMethodHS256, []byte(secret)), http.StatusOK},
-		{"HS512 rejected", sign(jwt.SigningMethodHS512, []byte(secret)), http.StatusUnauthorized},
-		{"none rejected", sign(jwt.SigningMethodNone, jwt.UnsafeAllowNoneSignatureType), http.StatusUnauthorized},
+		{"valid cookie", "valid", http.StatusOK},
+		{"rejected token", "revoked", http.StatusUnauthorized},
 		{"missing cookie", "", http.StatusUnauthorized},
 	}
 	for _, c := range cases {
 		req := httptest.NewRequest(http.MethodGet, "/me", nil)
 		if c.token != "" {
-			req.AddCookie(&http.Cookie{Name: "admin-token", Value: c.token})
+			req.AddCookie(&http.Cookie{Name: AuthCookie, Value: c.token})
 		}
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)

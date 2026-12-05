@@ -83,7 +83,8 @@ func TestPresenceMergesTabsAndSkipsAdmin(t *testing.T) {
 	admin := dial(t, srv, "Mozilla/5.0 (Macintosh) Chrome/120")
 	send(t, tab1, ClientMessage{Type: "hello", VisitorID: id, Path: "/journal", Hidden: &T})
 	send(t, tab2, ClientMessage{Type: "hello", VisitorID: id, Path: "/skills", Hidden: &F})
-	send(t, admin, ClientMessage{Type: "hello", VisitorID: "admin-browser-0001", Path: "/admin/analytics", Admin: &T})
+	GetHub().SetAdminVerifier(func(ticket string) bool { return ticket == "valid-ticket" })
+	send(t, admin, ClientMessage{Type: "hello", VisitorID: "admin-browser-0001", Path: "/admin/analytics", Admin: &T, AdminTicket: "valid-ticket"})
 
 	p := eventually(t, func(p []PresenceEntry) bool { return len(p) == 1 && p[0].Tabs == 2 })
 	if p[0].Path != "/skills" {
@@ -109,4 +110,35 @@ func TestPresenceMergesTabsAndSkipsAdmin(t *testing.T) {
 	tab2.Close()
 	eventually(t, func(p []PresenceEntry) bool { return len(p) == 0 })
 	admin.Close()
+}
+
+// A tab can't hide from the visitor count by claiming to be the admin: the
+// claim needs a valid ticket. Giving up admin needs none.
+func TestAdminClaimNeedsTicket(t *testing.T) {
+	GetHub().SetAdminVerifier(func(ticket string) bool { return ticket == "valid-ticket" })
+	T, F := true, false
+	cases := []struct {
+		name string
+		in   ClientMessage
+		want *bool
+	}{
+		{"claim without ticket ignored", ClientMessage{Admin: &T}, nil},
+		{"forged ticket ignored", ClientMessage{Admin: &T, AdminTicket: "forged"}, nil},
+		{"valid ticket grants admin", ClientMessage{AdminTicket: "valid-ticket"}, &T},
+		{"dropping admin always allowed", ClientMessage{Admin: &F}, &F},
+		{"no claim, no change", ClientMessage{}, nil},
+	}
+	for _, c := range cases {
+		m := c.in
+		authorize(&m)
+		switch {
+		case c.want == nil && m.Admin != nil:
+			t.Errorf("%s: got admin=%v, want unchanged", c.name, *m.Admin)
+		case c.want != nil && (m.Admin == nil || *m.Admin != *c.want):
+			t.Errorf("%s: got %v, want %v", c.name, m.Admin, *c.want)
+		}
+		if m.AdminTicket != "" {
+			t.Errorf("%s: ticket kept on the message", c.name)
+		}
+	}
 }

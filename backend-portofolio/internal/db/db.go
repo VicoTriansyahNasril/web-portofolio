@@ -3,6 +3,8 @@ package db
 import (
 	"fmt"
 	"log"
+	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -34,8 +36,20 @@ func Init(cfg config.Config) *gorm.DB {
 	var err error
 
 	for {
-		db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{
-			Logger: logger.Default.LogMode(logger.Info),
+		db, err = gorm.Open(postgres.New(postgres.Config{
+			DSN: dsn,
+			// PgBouncer in transaction mode (Neon's "-pooler" endpoints)
+			// can't keep prepared statements across transactions
+			PreferSimpleProtocol: strings.Contains(cfg.DBHost, "-pooler"),
+		}), &gorm.Config{
+			// Warn: slow queries and errors only. Info logged every
+			// statement with its values (contact messages, emails) and
+			// cost I/O on a small instance.
+			Logger: logger.New(log.New(os.Stdout, "", log.LstdFlags), logger.Config{
+				SlowThreshold:             500 * time.Millisecond,
+				LogLevel:                  logger.Warn,
+				IgnoreRecordNotFoundError: true,
+			}),
 			// Map driver errors (e.g. unique violation 23505) to gorm
 			// sentinels such as gorm.ErrDuplicatedKey.
 			TranslateError: true,
@@ -45,8 +59,11 @@ func Init(cfg config.Config) *gorm.DB {
 			sqlDB, errPing := db.DB()
 			if errPing == nil && sqlDB.Ping() == nil {
 				sqlDB.SetMaxOpenConns(10)
-				sqlDB.SetMaxIdleConns(5)
-				sqlDB.SetConnMaxLifetime(5 * time.Minute)
+				sqlDB.SetMaxIdleConns(2)
+				sqlDB.SetConnMaxLifetime(30 * time.Minute)
+				// close idle connections soon, so a serverless database
+				// (Neon) sees no open sessions and can scale to zero
+				sqlDB.SetConnMaxIdleTime(2 * time.Minute)
 
 				log.Println("✅ Database connected successfully")
 
@@ -55,6 +72,7 @@ func Init(cfg config.Config) *gorm.DB {
 					&domain.Skill{}, &domain.Experience{}, &domain.Achievement{},
 					&domain.PageVisit{}, &domain.Testimonial{},
 					&domain.JournalEntry{}, &domain.SiteCopy{}, &domain.ContactMessage{}, &domain.ErrorReport{},
+					&domain.RevokedToken{},
 				)
 				if err != nil {
 					log.Printf("⚠️ Migration warning: %v", err)

@@ -223,10 +223,11 @@ func TestProjectCreateTruncatesToColumnSizes(t *testing.T) {
 	repo := newFakeProjectRepo()
 	svc := NewProjectService(repo)
 	long := func(n int) string { return strings.Repeat("a", n) }
+	longURL := "https://x.co/" + long(600)
 
 	p, err := svc.CreateProject(context.Background(), dto.CreateProjectReq{
-		Slug: long(200), Title: long(300), Summary: long(1200), CoverURL: long(600),
-		RepoURL: long(600), DemoURL: long(600), Role: long(50), World: long(30), TechStack: long(700),
+		Slug: long(200), Title: long(300), Summary: long(1200), CoverURL: longURL,
+		RepoURL: longURL, DemoURL: longURL, Role: long(50), World: long(30), TechStack: long(700),
 	})
 	if err != nil {
 		t.Fatal(err)

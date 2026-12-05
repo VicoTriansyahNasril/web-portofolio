@@ -1,8 +1,10 @@
 package handler
 
 import (
+	"backend-portofolio/internal/core/domain"
 	"backend-portofolio/internal/core/ports"
 	"backend-portofolio/internal/dto"
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -39,6 +41,10 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	}
 
 	token, err := h.svc.Login(c.Request.Context(), req.Email, req.Password)
+	if errors.Is(err, domain.ErrRateLimited) {
+		c.JSON(http.StatusTooManyRequests, gin.H{"error": "Terlalu banyak percobaan login. Coba lagi nanti."})
+		return
+	}
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid credentials"})
 		return
@@ -48,9 +54,30 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "success"})
 }
 
+// Logout revokes the session token server-side, then clears the cookie, so a
+// copied token stops working too.
 func (h *AuthHandler) Logout(c *gin.Context) {
+	if tok, err := c.Cookie(authCookieName); err == nil && tok != "" {
+		if err := h.svc.Logout(c.Request.Context(), tok); err != nil {
+			respondError(c, "auth.logout", err)
+			return
+		}
+	}
 	h.setAuthCookie(c, "", -1)
 	c.JSON(http.StatusOK, gin.H{"message": "logged out"})
+}
+
+// WSTicket hands the admin a short-lived ticket proving the session to the
+// websocket, which runs on another host and never sees the cookie. Sits
+// behind JWTAuth.
+func (h *AuthHandler) WSTicket(c *gin.Context) {
+	ticket, err := h.svc.IssueWSTicket()
+	if err != nil {
+		respondError(c, "auth.ws_ticket", err)
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	c.JSON(http.StatusOK, gin.H{"ticket": ticket})
 }
 
 // Me reports whether the request carries a valid session. It sits behind

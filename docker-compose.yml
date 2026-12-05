@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,7 +22,7 @@ services:
     image: redis:7-alpine
     container_name: portfolio_redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
       interval: 5s
@@ -58,6 +58,10 @@ services:
       SMTP_USER: ${SMTP_USER}
       SMTP_PASS: ${SMTP_PASS}
       CONTACT_EMAIL: ${CONTACT_EMAIL}
+      ANALYTICS_SALT: ${ANALYTICS_SALT:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # local compose has no proxy in front
+      PROXY_HOPS: ${PROXY_HOPS:-0}
     ports:
       - "8080:8080"
     networks: [ appnet ]
@@ -67,7 +71,7 @@ services:
     container_name: portfolio_adminer
     restart: unless-stopped
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8081:8080"
     networks: [ appnet ]
 
 volumes:

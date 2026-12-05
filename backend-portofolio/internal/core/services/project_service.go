@@ -67,6 +67,21 @@ func validateProject(p *domain.Project) error {
 	case p.StartDate != nil && p.EndDate != nil && p.EndDate.Before(*p.StartDate):
 		return domain.NewValidationError("end_date must not be before start_date")
 	}
+	if err := validLinks(
+		[2]string{"cover_url", p.CoverURL},
+		[2]string{"repo_url", p.RepoURL},
+		[2]string{"demo_url", p.DemoURL},
+	); err != nil {
+		return err
+	}
+	var gallery []string
+	if p.GalleryJSON != "" && json.Unmarshal([]byte(p.GalleryJSON), &gallery) == nil {
+		for _, g := range gallery {
+			if err := validLink("gallery", g); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 
