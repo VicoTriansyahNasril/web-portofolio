@@ -1,343 +1,83 @@
-import { useEffect, useMemo, useState, Suspense, lazy } from "react";
-import {
-  Container,
-  Box,
-  CircularProgress,
-  CssBaseline,
-  ThemeProvider,
-} from "@mui/material";
+import { useEffect, Suspense, lazy } from "react";
 import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { SWRConfig, useSWRConfig } from "swr";
-import { AnimatePresence } from "framer-motion";
 import { ErrorBoundary } from "react-error-boundary";
 
-import { getTheme } from "@/lib/theme";
 import { api, trackPageVisit } from "@/lib/axios";
-import { initWebSocket } from "./websocket";
-
-import Header from "./components/layout/Header";
-import Footer from "./components/layout/Footer";
-import AdminHeader from "./components/layout/admin/AdminHeader";
-import AnimatedBackground from "./components/ui/AnimatedBackground";
-import InteractiveBackground from "./components/ui/InteractiveBackground";
+import { initWebSocket, setPresence } from "./websocket";
 import ErrorFallback from "./components/ui/ErrorFallback";
+import { reportError } from "./errorReporter";
+import AscendLayout from "./features/ascend/components/AscendLayout";
 
-import AuthProvider from "./features/auth/context/AuthProvider";
-import PrivateRoute from "./features/auth/components/PrivateRoute";
-import LoginPage from "./features/auth/routes/LoginPage";
-
-const CustomCursor = lazy(() => import("./components/ui/CustomCursor"));
 const Home = lazy(() => import("./pages/Home"));
 const ProjectDetail = lazy(() => import("./pages/ProjectDetail"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const Journal = lazy(() => import("./pages/Journal"));
+const JournalEntry = lazy(() => import("./pages/JournalEntry"));
+// the admin panel (MUI, forms, data grid…) is its own lazy bundle
+const AdminApp = lazy(() => import("./admin/AdminApp"));
 
-const DashboardPage = lazy(
-  () => import("./features/dashboard/routes/DashboardPage"),
-);
-const AdminProjects = lazy(() => import("./pages/admin/AdminProjects"));
-const ProjectEdit = lazy(() => import("./pages/admin/ProjectEdit"));
-const AdminProfile = lazy(() => import("./pages/admin/AdminProfile"));
-const AdminSkills = lazy(() => import("./pages/admin/AdminSkills"));
-const AdminExperiences = lazy(() => import("./pages/admin/AdminExperiences"));
-const AdminAchievements = lazy(() => import("./pages/admin/AdminAchievements"));
-const AdminTestimonials = lazy(() => import("./pages/admin/AdminTestimonials"));
-const AnalyticsPage = lazy(
-  () => import("./features/analytics/routes/AnalyticsPage"),
-);
-
+/** tiny CSS spinner (no UI library on the public critical path) */
 const LoadingScreen = () => (
-  <Box
-    sx={{
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      height: "100vh",
-    }}
-  >
-    <CircularProgress />
-  </Box>
+  <div className="boot-loader" role="status" aria-label="Memuat" />
 );
-
-function PublicLayout({
-  children,
-  mode,
-  toggleMode,
-}: {
-  children: React.ReactNode;
-  mode: "light" | "dark";
-  toggleMode: () => void;
-}) {
-  const location = useLocation();
-  const isHomePage = location.pathname === "/";
-  return (
-    <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      <Header mode={mode} toggleMode={toggleMode} />
-      {isHomePage ? (
-        children
-      ) : (
-        <>
-          <Container
-            component="main"
-            sx={{ flex: 1, position: "relative", zIndex: 1, py: 4 }}
-          >
-            {children}
-          </Container>
-          <Footer />
-        </>
-      )}
-      {isHomePage && <Footer />}
-    </Box>
-  );
-}
-
-function AdminLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      <AdminHeader />
-      <Container component="main" sx={{ py: 4, flex: 1 }}>
-        {children}
-      </Container>
-      <Footer />
-    </Box>
-  );
-}
 
 function WebSocketInitializer() {
   const { mutate } = useSWRConfig();
-
   useEffect(() => {
-    initWebSocket((key) => {
-      return mutate(key);
-    });
+    initWebSocket((key) => mutate(key));
   }, [mutate]);
-
   return null;
 }
 
+const fetcher = (url: string) => api.get(url).then((res) => res.data);
+
 function App() {
   const location = useLocation();
-  const isHomePage = location.pathname === "/";
   const isAdminPage = location.pathname.startsWith("/admin");
-  const isPublicNonHomePage = !isHomePage && !isAdminPage;
-
-  const [mode, setMode] = useState<"light" | "dark">(() => {
-    return (localStorage.getItem("theme") as "light" | "dark") || "dark";
-  });
-
-  const theme = useMemo(() => getTheme(mode), [mode]);
 
   useEffect(() => {
-    localStorage.setItem("theme", mode);
-    document.body.setAttribute("data-color-mode", mode);
-    document.body.classList.add("bg-noise");
-    if (isAdminPage) document.body.classList.add("admin-background");
-    else document.body.classList.remove("admin-background");
-  }, [mode, isAdminPage]);
+    document.body.setAttribute("data-color-mode", "dark");
+  }, []);
 
   useEffect(() => {
-    if (!isAdminPage && !isHomePage) {
-      trackPageVisit(location.pathname);
+    // live presence follows every route (home sections refine it)
+    setPresence(location.pathname);
+    if (!isAdminPage && location.pathname !== "/") {
+      void trackPageVisit(location.pathname);
     }
-  }, [location.pathname, isAdminPage, isHomePage]);
+  }, [location.pathname, isAdminPage]);
+
+  const pub = (el: React.ReactNode) => <AscendLayout>{el}</AscendLayout>;
 
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <ErrorBoundary FallbackComponent={ErrorFallback}>
-        <SWRConfig
-          value={{
-            fetcher: (url) => api.get(url).then((res) => res.data),
-            revalidateOnFocus: false,
-          }}
-        >
-          <WebSocketInitializer />
-
-          <AuthProvider>
-            {isPublicNonHomePage && (
-              <>
-                <AnimatedBackground />
-                <Suspense fallback={null}>
-                  <InteractiveBackground />
-                </Suspense>
-              </>
-            )}
-
-            {!isAdminPage && (
-              <Suspense fallback={null}>
-                <CustomCursor />
-              </Suspense>
-            )}
-
-            <AnimatePresence mode="wait">
-              <Suspense fallback={<LoadingScreen />}>
-                <Routes location={location} key={location.pathname}>
-                  <Route
-                    path="/"
-                    element={
-                      <PublicLayout
-                        mode={mode}
-                        toggleMode={() =>
-                          setMode((m) => (m === "light" ? "dark" : "light"))
-                        }
-                      >
-                        <Home />
-                      </PublicLayout>
-                    }
-                  />
-                  <Route
-                    path="/projects/:slug"
-                    element={
-                      <PublicLayout
-                        mode={mode}
-                        toggleMode={() =>
-                          setMode((m) => (m === "light" ? "dark" : "light"))
-                        }
-                      >
-                        <ProjectDetail />
-                      </PublicLayout>
-                    }
-                  />
-
-                  <Route
-                    path="/projects"
-                    element={
-                      <Navigate
-                        to="/"
-                        state={{ scrollTo: "projects" }}
-                        replace
-                      />
-                    }
-                  />
-                  <Route
-                    path="/about"
-                    element={
-                      <Navigate to="/" state={{ scrollTo: "about" }} replace />
-                    }
-                  />
-
-                  <Route path="/admin/login" element={<LoginPage />} />
-
-                  <Route
-                    path="/admin"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <DashboardPage />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/projects"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AdminProjects />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/projects/new"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <ProjectEdit mode="create" />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/projects/:id"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <ProjectEdit mode="edit" />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/profile"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AdminProfile />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/skills"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AdminSkills />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/experiences"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AdminExperiences />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/achievements"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AdminAchievements />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/testimonials"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AdminTestimonials />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/analytics"
-                    element={
-                      <PrivateRoute>
-                        <AdminLayout>
-                          <AnalyticsPage />
-                        </AdminLayout>
-                      </PrivateRoute>
-                    }
-                  />
-
-                  <Route
-                    path="*"
-                    element={
-                      <PublicLayout
-                        mode={mode}
-                        toggleMode={() =>
-                          setMode((m) => (m === "light" ? "dark" : "light"))
-                        }
-                      >
-                        <NotFound />
-                      </PublicLayout>
-                    }
-                  />
-                </Routes>
-              </Suspense>
-            </AnimatePresence>
-          </AuthProvider>
-        </SWRConfig>
-      </ErrorBoundary>
-    </ThemeProvider>
+    <ErrorBoundary FallbackComponent={ErrorFallback} onError={reportError}>
+      <SWRConfig value={{ fetcher, revalidateOnFocus: false }}>
+        <WebSocketInitializer />
+        <Suspense fallback={<LoadingScreen />}>
+          <Routes location={location}>
+            <Route path="/" element={pub(<Home />)} />
+            <Route path="/projects/:slug" element={pub(<ProjectDetail />)} />
+            <Route path="/journal" element={pub(<Journal />)} />
+            <Route path="/journal/:slug" element={pub(<JournalEntry />)} />
+            <Route
+              path="/projects"
+              element={
+                <Navigate to="/" state={{ scrollTo: "projects" }} replace />
+              }
+            />
+            <Route
+              path="/about"
+              element={
+                <Navigate to="/" state={{ scrollTo: "about" }} replace />
+              }
+            />
+            <Route path="/admin/*" element={<AdminApp />} />
+            <Route path="*" element={pub(<NotFound />)} />
+          </Routes>
+        </Suspense>
+      </SWRConfig>
+    </ErrorBoundary>
   );
 }
 

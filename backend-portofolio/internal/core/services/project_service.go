@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 type projectService struct {
@@ -30,24 +31,56 @@ func (s *projectService) normSlug(slug string) string {
 	return strings.Trim(slug, "-")
 }
 
+// truncate keeps at most `length` characters (PostgreSQL varchar(n) counts
+// characters). Cutting by bytes could split a multi-byte character and make
+// the insert fail on invalid UTF-8.
 func (s *projectService) truncate(text string, length int) string {
-	if len(text) <= length {
+	if utf8.RuneCountInString(text) <= length {
 		return text
 	}
-	return text[:length]
+	return string([]rune(text)[:length])
 }
 
-func (s *projectService) parseDate(d string) *time.Time {
+// parseDate reads RFC3339 or YYYY-MM-DD; empty means "no date".
+func (s *projectService) parseDate(field, d string) (*time.Time, error) {
+	d = strings.TrimSpace(d)
 	if d == "" {
-		return nil
+		return nil, nil
 	}
-	t, err := time.Parse(time.RFC3339, d)
-	if err == nil {
-		return &t
+	for _, layout := range []string{time.RFC3339, "2006-01-02"} {
+		if t, err := time.Parse(layout, d); err == nil {
+			return &t, nil
+		}
 	}
-	t, err = time.Parse("2006-01-02", d)
-	if err == nil {
-		return &t
+	return nil, domain.NewValidationError(field + " must be a date (YYYY-MM-DD)")
+}
+
+// validateProject checks the rules every saved project must meet.
+func validateProject(p *domain.Project) error {
+	switch {
+	case p.Slug == "":
+		return domain.NewValidationError("slug is required (letters and numbers)")
+	case p.Title == "":
+		return domain.NewValidationError("title is required")
+	case p.Status != "published" && p.Status != "draft":
+		return domain.NewValidationError(`status must be "published" or "draft"`)
+	case p.StartDate != nil && p.EndDate != nil && p.EndDate.Before(*p.StartDate):
+		return domain.NewValidationError("end_date must not be before start_date")
+	}
+	if err := validLinks(
+		[2]string{"cover_url", p.CoverURL},
+		[2]string{"repo_url", p.RepoURL},
+		[2]string{"demo_url", p.DemoURL},
+	); err != nil {
+		return err
+	}
+	var gallery []string
+	if p.GalleryJSON != "" && json.Unmarshal([]byte(p.GalleryJSON), &gallery) == nil {
+		for _, g := range gallery {
+			if err := validLink("gallery", g); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
@@ -96,7 +129,14 @@ func (s *projectService) CreateProject(ctx context.Context, req dto.CreateProjec
 	nextOrder := maxOrder + 1
 
 	now := time.Now()
-	startDate := s.parseDate(req.StartDate)
+	startDate, err := s.parseDate("start_date", req.StartDate)
+	if err != nil {
+		return nil, err
+	}
+	endDate, err := s.parseDate("end_date", req.EndDate)
+	if err != nil {
+		return nil, err
+	}
 
 	p := domain.Project{
 		Slug:        s.truncate(s.normSlug(req.Slug), 160),
@@ -107,19 +147,23 @@ func (s *projectService) CreateProject(ctx context.Context, req dto.CreateProjec
 		RepoURL:     s.truncate(strings.TrimSpace(req.RepoURL), 500),
 		DemoURL:     s.truncate(strings.TrimSpace(req.DemoURL), 500),
 		Role:        s.truncate(strings.TrimSpace(req.Role), 40),
-		Status:      req.Status,
+		Status:      strings.TrimSpace(req.Status),
 		IsFeatured:  req.IsFeatured,
+		World:       s.truncate(strings.TrimSpace(req.World), 20),
 		GalleryJSON: s.toGalleryJSON(req.Gallery),
 		SortOrder:   &nextOrder,
 		TechStack:   s.truncate(req.TechStack, 500),
 		StartDate:   startDate,
-		EndDate:     s.parseDate(req.EndDate),
+		EndDate:     endDate,
 		CreatedAt:   now,
 		UpdatedAt:   now,
 	}
 
 	if p.Status == "" {
 		p.Status = "published"
+	}
+	if err := validateProject(&p); err != nil {
+		return nil, err
 	}
 
 	if err := s.repo.Create(ctx, &p); err != nil {
@@ -166,6 +210,9 @@ func (s *projectService) UpdateProject(ctx context.Context, id uint, req dto.Upd
 	if req.IsFeatured != nil {
 		p.IsFeatured = *req.IsFeatured
 	}
+	if req.World != nil {
+		p.World = s.truncate(strings.TrimSpace(*req.World), 20)
+	}
 	if req.Gallery != nil {
 		p.GalleryJSON = s.toGalleryJSON(*req.Gallery)
 	}
@@ -176,10 +223,17 @@ func (s *projectService) UpdateProject(ctx context.Context, id uint, req dto.Upd
 		p.TechStack = s.truncate(*req.TechStack, 500)
 	}
 	if req.StartDate != nil {
-		p.StartDate = s.parseDate(*req.StartDate)
+		if p.StartDate, err = s.parseDate("start_date", *req.StartDate); err != nil {
+			return err
+		}
 	}
 	if req.EndDate != nil {
-		p.EndDate = s.parseDate(*req.EndDate)
+		if p.EndDate, err = s.parseDate("end_date", *req.EndDate); err != nil {
+			return err
+		}
+	}
+	if err := validateProject(p); err != nil {
+		return err
 	}
 	p.UpdatedAt = time.Now()
 

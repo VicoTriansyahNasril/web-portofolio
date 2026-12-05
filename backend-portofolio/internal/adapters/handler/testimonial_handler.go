@@ -20,7 +20,7 @@ func NewTestimonialHandler(svc ports.TestimonialService) *TestimonialHandler {
 func (h *TestimonialHandler) ListPublic(c *gin.Context) {
 	items, err := h.svc.GetPublicTestimonials(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "testimonial.GetPublicTestimonials", err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": items})
@@ -29,7 +29,7 @@ func (h *TestimonialHandler) ListPublic(c *gin.Context) {
 func (h *TestimonialHandler) ListAdmin(c *gin.Context) {
 	items, err := h.svc.GetAdminTestimonials(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "testimonial.GetAdminTestimonials", err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": items})
@@ -43,7 +43,7 @@ func (h *TestimonialHandler) Create(c *gin.Context) {
 	}
 
 	if err := h.svc.CreateTestimonial(c.Request.Context(), req); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "testimonial.CreateTestimonial", err)
 		return
 	}
 
@@ -65,7 +65,7 @@ func (h *TestimonialHandler) Update(c *gin.Context) {
 	}
 
 	if err := h.svc.UpdateTestimonial(c.Request.Context(), uint(id), req); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "testimonial.UpdateTestimonial", err)
 		return
 	}
 
@@ -81,7 +81,7 @@ func (h *TestimonialHandler) Delete(c *gin.Context) {
 	}
 
 	if err := h.svc.DeleteTestimonial(c.Request.Context(), uint(id)); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "testimonial.DeleteTestimonial", err)
 		return
 	}
 
@@ -90,13 +90,13 @@ func (h *TestimonialHandler) Delete(c *gin.Context) {
 
 func (h *TestimonialHandler) Reorder(c *gin.Context) {
 	var req dto.ReorderReq
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if err := c.ShouldBindJSON(&req); err != nil || len(req.Orders) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid body"})
 		return
 	}
 
 	if err := h.svc.ReorderTestimonials(c.Request.Context(), req); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		respondError(c, "testimonial.ReorderTestimonials", err)
 		return
 	}
 

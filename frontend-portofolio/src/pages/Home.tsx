@@ -1,392 +1,368 @@
-import { useEffect, useMemo, Suspense, lazy, useRef } from "react";
-import { Box, CircularProgress, Container } from "@mui/material";
-import { useLocation } from "react-router-dom";
-import { motion, Variants } from "framer-motion";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import GitHubIcon from "@mui/icons-material/GitHub";
-import LinkedInIcon from "@mui/icons-material/LinkedIn";
-import { usePublicData } from "@/hooks/usePublicData";
-import type { Profile } from "@/features/profile/types";
-import type { Skill } from "@/features/skills/types";
-import type { Testimonial } from "@/features/testimonials/types";
-import LazySection from "@/components/utils/LazySection";
-import Interactive3D from "@/components/ui/Interactive3D";
-import SectionBackground from "@/components/ui/SectionBackground";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import SEO from "@/components/ui/SEO";
 import { useScrollSectionTracker } from "@/hooks/useScrollSectionTracker";
+import { transformedFileUrl } from "@/utils/url";
+import {
+  useHomeData,
+  countWord,
+  firstName,
+  leadParagraph,
+  shortLocation,
+  heroTitle,
+} from "@/features/ascend/useAscendData";
+import { useSiteCopy } from "@/features/siteCopy/useSiteCopy";
+import { Inline, Lines } from "@/features/siteCopy/rich";
+import { OrbitScene } from "@/features/ascend/engine/orbitScene";
+import { acquireWorlds, releaseWorlds } from "@/features/ascend/engine/planets";
+import {
+  onSectionRequest,
+  scrollToElement,
+  type SectionId,
+} from "@/features/ascend/sectionNav";
+import Intro from "@/features/ascend/components/Intro";
+import { introAlreadyShown } from "@/features/ascend/engine/introState";
+import ProjectPanel from "@/features/ascend/components/ProjectPanel";
+import { InspectControls } from "@/features/ascend/stage3d/InspectControls";
+import AboutSection from "@/features/ascend/components/AboutSection";
+import SkillsSection from "@/features/ascend/components/SkillsSection";
+import AchievementsSection from "@/features/ascend/components/AchievementsSection";
+import TestimonialsSection from "@/features/ascend/components/TestimonialsSection";
+import ContactSection from "@/features/ascend/components/ContactSection";
+import Footer from "@/features/ascend/components/Footer";
+import { useReveal } from "@/features/ascend/useReveal";
 
-const ProjectsSection = lazy(() => import("./Projects"));
-const AboutSection = lazy(() => import("./About"));
-const TestimonialSection = lazy(
-  () => import("@/features/testimonials/components/TestimonialSection"),
-);
-const ContactSection = lazy(() => import("./Contact"));
-
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
-};
-
-const staggerContainer: Variants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.15, delayChildren: 0.2 },
-  },
-};
-
-const chipVariants: Variants = {
-  hidden: { scale: 0, opacity: 0 },
-  visible: {
-    scale: 1,
-    opacity: 1,
-    transition: { type: "spring", stiffness: 300, damping: 20 },
-  },
-};
+/** split a headline into up to 3 balanced lines for the rising-line animation */
+function headlineLines(text: string) {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const n = Math.min(3, Math.max(1, Math.ceil(words.length / 3)));
+  const per = Math.ceil(words.length / n);
+  return Array.from({ length: n }, (_, i) =>
+    words.slice(i * per, (i + 1) * per),
+  ).filter((l) => l.length);
+}
 
 export default function Home() {
+  const data = useHomeData();
+  const { profile, projects } = data;
+  const { t, isLoading: copyLoading } = useSiteCopy();
+  // the intro waits for the texts too, so no default wording flashes first
+  const ready = data.ready && !copyLoading;
+  const navigate = useNavigate();
   const location = useLocation();
-  const homeRef = useRef<HTMLDivElement>(null);
-  const { data: profile, isLoading: profileLoading } =
-    usePublicData<Profile>("/api/profile");
-  const { data: skills, isLoading: skillsLoading } =
-    usePublicData<Skill[]>("/api/skills");
-  const { data: testimonialsRes, isLoading: testimonialsLoading } =
-    usePublicData<{ data: Testimonial[] }>("/api/testimonials");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<OrbitScene | null>(null);
+  const debugY = import.meta.env.DEV
+    ? new URLSearchParams(location.search).get("y")
+    : null; // dev only: ?y=<px> skips the intro and opens at a scroll position
+  const no3d =
+    import.meta.env.DEV && new URLSearchParams(location.search).has("no3d"); // dev only: 2D planets
+  const [introDone, setIntroDone] = useState(
+    () => introAlreadyShown() || !!debugY,
+  );
+  const [introMounted, setIntroMounted] = useState(
+    () => !introAlreadyShown() && !debugY,
+  );
+  const N = projects.length;
 
-  const loading = profileLoading || skillsLoading || testimonialsLoading;
   useScrollSectionTracker();
+  useReveal(rootRef, ready);
+
+  // 3D worlds load in the background; the scene draws simple orbs until they are ready
   useEffect(() => {
-    const state = location.state as { scrollTo?: string } | null;
-    if (state?.scrollTo) {
-      const sectionId = state.scrollTo;
-      const element = document.getElementById(sectionId);
-      if (element) {
-        setTimeout(() => {
-          const headerOffset = 80;
-          const elementPosition = element.getBoundingClientRect().top;
-          const offsetPosition =
-            elementPosition + window.pageYOffset - headerOffset;
-          window.scrollTo({
-            top: offsetPosition,
-            behavior: "smooth",
-          });
-        }, 300);
-      }
-      window.history.replaceState({}, document.title);
+    void acquireWorlds();
+    return () => releaseWorlds();
+  }, []);
+
+  const openProject = useCallback(
+    (i: number) => {
+      const p = projects[i];
+      if (p)
+        void navigate(`/projects/${p.slug}`, {
+          state: { project: p, index: i },
+        });
+    },
+    [projects, navigate],
+  );
+
+  // the canvas scene is (re)built whenever the set of projects changes
+  const projectKey = projects.map((p) => `${p.id}:${p.body}`).join("|");
+  useEffect(() => {
+    if (!ready || !rootRef.current) return;
+    const scene = new OrbitScene(
+      rootRef.current,
+      projects.map((p) => ({ key: p.body, color: p.color, title: p.title })),
+      { onOpen: openProject, no3d },
+    );
+    sceneRef.current = scene;
+    return () => {
+      scene.destroy();
+      sceneRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, projectKey]);
+
+  // keep the latest navigate callback without rebuilding the scene
+  useEffect(() => {
+    sceneRef.current?.setOnOpen(openProject);
+  }, [openProject]);
+
+  const goSection = useCallback(
+    (id: SectionId, instant = false) => {
+      const scene = sceneRef.current;
+      if (id === "home") return instant ? scene?.jumpTo(0) : scene?.goIndex(0);
+      if (id === "projects")
+        return instant ? scene?.jumpTo(N ? 2 : 1) : scene?.goIndex(N ? 2 : 1);
+      if (instant) document.getElementById(id)?.scrollIntoView();
+      else scrollToElement(id);
+    },
+    [N],
+  );
+  useEffect(() => onSectionRequest((id) => goSection(id)), [goSection]);
+
+  // arriving with a target (nav from another page, or back from a project page)
+  useEffect(() => {
+    if (!ready || !sceneRef.current) return;
+    const st = location.state as {
+      scrollTo?: SectionId;
+      index?: number;
+    } | null;
+    if (debugY) {
+      sceneRef.current.setScroll(+debugY);
+      return;
     }
-  }, [location]);
+    if (!st?.scrollTo) return;
+    requestAnimationFrame(() => {
+      if (st.scrollTo === "projects" && typeof st.index === "number")
+        sceneRef.current?.jumpTo(2 + st.index);
+      else goSection(st.scrollTo!, true);
+    });
+    window.history.replaceState({}, document.title);
+  }, [ready, location.state, goSection, debugY]);
 
-  const socialLinks = useMemo(() => {
-    const github = profile?.socials?.find(
-      (s) => s.name.toLowerCase() === "github",
-    );
-    const linkedin = profile?.socials?.find(
-      (s) => s.name.toLowerCase() === "linkedin",
-    );
-    return { github, linkedin };
-  }, [profile]);
+  // hero headline rises once the intro has handed over
+  useEffect(() => {
+    const asc = rootRef.current?.closest(".asc");
+    asc?.classList.toggle("ready", introDone && ready);
+    return () => asc?.classList.remove("ready");
+  }, [introDone, ready]);
 
-  const safeSkills = Array.isArray(skills) ? skills : [];
-  const safeTestimonials = Array.isArray(testimonialsRes?.data)
-    ? testimonialsRes.data
-    : [];
-
-  const handleScrollToProjects = () => {
-    const element = document.getElementById("projects");
-    if (element) {
-      const headerOffset = 80;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition =
-        elementPosition + window.pageYOffset - headerOffset;
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: "smooth",
-      });
-    }
-  };
-
-  if (loading) {
-    return (
-      <Box sx={{ display: "grid", placeItems: "center", height: "100vh" }}>
-        <CircularProgress size={50} />
-      </Box>
-    );
-  }
+  const covers = useMemo(
+    () =>
+      projects
+        .filter((p) => p.cover_url)
+        .map((p) => transformedFileUrl(p.cover_url, { width: 900 })),
+    [projects],
+  );
+  const lines = headlineLines(heroTitle(profile?.full_name, profile?.headline));
+  const lead = leadParagraph(profile?.bio);
+  const roles = projects.map((p) => p.role).filter(Boolean);
+  const mainRole = roles.sort(
+    (a, b) =>
+      roles.filter((r) => r === b).length - roles.filter((r) => r === a).length,
+  )[0];
+  const github = data.social("github"),
+    linkedin = data.social("linkedin");
+  const word = countWord(N);
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column" }}>
-      <SEO title="Portfolio" />
-      <Box
-        component="section"
-        id="home"
-        ref={homeRef}
-        sx={{
-          minHeight: "100vh",
-          width: "100%",
-          position: "relative",
-          display: "flex",
-          alignItems: "center",
-          bgcolor: "transparent",
-          userSelect: "none",
-          cursor: "grab",
-          touchAction: "pan-y !important",
-          "&:active": {
-            cursor: "grabbing",
-          },
-        }}
-      >
-        <Suspense fallback={null}>
-          <Interactive3D rootRef={homeRef} />
-        </Suspense>
-
-        <Container
-          component="main"
-          sx={{
-            position: "relative",
-            zIndex: 10,
-            height: "100%",
-            pointerEvents: "none",
+    <div ref={rootRef}>
+      <SEO />
+      {introMounted && !debugY && (
+        <Intro
+          name={profile?.full_name || ""}
+          projects={projects}
+          covers={covers}
+          dataReady={ready}
+          onDone={() => {
+            setIntroDone(true);
+            setTimeout(() => setIntroMounted(false), 1000);
           }}
-        >
-          <div className="flex flex-col justify-center lg:justify-between h-full pt-28 pb-16">
-            <div className="pointer-events-auto mt-8 lg:mt-20">
-              <motion.div
-                variants={itemVariants}
-                initial="hidden"
-                animate="visible"
-              >
-                <div className="max-w-2xl text-center md:text-left">
-                  <motion.div
-                    initial={{ opacity: 0, x: -30 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.6, delay: 0.2 }}
-                  >
-                    <p className="text-primary-400 font-semibold tracking-wide uppercase text-sm mb-2">
-                      Hi, my name is
-                    </p>
-                  </motion.div>
+        />
+      )}
+      {!ready && !introMounted && (
+        <div className="page-loading">
+          <span className="mono">Memuat…</span>
+        </div>
+      )}
+      {ready && (
+        <>
+          <canvas id="scene" data-scene aria-hidden="true" />
+          <canvas id="stage3d" data-stage3d aria-hidden="true" />
+          <canvas id="front" data-front aria-hidden="true" />
+          <canvas id="warp" data-warp aria-hidden="true" />
+          <InspectControls />
+          <div className="syslbl" data-syslbl />
+          <button
+            type="button"
+            className="nexthint"
+            data-nh
+            onClick={() => sceneRef.current?.next()}
+          >
+            <span className="arr">↓</span>
+            <span data-nh-text>SCROLL UNTUK LANJUT</span>
+            <span className="pb">
+              <i data-nh-bar />
+            </span>
+            <span data-nh-num>01</span>
+          </button>
 
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{
-                      duration: 0.7,
-                      delay: 0.4,
-                      type: "spring",
-                      stiffness: 100,
-                    }}
+          <div className="pin hero-c" id="home" data-hero>
+            <div className="stick">
+              <div className="hero hero-fade" data-hero-text>
+                {t("home.available") !== "off" && (
+                  <span className="tag">
+                    <i />
+                    {[
+                      t("home.available_text"),
+                      shortLocation(profile?.location),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                )}
+                <h1>
+                  {lines.map((l, i) => (
+                    <span className="l" key={i}>
+                      <span>
+                        {i === lines.length - 1 ? (
+                          <>
+                            {l.slice(0, -1).join(" ")} <i>{l[l.length - 1]}</i>
+                          </>
+                        ) : (
+                          l.join(" ")
+                        )}
+                      </span>
+                    </span>
+                  ))}
+                </h1>
+                {lead && <p className="sub">{lead}</p>}
+                <div className="cta">
+                  <button
+                    type="button"
+                    className="btn fill"
+                    onClick={() => goSection("projects")}
                   >
-                    <h1 className="heading-display text-4xl md:text-6xl font-bold mb-4 bg-gradient-to-r from-primary-400 to-secondary-500 bg-clip-text text-transparent">
-                      {profile?.full_name}.
-                    </h1>
-                  </motion.div>
-
-                  <motion.div
-                    initial={{ opacity: 0, x: -30 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.6, delay: 0.6 }}
-                  >
-                    <h2 className="heading-display text-2xl md:text-4xl font-bold dark:text-gray-300 text-gray-700 mb-6">
-                      {profile?.headline}
-                    </h2>
-                  </motion.div>
-
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.8 }}
-                  >
-                    <p className="dark:text-gray-400 text-gray-600 text-lg md:text-xl max-w-xl leading-relaxed mb-8 text-balance">
-                      {profile?.bio?.split("\n")[0]}
-                    </p>
-                  </motion.div>
-
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 1 }}
-                  >
-                    <div className="flex flex-row gap-4 justify-center md:justify-start">
-                      {socialLinks.github && (
-                        <motion.a
-                          whileHover={{ scale: 1.1, rotate: 5 }}
-                          whileTap={{ scale: 0.95 }}
-                          href={socialLinks.github.url}
-                          target="_blank"
-                          className="p-3 glass rounded-full dark:text-white text-gray-800 hover:text-primary-400 dark:hover:text-primary-400 transition-colors"
-                        >
-                          <GitHubIcon />
-                        </motion.a>
-                      )}
-                      {socialLinks.linkedin && (
-                        <motion.a
-                          whileHover={{ scale: 1.1, rotate: -5 }}
-                          whileTap={{ scale: 0.95 }}
-                          href={socialLinks.linkedin.url}
-                          target="_blank"
-                          className="p-3 glass rounded-full dark:text-white text-gray-800 hover:text-secondary-400 dark:hover:text-secondary-400 transition-colors"
-                        >
-                          <LinkedInIcon />
-                        </motion.a>
-                      )}
-                    </div>
-                  </motion.div>
+                    Lihat karya →
+                  </button>
+                  {github && (
+                    <a
+                      className="btn"
+                      href={github.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      GitHub ↗
+                    </a>
+                  )}
+                  {linkedin && (
+                    <a
+                      className="btn"
+                      href={linkedin.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      LinkedIn ↗
+                    </a>
+                  )}
                 </div>
-              </motion.div>
-            </div>
-
-            {/* Bento Box Elements - Right Side/Bottom */}
-            <div className="flex justify-end mt-12 lg:mt-0 pointer-events-auto mb-8 hidden md:flex">
-              <div className="flex flex-col gap-6 max-w-lg w-full">
-                <motion.div
-                  variants={itemVariants}
-                  initial="hidden"
-                  animate="visible"
-                  className="w-full"
-                  whileHover={{ scale: 1.02 }}
-                  transition={{ type: "spring", stiffness: 300 }}
-                >
-                  <div className="glass-heavy p-6 md:p-8 rounded-3xl border border-gray-200 dark:border-white/5 relative overflow-hidden group">
-                    <div className="absolute inset-0 bg-gradient-to-br from-primary-500/5 to-secondary-500/5 dark:from-primary-500/10 dark:to-secondary-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                    <h3 className="heading-display text-2xl font-bold mb-4 dark:text-white text-gray-900">
-                      Tech Stack
-                    </h3>
-                    <motion.div
-                      variants={staggerContainer}
-                      initial="hidden"
-                      animate="visible"
-                      className="flex flex-wrap gap-2 relative z-10"
-                    >
-                      {safeSkills.slice(0, 8).map((skill, index) => (
-                        <motion.div
-                          key={skill.id}
-                          variants={chipVariants}
-                          custom={index}
-                          whileHover={{ scale: 1.1, y: -2 }}
-                          whileTap={{ scale: 0.95 }}
-                        >
-                          <div className="px-4 py-2 rounded-full border border-primary-500/30 text-sm font-medium text-primary-600 dark:text-primary-300 bg-primary-500/10 backdrop-blur-md">
-                            {skill.name}
-                          </div>
-                        </motion.div>
-                      ))}
-                    </motion.div>
-                  </div>
-                </motion.div>
-
-                <motion.div
-                  variants={itemVariants}
-                  initial="hidden"
-                  animate="visible"
-                  transition={{ delay: 0.2 }}
-                  className="w-full"
-                  whileHover={{ scale: 1.02, y: -5 }}
-                >
-                  <div className="glass-heavy p-6 md:p-8 rounded-3xl border border-gray-200 dark:border-white/5 text-center relative overflow-hidden group">
-                    <div className="absolute inset-0 bg-gradient-to-tr from-secondary-500/5 to-primary-500/5 dark:from-secondary-500/10 dark:to-primary-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                    <h3 className="heading-display text-2xl font-bold dark:text-white text-gray-900 mb-2 relative z-10">
-                      Explore My Work
-                    </h3>
-                    <p className="dark:text-gray-400 text-gray-600 mb-6 relative z-10">
-                      Check out my latest projects and experiments.
-                    </p>
-                    <motion.button
-                      onClick={handleScrollToProjects}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      className="px-8 py-3 bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200 font-semibold rounded-full transition-colors relative z-10 flex items-center justify-center mx-auto gap-2 shadow-md"
-                    >
-                      View Projects <ArrowForwardIcon fontSize="small" />
-                    </motion.button>
-                  </div>
-                </motion.div>
+              </div>
+              <div className="scroll hero-fade" data-scroll-hint>
+                SCROLL SEKALI
+                <i />
+              </div>
+              <div className="sysline" data-sysline>
+                <h2>
+                  {N > 0 ? (
+                    <>
+                      {word} aplikasi, <i>{word.toLowerCase()} dunia.</i>
+                    </>
+                  ) : (
+                    <>
+                      Dunia pertama <i>sedang dibangun.</i>
+                    </>
+                  )}
+                </h2>
+                <p>
+                  <Inline text={t("home.worlds_text")} />
+                </p>
               </div>
             </div>
           </div>
-        </Container>
-      </Box>
 
-      <Box
-        component="section"
-        id="projects"
-        sx={{
-          py: 10,
-          minHeight: "100vh",
-          bgcolor: "background.default",
-          position: "relative",
-        }}
-      >
-        <SectionBackground />
-        <Container sx={{ position: "relative", zIndex: 1 }}>
-          <LazySection>
-            <Suspense fallback={null}>
-              <ProjectsSection />
-            </Suspense>
-          </LazySection>
-        </Container>
-      </Box>
+          <div
+            className="pin work-c"
+            id="projects"
+            data-work
+            style={{ ["--n" as string]: N }}
+          >
+            <div className="stick">
+              <div className="workhead" data-workhead>
+                <span className="mono">01 — {t("home.projects_label")}</span>
+                <h2>
+                  <Inline text={t("home.projects_title")} />
+                </h2>
+                <span className="whsub">
+                  {N} project · tiap planet = satu aplikasi
+                </span>
+                <span className="who">
+                  <b>●</b>{" "}
+                  {[firstName(profile?.full_name), mainRole]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </div>
+              <div className="prog" data-prog>
+                {projects.map((p, i) => (
+                  <b
+                    key={p.id}
+                    data-prog-i
+                    role="button"
+                    tabIndex={0}
+                    style={{ ["--c" as string]: p.color }}
+                    onClick={() => sceneRef.current?.goIndex(2 + i)}
+                  >
+                    {p.title.toUpperCase()}
+                  </b>
+                ))}
+              </div>
+              {projects.map((p, i) => (
+                <ProjectPanel
+                  key={p.id}
+                  p={p}
+                  index={i}
+                  total={N}
+                  onOpen={(idx) => sceneRef.current?.dive(idx)}
+                />
+              ))}
+              <div className="outro" data-outro>
+                <span className="mono">{t("home.outro_label")}</span>
+                <h2>
+                  <Lines text={t("home.outro_title")} />
+                </h2>
+                <p>{t("home.outro_text")}</p>
+              </div>
+            </div>
+          </div>
 
-      <Box
-        component="section"
-        id="about"
-        sx={{
-          py: 10,
-          minHeight: "100vh",
-          bgcolor: "transparent",
-          position: "relative",
-        }}
-      >
-        <SectionBackground />
-        <Container sx={{ position: "relative", zIndex: 1 }}>
-          <LazySection>
-            <Suspense fallback={null}>
-              <AboutSection />
-            </Suspense>
-          </LazySection>
-        </Container>
-      </Box>
-
-      {safeTestimonials.length > 0 && (
-        <Box
-          component="section"
-          id="testimonials"
-          sx={{
-            py: 10,
-            bgcolor: "transparent",
-            position: "relative",
-          }}
-        >
-          <SectionBackground />
-          <Container sx={{ position: "relative", zIndex: 1 }}>
-            <LazySection>
-              <Suspense fallback={null}>
-                <TestimonialSection testimonials={safeTestimonials} />
-              </Suspense>
-            </LazySection>
-          </Container>
-        </Box>
+          <AboutSection
+            profile={profile}
+            experiences={data.experiences}
+            projectCount={N}
+            achievementCount={data.achievements.length}
+          />
+          <section className="sec">
+            <SkillsSection
+              skills={data.skills}
+              groupOrder={profile?.skill_group_order}
+            />
+            <AchievementsSection achievements={data.achievements} />
+          </section>
+          <TestimonialsSection testimonials={data.testimonials} />
+          <ContactSection socials={data.socials} />
+          <Footer name={profile?.full_name} />
+        </>
       )}
-
-      <Box
-        component="section"
-        id="contact-section"
-        sx={{
-          py: 10,
-          minHeight: "60vh",
-          bgcolor: "transparent",
-          position: "relative",
-        }}
-      >
-        <SectionBackground />
-        <Container sx={{ position: "relative", zIndex: 1 }}>
-          <LazySection>
-            <Suspense fallback={null}>
-              <ContactSection />
-            </Suspense>
-          </LazySection>
-        </Container>
-      </Box>
-    </Box>
+    </div>
   );
 }

@@ -1,50 +1,51 @@
-import { Area } from 'react-easy-crop'
+/** a crop rectangle in source-image pixels */
+export type Area = { x: number; y: number; width: number; height: number };
 
 export const createImage = (url: string): Promise<HTMLImageElement> =>
-    new Promise((resolve, reject) => {
-        const image = new Image()
-        image.addEventListener('load', () => resolve(image))
-        image.addEventListener('error', (error) => reject(error))
-        image.setAttribute('crossOrigin', 'anonymous')
-        image.src = url
-    })
+  new Promise((resolve, reject) => {
+    const image = new Image();
+    image.addEventListener("load", () => resolve(image));
+    image.addEventListener("error", (error) => reject(error));
+    image.setAttribute("crossOrigin", "anonymous");
+    image.src = url;
+  });
 
 export async function getCroppedImg(
-    imageSrc: string,
-    pixelCrop: Area,
-    fileName: string = 'cropped.jpg'
+  imageSrc: string,
+  pixelCrop: Area,
+  fileName: string = "cropped.jpg",
 ): Promise<File> {
-    const image = await createImage(imageSrc)
-    const canvas = document.createElement('canvas')
-    const ctx = canvas.getContext('2d')
+  const image = await createImage(imageSrc);
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
 
-    if (!ctx) {
-        throw new Error('No 2d context')
-    }
+  if (!ctx) {
+    throw new Error("No 2d context");
+  }
 
-    canvas.width = pixelCrop.width
-    canvas.height = pixelCrop.height
+  canvas.width = pixelCrop.width;
+  canvas.height = pixelCrop.height;
 
-    ctx.drawImage(
-        image,
-        pixelCrop.x,
-        pixelCrop.y,
-        pixelCrop.width,
-        pixelCrop.height,
-        0,
-        0,
-        pixelCrop.width,
-        pixelCrop.height
-    )
+  ctx.drawImage(
+    image,
+    pixelCrop.x,
+    pixelCrop.y,
+    pixelCrop.width,
+    pixelCrop.height,
+    0,
+    0,
+    pixelCrop.width,
+    pixelCrop.height,
+  );
 
-    return new Promise((resolve, reject) => {
-        canvas.toBlob((blob) => {
-            if (!blob) {
-                reject(new Error('Canvas is empty'))
-                return
-            }
-            const file = new File([blob], fileName, { type: 'image/jpeg' })
-            resolve(file)
-        }, 'image/jpeg')
-    })
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        reject(new Error("Canvas is empty"));
+        return;
+      }
+      const file = new File([blob], fileName, { type: "image/jpeg" });
+      resolve(file);
+    }, "image/jpeg");
+  });
 }

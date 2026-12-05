@@ -12,22 +12,28 @@ interface UseProjectFormProps {
 const formatDate = (iso?: string | null) =>
   iso ? new Date(iso).toISOString().split("T")[0] : "";
 
+const emptyForm = () => ({
+  title: "",
+  slug: "",
+  role: "",
+  summary: "",
+  body: "",
+  tech_stack: "",
+  demo_url: "",
+  repo_url: "",
+  cover_url: "",
+  start_date: "",
+  end_date: "",
+  is_featured: false,
+  status: "draft" as "draft" | "published",
+  world: "", // legacy planet style, no longer editable; kept so saving does not clear the stored value
+});
+
+/** the project editor's form state */
+export type ProjectFormData = ReturnType<typeof emptyForm>;
+
 export function useProjectForm({ initialData, onSubmit }: UseProjectFormProps) {
-  const [formData, setFormData] = useState({
-    title: "",
-    slug: "",
-    role: "",
-    summary: "",
-    body: "",
-    tech_stack: "",
-    demo_url: "",
-    repo_url: "",
-    cover_url: "",
-    start_date: "",
-    end_date: "",
-    is_featured: false,
-    status: "draft" as "draft" | "published",
-  });
+  const [formData, setFormData] = useState<ProjectFormData>(emptyForm);
 
   const [gallery, setGallery] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -49,6 +55,7 @@ export function useProjectForm({ initialData, onSubmit }: UseProjectFormProps) {
         end_date: formatDate(initialData.end_date),
         is_featured: initialData.is_featured || false,
         status: initialData.status || "draft",
+        world: initialData.world || "",
       });
       if (Array.isArray(initialData.gallery)) {
         setGallery(initialData.gallery);
@@ -88,7 +95,7 @@ export function useProjectForm({ initialData, onSubmit }: UseProjectFormProps) {
       setGallery((prev) => [...prev, ...urls]);
     } catch (error) {
       console.error(error);
-      alert({
+      void alert({
         title: "Error",
         text: "Failed to upload images.",
         icon: "error",
@@ -102,7 +109,7 @@ export function useProjectForm({ initialData, onSubmit }: UseProjectFormProps) {
     e.preventDefault();
 
     if (!formData.title.trim()) {
-      alert({
+      void alert({
         title: "Validation Error",
         text: "Title is required.",
         icon: "warning",
@@ -110,7 +117,7 @@ export function useProjectForm({ initialData, onSubmit }: UseProjectFormProps) {
       return;
     }
     if (!formData.slug.trim() || slugError) {
-      alert({
+      void alert({
         title: "Validation Error",
         text: "Valid Slug is required.",
         icon: "warning",
@@ -118,7 +125,7 @@ export function useProjectForm({ initialData, onSubmit }: UseProjectFormProps) {
       return;
     }
     if (!formData.summary.trim()) {
-      alert({
+      void alert({
         title: "Validation Error",
         text: "Summary is required.",
         icon: "warning",
@@ -126,7 +133,7 @@ export function useProjectForm({ initialData, onSubmit }: UseProjectFormProps) {
       return;
     }
     if (!formData.body.trim()) {
-      alert({
+      void alert({
         title: "Validation Error",
         text: "Content Body is required.",
         icon: "warning",
@@ -134,7 +141,7 @@ export function useProjectForm({ initialData, onSubmit }: UseProjectFormProps) {
       return;
     }
     if (!formData.tech_stack.trim()) {
-      alert({
+      void alert({
         title: "Validation Error",
         text: "Tech Stack is required.",
         icon: "warning",

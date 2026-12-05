@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin — Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,300&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080f;--bg2:#0e1019;--bg3:#151827;--bg4:#1b1f31;--fg:#ece8df;--fg2:#a8a59c;--fg3:#66655f;--line:rgba(236,232,223,.09);--line2:rgba(236,232,223,.18);
+ --amber:#e0a458;--slate:#7c93d6;--sage:#86b59c;--lilac:#a394cf;--rose:#c98a95;--copper:#c9774f;--danger:#e07a6a;
+ --disp:'Fraunces',Georgia,serif;--sans:'Geist',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased;font-size:14px}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.mono{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg3)}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+
+/* sidebar */
+.side{border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:2px;background:var(--bg2);position:sticky;top:0;height:100vh}
+.side .brand{display:flex;align-items:center;gap:10px;padding:2px 10px 22px;font-weight:600;font-size:15px}
+.side .brand svg{color:var(--amber)}
+.side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--fg2);transition:background .15s,color .15s}
+.side a:hover{background:var(--bg3);color:var(--fg)}
+.side a.on{background:var(--bg3);color:var(--fg)}
+.side a .ic{width:16px;opacity:.75;text-align:center}
+.side a .cnt{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--fg3);background:var(--bg);padding:2px 6px;border-radius:5px}
+.side .grp{padding:16px 12px 6px}
+.side .bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:10px}
+.side .bottom a.out{color:var(--danger)}
+
+main{padding:26px 32px 80px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}
+.head h1{font-size:22px;font-weight:600;letter-spacing:-.01em}.head p{color:var(--fg3);font-size:13px;margin-top:4px}
+.head .acts{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;font-size:13px;font-weight:500;border:1px solid var(--line2);background:transparent;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--fg2)}
+.btn.fill{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn.fill:hover{background:#fff}
+.btn.ghost{border-color:transparent}.btn.ghost:hover{background:var(--bg3)}
+.btn.danger{color:var(--danger);border-color:rgba(224,122,106,.35)}
+.btn.sm{padding:6px 11px;font-size:12px}
+.icon-btn{width:32px;height:32px;border-radius:8px;border:1px solid transparent;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--fg2)}
+.icon-btn:hover{background:var(--bg3);color:var(--fg)}
+.icon-btn.del:hover{color:var(--danger)}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:14px}
+.panel .ph{padding:13px 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.panel .ph .sub{font-weight:400;color:var(--fg3);font-size:12px}
+.pb{padding:18px;display:grid;gap:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+label.f{display:grid;gap:7px;font-size:13px;color:var(--fg2);align-content:start}
+.hint{font-size:11.5px;color:var(--fg3);line-height:1.5}
+.hint code{font-family:var(--mono);color:var(--amber);background:rgba(224,164,88,.08);padding:1px 5px;border-radius:4px}
+textarea,input[type=text],input[type=url],input[type=number],input[type=month],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px;color:var(--fg);font:inherit;font-size:14px;outline:none;resize:vertical;color-scheme:dark}
+textarea:focus,input:focus,select:focus{border-color:var(--amber)}
+.count{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--fg3)}
+.count .warn{color:#e8a06a}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13.5px;cursor:pointer}
+.sw input{display:none}
+.sw i{display:inline-block;flex:none;width:36px;height:20px;border-radius:999px;background:var(--bg4);position:relative;transition:.2s;border:1px solid var(--line2)}
+.sw i::after{content:'';position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--fg2);transition:.2s}
+.sw input:checked+i{background:var(--sage);border-color:var(--sage)}.sw input:checked+i::after{left:18px;background:#fff}
+.badge{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border-radius:5px;border:1px solid var(--line2);color:var(--fg2);white-space:nowrap}
+.badge.ok{color:var(--sage);border-color:rgba(134,181,156,.4)}
+.badge.warn{color:var(--amber);border-color:rgba(224,164,88,.4)}
+.badge.dot::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.seg{display:inline-flex;padding:3px;border-radius:9px;background:var(--bg);border:1px solid var(--line);gap:2px}
+.seg button{padding:6px 11px;border-radius:7px;border:0;background:transparent;color:var(--fg3);cursor:pointer;font-size:12.5px}
+.seg button.on{background:var(--bg4);color:var(--fg)}
+.empty{padding:48px 20px;text-align:center;color:var(--fg3);display:grid;gap:10px;justify-items:center}
+.empty h3{color:var(--fg);font-weight:500;font-size:16px}
+.empty canvas{width:110px;height:110px}
+
+/* list rows */
+.list .row{display:grid;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--line);transition:background .15s}
+.list .row:last-child{border-bottom:0}
+.list .row:hover{background:rgba(255,255,255,.015)}
+.list .row.dragging{opacity:.35}
+.list .row.over{box-shadow:inset 0 2px 0 var(--amber)}
+.drag{cursor:grab;color:var(--fg3);font-size:15px;user-select:none;text-align:center}
+.drag:active{cursor:grabbing}
+.row .t b{display:block;font-weight:500;font-size:14.5px}
+.row .t span{font-size:12.5px;color:var(--fg3)}
+.row .acts{display:flex;gap:2px;justify-content:flex-end}
+.limit{display:flex;align-items:center;gap:12px;padding:8px 16px;background:rgba(224,164,88,.05);border-bottom:1px solid var(--line);color:var(--amber);font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
+.limit::before,.limit::after{content:'';flex:1;height:1px;background:rgba(224,164,88,.3)}
+.star{background:none;border:0;cursor:pointer;font-size:16px;color:var(--fg3);padding:4px}
+.star.on{color:var(--amber)}
+
+/* dashboard */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--bg2)}
+.kpi b{display:block;font-family:var(--disp);font-weight:300;font-size:38px;line-height:1;margin-top:10px}
+.kpi em{font-style:normal;font-size:12px;color:var(--fg3);display:block;margin-top:6px}
+.kpi em.up{color:var(--sage)}
+.dash{display:grid;grid-template-columns:1.25fr .75fr;gap:16px}
+.todo div,.act div{display:flex;gap:12px;align-items:flex-start;padding:12px 18px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--fg2)}
+.todo div:last-child,.act div:last-child{border-bottom:0}
+.todo i{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}
+.todo a{margin-left:auto;font-size:12px;color:var(--amber);white-space:nowrap}
+.act time{font-family:var(--mono);font-size:10.5px;color:var(--fg3);min-width:60px;padding-top:2px}
+.sysbox{position:relative}.sysbox canvas{width:100%;height:280px;display:block}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;padding:18px}
+.bars span{flex:1;background:linear-gradient(var(--amber),rgba(224,164,88,.25));border-radius:3px 3px 0 0;position:relative;min-height:4px;transition:height .8s cubic-bezier(.2,.8,.2,1)}
+.bars span:hover::after{content:attr(data-v);position:absolute;bottom:100%;left:50%;transform:translate(-50%,-4px);font-family:var(--mono);font-size:10px;background:var(--bg4);padding:2px 5px;border-radius:4px;white-space:nowrap}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(3,4,8,.6);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(1120px,94vw);background:var(--bg);border-left:1px solid var(--line);z-index:41;transform:translateX(100%);transition:transform .45s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer .dh{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid var(--line)}
+.drawer .dh h2{font-size:18px;font-weight:600}
+.drawer .db{flex:1;overflow:auto;padding:22px 24px;display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start}
+.drawer .df{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-top:1px solid var(--line);background:var(--bg2)}
+.drawer .df small{color:var(--fg3)}
+.modal{position:fixed;left:50%;top:50%;width:min(620px,92vw);max-height:88vh;overflow:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:16px;z-index:41;transform:translate(-50%,-46%) scale(.98);opacity:0;pointer-events:none;transition:.3s cubic-bezier(.2,.8,.2,1)}
+.modal.on{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
+.modal .dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal .dh h2{font-size:16px;font-weight:600}
+.modal .df{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+.toast{position:fixed;right:24px;bottom:24px;z-index:60;padding:12px 16px;border-radius:10px;background:var(--bg4);border:1px solid var(--line2);font-size:13px;opacity:0;transform:translateY(10px);transition:.35s;pointer-events:none}
+.toast.on{opacity:1;transform:none}.toast b{color:var(--sage);font-weight:500}
+
+/* planet designer */
+.designer canvas{width:100%;aspect-ratio:1;display:block;border-radius:12px;background:radial-gradient(closest-side,color-mix(in srgb,var(--pc,#e0a458) 14%,transparent),transparent 75%),#090a12}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.types button{padding:9px 6px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:12px;color:var(--fg2);display:grid;gap:3px;justify-items:center}
+.types button small{font-size:10px;color:var(--fg3)}
+.types button.on{border-color:var(--amber);color:var(--fg);background:rgba(224,164,88,.06)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;background:var(--c);box-shadow:inset 0 0 0 3px var(--bg2)}
+.swatches button.on{border-color:var(--fg)}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.stepper button{width:32px;height:32px;border:0;background:var(--bg);cursor:pointer}
+.stepper span{width:36px;text-align:center;font-family:var(--mono)}
+.chipsin{display:flex;flex-wrap:wrap;gap:6px;padding:7px;border:1px solid var(--line);border-radius:9px;background:var(--bg);align-items:center}
+.chipsin span{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11.5px;padding:5px 8px;border-radius:6px;background:var(--bg3);border:1px solid var(--line)}
+.chipsin span button{border:0;background:none;color:var(--fg3);cursor:pointer;font-size:13px;line-height:1}
+.chipsin input{flex:1;min-width:120px;border:0;padding:5px;background:transparent}
+.drop{border:1px dashed var(--line2);border-radius:10px;padding:18px;text-align:center;color:var(--fg3);font-size:12.5px;background:var(--bg)}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.thumbs div{aspect-ratio:16/10;border-radius:7px;background:#222 center/cover;position:relative;border:1px solid var(--line)}
+.thumbs div::after{content:'×';position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center;font-size:12px}
+.cover{aspect-ratio:16/9;border-radius:10px;background:#222 center/cover;border:1px solid var(--line)}
+.md{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.md textarea{border:0;border-right:1px solid var(--line);border-radius:0;min-height:190px;font-family:var(--mono);font-size:12.5px;line-height:1.6}
+.md .pv{padding:12px 14px;font-size:13.5px;color:var(--fg2);line-height:1.6;max-height:300px;overflow:auto;background:var(--bg)}
+.md .pv h2,.md .pv h3{font-family:var(--disp);font-weight:300;color:var(--fg);margin:8px 0 4px;font-size:20px}
+.md .pv ul{padding-left:16px}
+.cardpv{border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:8px;background:var(--bg)}
+.cardpv .k{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.cardpv h4{font-family:var(--disp);font-weight:300;font-size:28px;letter-spacing:-.02em}
+.cardpv p{color:var(--fg2);font-size:12.5px;line-height:1.5}
+
+/* skills */
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.group{background:var(--bg2);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column}
+.group .gh{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.group .gh i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.group .gh b{font-weight:500;flex:1}
+.group .gh .n{font-family:var(--mono);font-size:10.5px;color:var(--fg3)}
+.group .gb{padding:12px;display:flex;flex-wrap:wrap;gap:6px;min-height:70px;align-content:flex-start;transition:background .15s}
+.group .gb.over{background:rgba(224,164,88,.05)}
+.skill{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:999px;border:1px solid var(--line2);background:var(--bg);cursor:grab;font-size:13px}
+.skill button{border:0;background:none;color:var(--fg3);cursor:pointer;font-size:13px;line-height:1;opacity:0;transition:.15s}
+.skill:hover button{opacity:1}
+.skill.dragging{opacity:.3}
+.group .gf{padding:10px 12px;border-top:1px solid var(--line)}
+.group .gf input{padding:7px 10px;font-size:13px}
+
+/* experiences */
+.xp{position:relative;padding-left:26px}
+.xp::before{content:'';position:absolute;left:7px;top:18px;bottom:18px;width:1px;background:var(--line2)}
+.xp .it{position:relative;display:grid;grid-template-columns:120px 1fr auto;gap:16px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);margin-bottom:10px;align-items:start}
+.xp .it::before{content:'';position:absolute;left:-23px;top:22px;width:9px;height:9px;border-radius:50%;background:var(--bg);border:1.5px solid var(--fg3)}
+.xp .it.now::before{background:var(--amber);border-color:var(--amber);box-shadow:0 0 0 4px rgba(224,164,88,.15)}
+.xp .it .y{font-family:var(--mono);font-size:11px;color:var(--fg3);letter-spacing:.06em;padding-top:3px}
+.xp .it.now .y{color:var(--amber)}
+.xp .it h4{font-weight:500;font-size:15px}.xp .it .o{color:var(--fg3);font-size:12.5px;margin-top:2px}
+.xp .it ul{margin-top:8px;padding-left:16px;color:var(--fg2);font-size:12.5px;display:grid;gap:3px}
+
+/* testimonials */
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.tcard{border:1px solid var(--line);border-radius:14px;background:var(--bg2);padding:18px;display:grid;gap:12px}
+.tcard q{font-family:var(--disp);font-weight:300;font-size:18px;line-height:1.4}
+.tcard .who{display:flex;gap:10px;align-items:center}
+.tcard .av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--amber),var(--lilac));display:grid;place-items:center;color:var(--bg);font-weight:600}
+.tcard .who b{display:block;font-weight:500;font-size:13.5px}.tcard .who span{font-size:12px;color:var(--fg3)}
+.stars{color:var(--amber);letter-spacing:2px}
+.rate button{background:none;border:0;font-size:22px;cursor:pointer;color:var(--fg3)}.rate button.on{color:var(--amber)}
+
+/* analytics */
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line);font-size:13px}
+th{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg3);font-weight:400}
+tr:last-child td{border-bottom:0}
+td .barc{height:6px;border-radius:3px;background:var(--bg4);overflow:hidden}td .barc i{display:block;height:100%;background:var(--amber)}
+.live{display:inline-flex;align-items:center;gap:8px}.live i{width:8px;height:8px;border-radius:50%;background:var(--sage);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.3}}
+
+/* hero editor (from admin-hero) */
+.heroed{display:grid;grid-template-columns:420px 1fr;gap:16px;align-items:start}
+textarea.title{font-family:var(--disp);font-size:20px;line-height:1.35;min-height:118px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg2);cursor:pointer}
+.presets button:hover{border-color:var(--amber);color:var(--fg)}
+.stage{padding:16px;display:grid;place-items:center}
+.screen{width:100%;aspect-ratio:16/10;border-radius:10px;overflow:hidden;position:relative;border:1px solid var(--line);background:radial-gradient(70% 90% at 90% 100%,rgba(224,164,88,.28),transparent 60%),#090a12;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.screen.mobile{width:300px;aspect-ratio:9/17}
+.hero{position:absolute;inset:0;padding:7%;display:flex;flex-direction:column;justify-content:center;container-type:inline-size}
+.hero .tag{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:max(8px,1.15cqi);letter-spacing:.14em;text-transform:uppercase;color:var(--fg2);margin-bottom:2.2cqi}
+.hero .tag i{width:7px;height:7px;border-radius:50%;background:var(--sage)}
+.hero h1{font-family:var(--disp);font-weight:300;line-height:.98;letter-spacing:-.03em;white-space:nowrap}
+.hero h1 .l{display:block;overflow:hidden;padding-bottom:.04em}
+.hero h1 .l span{display:inline-block;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+.hero h1 .l:nth-child(2) span{animation-delay:.08s}.hero h1 .l:nth-child(3) span{animation-delay:.16s}
+.hero h1 i{font-style:italic;color:var(--amber)}
+@keyframes rise{from{transform:translateY(105%)}to{transform:none}}
+.hero p{font-size:max(10px,1.45cqi);line-height:1.6;color:var(--fg2);max-width:58cqi;margin-top:2.6cqi}
+.hero .cta{display:flex;gap:1.2cqi;margin-top:3cqi;flex-wrap:wrap}
+.hero .cta span{font-size:max(9px,1.2cqi);padding:1.1cqi 2cqi;border-radius:999px;border:1px solid rgba(236,232,223,.3)}
+.hero .cta span.fill{background:var(--fg);color:var(--bg)}
+.socrow{display:grid;grid-template-columns:24px 110px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.socrow:last-child{border-bottom:0}
+.avatar{width:84px;height:84px;border-radius:50%;background:#222 center/cover;border:1px solid var(--line2)}
+.view{animation:viewin .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes viewin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:1100px){.dash,.heroed,.drawer .db{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><svg viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor"><circle cx="16" cy="16" r="4.2" fill="currentColor" stroke="none"/><ellipse cx="16" cy="16" rx="13" ry="5.2" transform="rotate(-24 16 16)" stroke-width="1.4"/><circle cx="27.4" cy="11" r="1.9" fill="currentColor" stroke="none"/></svg>Admin</div>
+    <a href="#dashboard" data-tab="dashboard"><span class="ic">▦</span>Dashboard</a>
+    <div class="grp mono">Konten</div>
+    <a href="#projects" data-tab="projects"><span class="ic">◐</span>Projects<span class="cnt" id="cntProjects"></span></a>
+    <a href="#profile" data-tab="profile"><span class="ic">◉</span>Profile</a>
+    <a href="#skills" data-tab="skills"><span class="ic">◆</span>Skills<span class="cnt" id="cntSkills"></span></a>
+    <a href="#experiences" data-tab="experiences"><span class="ic">◷</span>Experiences</a>
+    <a href="#achievements" data-tab="achievements"><span class="ic">★</span>Achievements</a>
+    <a href="#testimonials" data-tab="testimonials"><span class="ic">❝</span>Testimonials</a>
+    <div class="grp mono">Insight</div>
+    <a href="#analytics" data-tab="analytics"><span class="ic">∿</span>Analytics</a>
+    <div class="bottom"><a href="ascend.html" target="_blank"><span class="ic">↗</span>Lihat situs</a><a class="out"><span class="ic">⏻</span>Logout</a></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer"></div>
+<div class="modal" id="modal"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const TAU=Math.PI*2;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function toast(html){const t=$('#toast');t.innerHTML=html;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)}
+const SAVED='<b>Tersimpan.</b> Situs publik ikut diperbarui lewat WebSocket.';
+
+/* ================= planet renderer (same as public site) ================= */
+function drawPlanet(ctx,cx,cy,r,P,t){
+ const lx=cx-r*.45,ly=cy-r*.5;
+ if(P.atmo){const g=ctx.createRadialGradient(cx,cy,r*.95,cx,cy,r*1.35);g.addColorStop(0,P.atmo);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r*1.35,0,TAU);ctx.fill()}
+ if(P.ring)ring(ctx,cx,cy,r,P,Math.PI,TAU);
+ ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.clip();
+ const base=ctx.createRadialGradient(lx,ly,r*.1,cx,cy,r*1.25);base.addColorStop(0,P.light);base.addColorStop(.55,P.base);base.addColorStop(1,P.dark);ctx.fillStyle=base;ctx.fillRect(cx-r,cy-r,r*2,r*2);
+ const off=(t*(P.speed||.2)*r)%(r*2);const feat=fn=>{fn(off);fn(off-r*2);fn(off+r*2)};
+ if(P.type==='bands'){P.bands.forEach(([y,h,c,a])=>{ctx.globalAlpha=a;ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(cx,cy+y*r,r*1.4,h*r,0,0,TAU);ctx.fill()});
+  ctx.globalAlpha=.7;ctx.fillStyle=P.light;const sx=cx+Math.sin(t*.25)*r*.3;ctx.beginPath();ctx.ellipse(sx,cy+r*.28,r*.24,r*.12,0,0,TAU);ctx.fill()}
+ if(P.type==='craters'){feat(o=>{[[-.5,-.4,.2],[.25,-.55,.13],[.45,.2,.26],[-.35,.45,.15],[.05,0,.09],[.7,-.15,.08]].forEach(([x,y,s])=>{const g=ctx.createRadialGradient(cx+x*r+o-s*r*.3,cy+y*r-s*r*.3,0,cx+x*r+o,cy+y*r,s*r);g.addColorStop(0,P.light);g.addColorStop(.6,P.dark);g.addColorStop(1,P.base);ctx.globalAlpha=.8;ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx+x*r+o,cy+y*r,s*r,0,TAU);ctx.fill()})})}
+ if(P.type==='network'){ctx.globalAlpha=.25;ctx.strokeStyle=P.light;ctx.lineWidth=Math.max(1,r*.012);for(let k=-3;k<=3;k++){const yy=cy+k*r*.28;const w=Math.sqrt(Math.max(0,r*r-(yy-cy)*(yy-cy)));ctx.beginPath();ctx.ellipse(cx,yy,w,w*.18,0,0,TAU);ctx.stroke()}
+  for(let k=0;k<6;k++){ctx.beginPath();ctx.ellipse(cx,cy,r*Math.abs(Math.cos(k*.52+t*.15)),r,0,0,TAU);ctx.stroke()}
+  const nodes=[[-.4,-.3],[.3,-.45],[.5,.1],[-.1,.3],[-.55,.35],[.1,-.05],[.65,-.2]];ctx.globalAlpha=.9;
+  const pts=nodes.map(([x,y])=>[cx+((x*r+off*.4+r)%(r*2))-r,cy+y*r]);for(let i=0;i<pts.length-1;i++){ctx.beginPath();ctx.moveTo(...pts[i]);ctx.lineTo(...pts[i+1]);ctx.stroke()}
+  pts.forEach(([x,y])=>{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,Math.max(1,r*.025),0,TAU);ctx.fill()})}
+ if(P.type==='ember'){ctx.globalAlpha=.8;ctx.strokeStyle=P.light;ctx.lineWidth=Math.max(1.2,r*.025);ctx.lineCap='round';feat(o=>{[[-1,.1,-.6,-.1,-.35,.25,0,-.3,.3,.15,.7,-.1,1,.05],[-.9,-.5,-.5,-.4,-.2,-.6,.2,-.5,.6,-.7],[-.8,.6,-.4,.5,0,.7,.4,.5,.9,.6]].forEach(seg=>{ctx.beginPath();for(let i=0;i<seg.length;i+=2){const x=cx+seg[i]*r+o,y=cy+seg[i+1]*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()})})}
+ if(P.type==='dunes'){ctx.globalAlpha=.5;ctx.fillStyle=P.dark;feat(o=>{for(let k=0;k<5;k++){ctx.beginPath();const y=cy-r*.7+k*r*.36;ctx.moveTo(cx-r*1.2+o,y);for(let i=0;i<=8;i++)ctx.quadraticCurveTo(cx-r*1.2+o+i*r*.3+r*.15,y-r*.1,cx-r*1.2+o+(i+1)*r*.3,y);ctx.lineTo(cx+r*1.5+o,y+r*.18);ctx.lineTo(cx-r*1.2+o,y+r*.18);ctx.fill()}})}
+ if(P.type==='terra'){ctx.globalAlpha=.8;ctx.fillStyle=P.land;feat(o=>{[[-.55,-.35,.34,.22],[.25,-.5,.3,.16],[.5,.2,.4,.3],[-.3,.45,.3,.18]].forEach(([x,y,w,h])=>{ctx.beginPath();ctx.ellipse(cx+x*r+o,cy+y*r,w*r,h*r,.3,0,TAU);ctx.fill()})});
+  ctx.globalAlpha=.5;ctx.fillStyle='#fff';feat(o=>{[[-.2,-.6,.5,.06],[.4,-.05,.35,.05],[-.5,.3,.4,.05]].forEach(([x,y,w,h])=>{ctx.beginPath();ctx.ellipse(cx+x*r+o*1.3,cy+y*r,w*r,h*r,.1,0,TAU);ctx.fill()})})}
+ ctx.globalAlpha=1;const sh=ctx.createRadialGradient(lx,ly,r*.3,cx+r*.15,cy+r*.15,r*1.5);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(.55,'rgba(0,0,0,.05)');sh.addColorStop(1,'rgba(2,3,8,.88)');ctx.fillStyle=sh;ctx.fillRect(cx-r,cy-r,r*2,r*2);
+ const rim=ctx.createRadialGradient(cx,cy,r*.88,cx,cy,r);rim.addColorStop(0,'rgba(255,255,255,0)');rim.addColorStop(1,'rgba(255,255,255,.28)');ctx.fillStyle=rim;ctx.fillRect(cx-r,cy-r,r*2,r*2);
+ ctx.restore();
+ if(P.ring)ring(ctx,cx,cy,r,P,0,Math.PI);
+ (P.moons||[]).forEach((m,i)=>{const a=t*m.s+i*2;if(Math.sin(a)<=0)return;moon(ctx,cx+Math.cos(a)*r*m.d,cy+Math.sin(a)*r*m.d*.42,r*m.r,m.c)})}
+function moon(ctx,x,y,r,c){const g=ctx.createRadialGradient(x-r*.4,y-r*.4,0,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.4,c);g.addColorStop(1,'#07080f');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+function moonsBack(ctx,cx,cy,r,P,t){(P.moons||[]).forEach((m,i)=>{const a=t*m.s+i*2;if(Math.sin(a)>0)return;moon(ctx,cx+Math.cos(a)*r*m.d,cy+Math.sin(a)*r*m.d*.42,r*m.r,m.c)})}
+function ring(ctx,cx,cy,r,P,a0,a1){ctx.save();ctx.translate(cx,cy);ctx.rotate(-.35);ctx.scale(1,.3);P.ring.forEach(([ri,ro,c,a])=>{ctx.globalAlpha=a;ctx.lineWidth=(ro-ri)*r;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(0,0,(ri+ro)/2*r,a0,a1);ctx.stroke()});ctx.restore();ctx.globalAlpha=1}
+
+/* planet config stored per project = {type, color, ring, moons} → full render recipe */
+const PAL={
+ amber:{acc:'#e0a458',base:'#d9a362',light:'#f2d5a6',dark:'#7a4c24',band:['#b97b3f','#f0cf9a','#a8622c'],land:'#a8622c'},
+ slate:{acc:'#7c93d6',base:'#6f86c8',light:'#c3cff0',dark:'#273463',band:['#4e63a8','#b7c3ea','#3f5399'],land:'#6f9a72'},
+ sage:{acc:'#86b59c',base:'#3f6b55',light:'#b9e3c9',dark:'#16291f',band:['#2f5644','#9fd0b4','#284a3a'],land:'#9fd0b4'},
+ lilac:{acc:'#a394cf',base:'#8f82b8',light:'#d6cdee',dark:'#3e3560',band:['#6f62a0','#cfc4ec','#5a4e8c'],land:'#cfc4ec'},
+ rose:{acc:'#c98a95',base:'#c28a6a',light:'#efcfb6',dark:'#6b3f2c',band:['#a87c6a','#efd0bd','#8a5a46'],land:'#8a5a46'},
+ copper:{acc:'#c9774f',base:'#5a2e24',light:'#f0a26a',dark:'#1d0f0b',band:['#7a3a28','#f0a26a','#4a2018'],land:'#7a3a28'}};
+const TYPES=[['bands','Gas bergaris','raksasa gas'],['craters','Berbatu','kawah'],['network','Jaringan','grid & simpul'],['ember','Bara','retakan menyala'],['dunes','Gurun','bukit pasir'],['terra','Hunian','benua & awan']];
+function recipe(c){const p=PAL[c.color]||PAL.amber;const o={type:c.type,base:p.base,light:p.light,dark:p.dark,atmo:p.acc.replace('#','')?hexA(p.acc,.22):null,speed:.25,land:p.land,
+ moons:[...Array(c.moons|0)].map((_,i)=>({d:2.3+i*.65,r:.11-i*.035,s:.55-i*.15,c:['#9fb4d6','#e0a458','#c98a95'][i]}))};
+ if(c.type==='bands')o.bands=[[-.55,.11,p.band[0],.5],[-.15,.07,p.band[1],.35],[.2,.16,p.band[2],.5],[.6,.09,p.band[1],.3]];
+ if(c.ring)o.ring=[[1.35,1.6,p.light,.5],[1.62,1.95,p.band[0],.35],[1.97,2.04,p.light,.25]];
+ return o}
+function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}
+
+/* live canvas registry: any <canvas data-planet="i"> or data-cfg JSON gets animated */
+const live=new Set();
+function registerCanvases(root=document){$$('canvas[data-planet],canvas[data-cfg],canvas[data-system]',root).forEach(c=>{const d=Math.min(devicePixelRatio||1,2);const w=c.clientWidth||c.width,h=c.clientHeight||c.height;c.width=w*d;c.height=h*d;c._d=d;live.add(c)})}
+const t0=performance.now();
+function loop(now){const t=(now-t0)/1000;
+ for(const c of live){if(!c.isConnected){live.delete(c);continue}const x=c.getContext('2d');const w=c.width/c._d,h=c.height/c._d;x.setTransform(c._d,0,0,c._d,0,0);x.clearRect(0,0,w,h);
+  if(c.dataset.system!=null){drawSystem(x,w,h,t);continue}
+  const cfg=c.dataset.cfg?JSON.parse(c.dataset.cfg):DB.projects.find(p=>p.id==c.dataset.planet)?.planet;if(!cfg)continue;const P=recipe(cfg);const r=Math.min(w,h)*(cfg.ring?.26:.34);moonsBack(x,w/2,h/2,r,P,t);drawPlanet(x,w/2,h/2,r,P,t)}
+ requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+function drawSystem(x,w,h,t){const cx=w/2,cy=h/2,base=Math.min(w*.42,h*.95);const pub=DB.projects.filter(p=>p.status==='published').slice(0,6);
+ pub.forEach((p,i)=>{const o=.42+i*.12;x.save();x.translate(cx,cy);x.scale(1,.38);x.beginPath();x.arc(0,0,base*o,0,TAU);x.restore();x.strokeStyle='rgba(236,232,223,.1)';x.lineWidth=1;x.stroke()});
+ const g=x.createRadialGradient(cx,cy,0,cx,cy,26);g.addColorStop(0,'rgba(255,240,210,.95)');g.addColorStop(.35,'rgba(224,164,88,.45)');g.addColorStop(1,'rgba(224,164,88,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,26,0,TAU);x.fill();
+ const items=pub.map((p,i)=>{const o=.42+i*.12,a=t*(.35-i*.035)+i*1.2;return{p,x:cx+Math.cos(a)*base*o,y:cy+Math.sin(a)*base*o*.38,z:Math.sin(a)}}).sort((a,b)=>a.z-b.z);
+ items.forEach(o=>{const P=recipe(o.p.planet);const r=(o.p.planet.ring?9:11)*(.85+.15*(o.z+1)/2);drawPlanet(x,o.x,o.y,r,P,t)})}
+
+/* ================= data (from the live site + demo where noted) ================= */
+const CL='https://res.cloudinary.com/dxorb4gpj/image/upload/';
+const DB={
+ projects:[
+  {id:2,title:'EduTracer',slug:'edutracer',role:'Fullstack',status:'published',featured:true,tech:['Flutter','Laravel','Firebase','Ngrok'],summary:'Menjembatani sekolah dan rumah: presensi digital, rekap nilai, tugas, dan surat izin online. Lolos pendanaan PKM-KI 2024.',cover:CL+'w_600/v1759649762/portfolio/prdnpikydtshqk08tn5b.jpg',demo:'https://youtu.be/2mkRvr5yZSw',repo:'',start:'2024-02',end:'2024-11',updated:'2 hari lalu',planet:{type:'bands',color:'amber',ring:true,moons:1},
+   gallery:['v1759650158/portfolio/h5u0vdjucarxrwwm0fhc.png','v1759650159/portfolio/l3iqebjbehlcsa5qmncp.png','v1759650160/portfolio/b1e0iyyebggrpslxk8xa.png','v1759650161/portfolio/ius0aputfpkeppbmyt9r.png'].map(g=>CL+'w_300/'+g)},
+  {id:1,title:'Talenta Talk',slug:'talenta-talk',role:'Fullstack',status:'published',featured:false,tech:['React','Flutter','Python','Wav2vec2','Ollama'],summary:'Platform belajar bahasa Inggris berbasis AI dengan analisis pengucapan memakai Wav2vec2 dan LLM lokal.',cover:CL+'w_600/v1759647874/portfolio/wozra1cfw7hlnh5pubch.jpg',updated:'1 minggu lalu',planet:{type:'bands',color:'slate',ring:false,moons:2}},
+  {id:9,title:'Kosify',slug:'kosify',role:'Fullstack',status:'published',featured:false,tech:['Laravel 12','Vue 3','Redis','Leaflet'],summary:'SaaS headless yang menghubungkan pencari kos dengan pemilik properti.',cover:CL+'w_600/v1768289313/portfolio/bpb7tesvrrovq5tcye9f.jpg',updated:'3 minggu lalu',planet:{type:'network',color:'sage',ring:false,moons:1}},
+  {id:4,title:'Presensi Karyawan',slug:'presensi-karyawan',role:'Fullstack',status:'published',featured:false,tech:['Spring Boot','React','PostgreSQL'],summary:'Sistem presensi multi-role untuk karyawan, admin, dan superadmin.',cover:CL+'w_600/v1759649257/portfolio/oexzsuaxmizxr5cfmdbx.png',updated:'1 bulan lalu',planet:{type:'craters',color:'lilac',ring:false,moons:0}},
+  {id:6,title:'MyRoti',slug:'myroti',role:'Fullstack',status:'published',featured:false,tech:['React','Laravel','Postgres','Tailwind'],summary:'Sistem B2B untuk rantai pasok dan distribusi roti dari pabrik ke toko.',cover:CL+'w_600/v1759649623/portfolio/zzi4txdsafcsuxnkkzcm.png',updated:'1 bulan lalu',planet:{type:'dunes',color:'rose',ring:true,moons:1}},
+  {id:3,title:'Web Portofolio',slug:'web-portofolio',role:'Fullstack',status:'published',featured:false,tech:['Go','React','PostgreSQL','Redis','WebSocket'],summary:'Situs ini: CMS real-time dengan Go, React, Redis, dan WebSocket.',cover:CL+'w_600/v1759649119/portfolio/hneiwdzhrispctd41riv.png',updated:'2 bulan lalu',planet:{type:'ember',color:'copper',ring:false,moons:1}},
+  {id:5,title:'Presensi Mahasiswa',slug:'presensi-mahasiswa',role:'Backend',status:'published',featured:false,tech:['Spring Boot','MySQL'],summary:'Backend check-in/check-out SKPI untuk presensi mahasiswa.',cover:CL+'w_600/v1759649042/portfolio/b4k4oadocmoc8fts4rst.png',updated:'3 bulan lalu',planet:{type:'craters',color:'slate',ring:false,moons:0}},
+  {id:7,title:'Kelola Keuangan Pribadi',slug:'kelola-keuangan',role:'Fullstack',status:'published',featured:false,tech:['React','Firebase'],summary:'Aplikasi manajemen keuangan pribadi yang kaya fitur.',cover:CL+'w_600/v1759648993/portfolio/dtsmmfilwioj78nwewj4.png',updated:'3 bulan lalu',planet:{type:'terra',color:'sage',ring:false,moons:1}},
+  {id:8,title:'PatunganYuk',slug:'patunganyuk',role:'Fullstack',status:'published',featured:false,tech:['React'],summary:'Kalkulator pembagian tagihan (split bill).',cover:CL+'w_600/v1759649561/portfolio/kiiy8rhrjl7ziq0tgtd8.png',updated:'3 bulan lalu',planet:{type:'dunes',color:'amber',ring:false,moons:0}},
+  {id:10,title:'Coba',slug:'coba',role:'—',status:'draft',featured:false,tech:[],summary:'adsfdasfdsa',cover:'',updated:'4 bulan lalu',planet:{type:'craters',color:'copper',ring:false,moons:0}},
+ ],
+ groups:[['Frontend','slate'],['Backend','copper'],['Mobile Development','rose'],['Database','sage'],['DevOps & Infrastruktur','lilac']],
+ skills:{'Frontend':['React','Vue.js','Next.js'],'Backend':['Go','Spring Boot','Laravel','Python','NodeJS','RESTful API'],'Mobile Development':['Flutter'],'Database':['PostgreSQL','MySQL','SQLAlchemy','GORM'],'DevOps & Infrastruktur':['Docker','CI/CD','Git & GitHub']},
+ experiences:[
+  {id:6,type:'Pekerjaan Penuh Waktu',title:'Mobile Developer',org:'PT Neuronworks Indonesia',loc:'Bandung',start:'2026-02',end:'',desc:'Marker clustering + background isolates untuk ribuan titik di Google Maps, stabil 60fps.\nState management modular (GetX) untuk multi-step dynamic form ratusan input.\nRASP, SSL pinning, anti-screenshot dengan startup tetap cepat.'},
+  {id:3,type:'Magang',title:'Fullstack Developer Intern',org:'PT Padepokan Tujuh Sembilan',loc:'Bandung',start:'2024-05',end:'2024-09',desc:''},
+  {id:4,type:'Magang',title:'Technical Writer Intern',org:'PT Padepokan Tujuh Sembilan',loc:'Bandung',start:'2024-05',end:'2024-06',desc:''},
+  {id:2,type:'Organisasi',title:'Wakil Ketua Dept. Riset, Pendidikan & Teknologi',org:'HIMAKOM POLBAN',loc:'Bandung',start:'2023-12',end:'2024-12',desc:''},
+  {id:1,type:'Pendidikan',title:'D3 Teknik Komputer dan Informatika',org:'Politeknik Negeri Bandung',loc:'Bandung',start:'2022-07',end:'2025-06',desc:''}],
+ achievements:[
+  {id:1,title:'Arutala Junior Back End Spring Boot Developer',issuer:'Arutala Lab',date:'2025-07',link:'View Credential',url:'https://atms.arutalalab.net/'},
+  {id:2,title:'Program Kreativitas Mahasiswa - Karya Inovasi',issuer:'Kemendikbudristek',date:'2024-11',link:'Lihat Sertifikat',url:'https://drive.google.com/'},
+  {id:5,title:'JobReady Employability Skill Certificate',issuer:'Wadhwani Foundation',date:'2024-06',link:'Lihat Kredensial',url:'https://web.certificate.wfglobal.org/'},
+  {id:4,title:'EduTracer HKI',issuer:'DJKI Kemenkumham',date:'2024-07',link:'Lihat Sertifikat',url:'https://drive.google.com/'},
+  {id:3,title:'TalentaTalk HKI',issuer:'DJKI Kemenkumham',date:'2025-07',link:'Lihat Sertifikat',url:'https://drive.google.com/'}],
+ testimonials:[],
+ profile:{name:'Vico Triansyah Nasril',location:'Bandung',photo:CL+'w_200,c_fill,g_face,ar_1/v1759648131/portfolio/t9jhylosk5omv6b4az6b.jpg',resume:'',
+  socials:[['GitHub','https://github.com/VicoTriansyahNasril',true],['LinkedIn','https://www.linkedin.com/in/vico-triansyah-nasril',true],['Email','',false],['Instagram','',false],['Twitter','',false]],
+  heroTitle:'Vico membangun\nproduk dari antarmuka\nsampai *server.*',heroIntro:'Software Engineer dengan spesialisasi frontend, fondasi backend Go, Spring Boot dan Laravel, serta mobile Flutter. Saat ini Mobile Developer di PT Neuronworks Indonesia.',open:true,status:'Terbuka untuk peluang',heroSocials:['GitHub','LinkedIn'],
+  texts:{work:'Enam proyek, *enam dunia.*',landing:'Dari orbit,\nkembali ke *bumi.*',landingSub:'Di balik setiap planet, ada orang yang membangunnya.',about:'Dari antarmuka\nsampai *server.*',quote:'Pemahaman *end-to-end* membuat developer lebih adaptif dan solutif.',contact:'Punya ide?\n*Mari bicara.*'}},
+};
+const FLIGHT=6; // published projects shown as planets in the cinematic flight
+const MONTHS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const fmtM=s=>{if(!s)return 'sekarang';const [y,m]=s.split('-');return MONTHS[+m-1]+' '+y};
+const accent=s=>esc(s).replace(/\*(.+?)\*/g,'<i style="color:var(--amber);font-style:italic">$1</i>');
+
+/* ================= generic UI ================= */
+function openDrawer(html){$('#drawer').innerHTML=html;$('#drawer').classList.add('on');$('#scrim').classList.add('on');registerCanvases($('#drawer'))}
+function openModal(html){$('#modal').innerHTML=html;$('#modal').classList.add('on');$('#scrim').classList.add('on')}
+function closeAll(){$('#drawer').classList.remove('on');$('#modal').classList.remove('on');$('#scrim').classList.remove('on')}
+$('#scrim').onclick=closeAll;addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+function confirmDel(name,onYes){openModal(`<div class="dh"><h2>Hapus ${esc(name)}?</h2><button class="icon-btn" data-x>✕</button></div><div class="pb"><p style="color:var(--fg2)">Tindakan ini tidak bisa dibatalkan. Situs publik akan langsung diperbarui.</p></div><div class="df"><button class="btn" data-x>Batal</button><button class="btn danger" id="yes">Hapus</button></div>`);
+ $$('[data-x]',$('#modal')).forEach(b=>b.onclick=closeAll);$('#yes').onclick=()=>{onYes();closeAll();toast('<b>Dihapus.</b>')}}
+function sortable(container,sel,onDone){let drag=null;
+ $$(sel,container).forEach(el=>{const h=el.querySelector('.drag')||el;h.setAttribute('draggable','true');
+  h.addEventListener('dragstart',e=>{drag=el;el.classList.add('dragging');e.dataTransfer.effectAllowed='move'});
+  h.addEventListener('dragend',()=>{el.classList.remove('dragging');$$('.over',container).forEach(x=>x.classList.remove('over'));drag=null;onDone($$(sel,container).map(x=>x.dataset.id))});
+  el.addEventListener('dragover',e=>{if(!drag||drag===el)return;e.preventDefault();$$('.over',container).forEach(x=>x.classList.remove('over'));el.classList.add('over');const r=el.getBoundingClientRect();el.parentNode.insertBefore(drag,e.clientY<r.top+r.height/2?el:el.nextSibling)})})}
+
+/* ================= views ================= */
+const V={};
+
+V.dashboard=()=>{const pub=DB.projects.filter(p=>p.status==='published').length,draft=DB.projects.length-pub,sk=Object.values(DB.skills).flat().length;
+ const days=[18,22,15,30,26,41,37,29,33,48,44,39,52,46];
+ const todo=[];
+ if(!DB.profile.resume)todo.push(['var(--amber)','CV belum diunggah, tombol CV di situs tersembunyi','profile','Unggah']);
+ DB.projects.filter(p=>p.status==='draft').forEach(p=>todo.push(['var(--amber)',`Proyek <b>${esc(p.title)}</b> masih draft`,'projects','Buka']));
+ if(!DB.testimonials.length)todo.push(['var(--fg3)','Belum ada testimoni, section publik disembunyikan otomatis','testimonials','Tambah']);
+ DB.projects.filter(p=>p.status==='published'&&!p.cover).forEach(p=>todo.push(['var(--fg3)',`<b>${esc(p.title)}</b> belum punya cover`,'projects','Buka']));
+ return `<div class="head"><div><span class="mono">Ringkasan</span><h1>Selamat datang kembali</h1><p>Semua perubahan langsung tampil di situs publik lewat WebSocket.</p></div><div class="acts"><a class="btn" href="ascend.html" target="_blank">Lihat situs ↗</a><button class="btn fill" data-new-project>+ Proyek baru</button></div></div>
+ <div class="kpis">
+  <div class="kpi"><span class="mono">Proyek</span><b>${DB.projects.length}</b><em>${pub} published · ${draft} draft</em></div>
+  <div class="kpi"><span class="mono">Skill</span><b>${sk}</b><em>${DB.groups.length} grup</em></div>
+  <div class="kpi"><span class="mono">Pengunjung 14 hari</span><b>${days.reduce((a,b)=>a+b,0)}</b><em class="up">▲ 18% dari periode sebelumnya · demo</em></div>
+  <div class="kpi"><span class="mono">Online sekarang</span><b class="live" style="display:flex"><i></i>3</b><em>real-time</em></div></div>
+ <div class="dash">
+  <div style="display:grid;gap:16px">
+   <div class="panel"><div class="ph">Tata surya Anda <span class="sub">${Math.min(pub,FLIGHT)} planet tampil di penerbangan situs</span></div><div class="sysbox"><canvas data-system style="height:280px"></canvas></div></div>
+   <div class="panel"><div class="ph">Kunjungan 14 hari <span class="sub">data demo</span></div><div class="bars">${days.map(v=>`<span style="height:${v/52*100}%" data-v="${v}"></span>`).join('')}</div></div>
+  </div>
+  <div style="display:grid;gap:16px;align-content:start">
+   <div class="panel"><div class="ph">Perlu perhatian <span class="sub">${todo.length}</span></div><div class="todo">${todo.map(([c,t,tab,a])=>`<div><i style="background:${c}"></i><span>${t}</span><a href="#${tab}">${a} →</a></div>`).join('')||'<div>Semua beres ✓</div>'}</div></div>
+   <div class="panel"><div class="ph">Aktivitas terakhir</div><div class="act">
+    <div><time>2 hari</time><span>Memperbarui proyek <b>EduTracer</b></span></div>
+    <div><time>4 hari</time><span>Menambah pengalaman <b>Mobile Developer</b></span></div>
+    <div><time>1 mgg</time><span>Mengurutkan ulang 17 skill</span></div>
+    <div><time>2 mgg</time><span>Menambah sertifikasi <b>Arutala</b></span></div></div></div>
+  </div></div>`};
+
+V.projects=()=>{let shown=0;const rows=DB.projects.map(p=>{let lim='';if(p.status==='published'){shown++;if(shown===FLIGHT+1)lim=`<div class="limit">Batas penerbangan planet · di bawah ini tampil di "semua karya"</div>`}
+  return lim+`<div class="row" data-id="${p.id}" style="grid-template-columns:24px 52px 1fr auto auto auto 92px">
+   <span class="drag" title="Seret untuk mengurutkan">⋮⋮</span><canvas data-planet="${p.id}" style="width:52px;height:52px"></canvas>
+   <div class="t"><b>${esc(p.title)}</b><span>${esc(p.tech.slice(0,3).join(', ')||'—')} · diubah ${esc(p.updated)}</span></div>
+   <button class="star ${p.featured?'on':''}" data-star="${p.id}" title="Featured">★</button>
+   <span class="badge dot ${p.status==='published'?'ok':'warn'}">${p.status}</span>
+   <span class="mono" style="min-width:60px">${p.status==='published'&&shown<=FLIGHT?'planet '+String(shown).padStart(2,'0'):''}</span>
+   <div class="acts"><button class="icon-btn" data-edit="${p.id}" title="Edit">✎</button><button class="icon-btn" data-dup="${p.id}" title="Duplikat">⧉</button><button class="icon-btn del" data-del="${p.id}" title="Hapus">🗑</button></div></div>`}).join('');
+ return `<div class="head"><div><span class="mono">Konten</span><h1>Projects</h1><p>Seret ⋮⋮ untuk mengurutkan. Enam proyek published teratas menjadi planet di penerbangan situs.</p></div><div class="acts"><div class="seg" id="pfilter"><button class="on" data-f="all">Semua</button><button data-f="published">Published</button><button data-f="draft">Draft</button></div><button class="btn fill" data-new-project>+ Proyek baru</button></div></div>
+ <div class="panel list" id="plist">${rows}</div>`};
+
+V.profile=()=>`<div class="head"><div><span class="mono">Konten</span><h1>Profile</h1><p>Identitas, hero halaman utama, dan teks-teks di situs.</p></div><div class="acts"><div class="seg" id="ptabs"><button data-p="identity">Identitas</button><button data-p="hero">Hero</button><button data-p="texts">Teks halaman</button></div><button class="btn fill" data-save>Simpan</button></div></div><div id="psub"></div>`;
+
+V.skills=()=>`<div class="head"><div><span class="mono">Konten</span><h1>Skills</h1><p>Seret skill antar grup. Urutan grup di sini sama dengan urutan di situs.</p></div><div class="acts"><button class="btn" id="addGroup">+ Grup baru</button></div></div>
+ <div class="groups" id="groups">${DB.groups.map(([g,c],gi)=>`<div class="group" data-g="${esc(g)}"><div class="gh"><i style="--c:var(--${c})"></i><b>${esc(g)}</b><span class="n">${DB.skills[g].length}</span><button class="icon-btn" data-up="${gi}" title="Naikkan">↑</button><button class="icon-btn" data-down="${gi}" title="Turunkan">↓</button></div>
+  <div class="gb" data-g="${esc(g)}">${DB.skills[g].map(s=>`<span class="skill" draggable="true" data-s="${esc(s)}">${esc(s)}<button data-rm="${esc(s)}">✕</button></span>`).join('')}</div>
+  <div class="gf"><input type="text" placeholder="+ Tambah skill, tekan Enter" data-add="${esc(g)}"></div></div>`).join('')}</div>`;
+
+V.experiences=()=>{const list=[...DB.experiences].sort((a,b)=>(b.end||'9999').localeCompare(a.end||'9999')||b.start.localeCompare(a.start));
+ return `<div class="head"><div><span class="mono">Konten</span><h1>Experiences</h1><p>Diurutkan otomatis dari yang terbaru. Yang masih berlangsung tampil paling atas dan disorot di situs.</p></div><div class="acts"><button class="btn fill" id="addXp">+ Pengalaman</button></div></div>
+ <div class="xp">${list.map(x=>`<div class="it ${x.end?'':'now'}"><span class="y">${fmtM(x.start)} —<br>${fmtM(x.end)}</span><div><h4>${esc(x.title)}</h4><div class="o">${esc(x.org)} · ${esc(x.loc)}</div>${x.desc?`<ul>${x.desc.split('\n').filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:''}</div>
+  <div style="display:grid;gap:6px;justify-items:end"><span class="badge">${esc(x.type)}</span><div class="acts" style="display:flex"><button class="icon-btn" data-xedit="${x.id}">✎</button><button class="icon-btn del" data-xdel="${x.id}">🗑</button></div></div></div>`).join('')}</div>`};
+
+V.achievements=()=>`<div class="head"><div><span class="mono">Konten</span><h1>Achievements</h1><p>Sertifikasi, HKI, dan penghargaan. Seret untuk mengatur urutan tampil.</p></div><div class="acts"><button class="btn fill" id="addAch">+ Pencapaian</button></div></div>
+ <div class="panel list" id="alist">${DB.achievements.map(a=>`<div class="row" data-id="${a.id}" style="grid-template-columns:24px 64px 1fr auto 72px"><span class="drag">⋮⋮</span><span style="font-family:var(--disp);font-size:24px;font-weight:300;color:var(--amber)">${a.date.slice(0,4)}</span>
+  <div class="t"><b>${esc(a.title)}</b><span>${esc(a.issuer)} · ${fmtM(a.date)}</span></div><a class="badge ${a.url?'ok':'warn'}" href="${esc(a.url)}" target="_blank">${a.url?'↗ '+esc(a.link):'tanpa tautan'}</a>
+  <div class="acts"><button class="icon-btn" data-aedit="${a.id}">✎</button><button class="icon-btn del" data-adel="${a.id}">🗑</button></div></div>`).join('')}</div>`;
+
+V.testimonials=()=>`<div class="head"><div><span class="mono">Konten</span><h1>Testimonials</h1><p>Section testimoni di situs otomatis muncul begitu ada minimal satu testimoni yang ditampilkan.</p></div><div class="acts"><button class="btn fill" id="addT">+ Testimoni</button></div></div>
+ ${DB.testimonials.length?`<div class="tcards">${DB.testimonials.map(t=>`<div class="tcard"><div class="stars">${'★'.repeat(t.rating)}<span style="color:var(--fg3)">${'★'.repeat(5-t.rating)}</span></div><q>${esc(t.content)}</q><div class="who"><span class="av">${esc(t.name[0]||'?')}</span><div><b>${esc(t.name)}</b><span>${esc([t.role,t.company].filter(Boolean).join(' · '))}</span></div></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:10px"><label class="sw" style="gap:10px">Tampil di situs<input type="checkbox" ${t.visible?'checked':''} data-tvis="${t.id}"><i></i></label><div style="display:flex"><button class="icon-btn" data-tedit="${t.id}">✎</button><button class="icon-btn del" data-tdel="${t.id}">🗑</button></div></div></div>`).join('')}</div>`
+ :`<div class="panel"><div class="empty"><canvas data-cfg='{"type":"terra","color":"slate","ring":false,"moons":1}'></canvas><h3>Belum ada testimoni</h3><p>Minta rekan kerja, dosen, atau klien menulis satu-dua kalimat tentang pengalaman bekerja dengan Anda.</p><button class="btn fill" id="addT2">+ Tambah testimoni pertama</button></div></div>`}`;
+
+V.analytics=()=>{const pages=[['/',412],['/projects/edutracer',138],['/projects/talenta-talk',96],['/projects/kosify',71],['/projects/web-portofolio',44]];const mx=pages[0][1];
+ const vis=[['#128','14 Nov 2026, 09:12','3','14 Nov 2026, 09:02'],['#127','14 Nov 2026, 08:40','7','02 Nov 2026, 19:15'],['#126','13 Nov 2026, 21:05','2','13 Nov 2026, 21:01'],['#125','13 Nov 2026, 16:31','5','28 Okt 2026, 10:44']];
+ return `<div class="head"><div><span class="mono">Insight</span><h1>Analytics</h1><p>Data contoh untuk pratinjau. Sumber aslinya endpoint analytics yang sudah ada.</p></div><div class="acts"><div class="seg"><button>7 hari</button><button class="on">14 hari</button><button>30 hari</button></div></div></div>
+ <div class="kpis"><div class="kpi"><span class="mono">Online sekarang</span><b class="live" style="display:flex"><i></i>3</b></div><div class="kpi"><span class="mono">Pengunjung unik</span><b>480</b><em class="up">▲ 18%</em></div><div class="kpi"><span class="mono">Tampilan halaman</span><b>1.204</b><em class="up">▲ 9%</em></div><div class="kpi"><span class="mono">Rata-rata halaman/kunjungan</span><b>2,5</b></div></div>
+ <div class="dash"><div class="panel"><div class="ph">Pengunjung terbaru</div><table><thead><tr><th>Pengunjung</th><th>Kunjungan terakhir</th><th>Halaman</th><th>Pertama datang</th><th></th></tr></thead><tbody>${vis.map(v=>`<tr><td>Visitor ${v[0]}</td><td>${v[1]}</td><td>${v[2]}</td><td style="color:var(--fg3)">${v[3]}</td><td><button class="btn sm">Detail</button></td></tr>`).join('')}</tbody></table></div>
+ <div class="panel"><div class="ph">Halaman teratas <span class="sub">perlu query baru</span></div><table><tbody>${pages.map(([p,n])=>`<tr><td style="font-family:var(--mono);font-size:12px">${p}</td><td style="width:40%"><div class="barc"><i style="width:${n/mx*100}%"></i></div></td><td style="text-align:right">${n}</td></tr>`).join('')}</tbody></table></div></div>`};
+
+/* ================= project editor drawer ================= */
+function projectEditor(p){const isNew=!p;p=p||{id:Date.now(),title:'',slug:'',role:'Fullstack',status:'draft',featured:false,tech:[],summary:'',cover:'',demo:'',repo:'',start:'',end:'',gallery:[],updated:'baru saja',planet:{type:'bands',color:'amber',ring:false,moons:1},body:''};
+ const d=JSON.parse(JSON.stringify(p));d.body=d.body||`## Latar belakang\n${d.summary}\n\n## Yang dibangun\n- Fitur inti\n- Keputusan teknis\n- Hasil`;
+ openDrawer(`<div class="dh"><div><span class="mono">${isNew?'Proyek baru':'Edit proyek'}</span><h2 id="dTitle">${esc(d.title)||'Tanpa judul'}</h2></div><button class="icon-btn" data-x>✕</button></div>
+ <div class="db">
+  <div style="display:grid;gap:14px">
+   <div class="panel"><div class="ph">Informasi dasar</div><div class="pb">
+    <div class="grid2"><label class="f">Judul<input type="text" id="fTitle" value="${esc(d.title)}"></label><label class="f">Slug<input type="text" id="fSlug" value="${esc(d.slug)}"><span class="hint" id="slugHint">/projects/${esc(d.slug)}</span></label></div>
+    <div class="grid2"><label class="f">Peran<select id="fRole">${['Fullstack','Frontend','Backend','Mobile'].map(r=>`<option ${r===d.role?'selected':''}>${r}</option>`).join('')}</select></label>
+     <label class="f">Periode<div class="grid2" style="gap:8px"><input type="month" id="fStart" value="${esc(d.start||'')}"><input type="month" id="fEnd" value="${esc(d.end||'')}"></div><span class="hint">Kosongkan akhir jika masih berjalan.</span></label></div>
+    <label class="f">Tech stack<div class="chipsin" id="tech">${d.tech.map(t=>`<span>${esc(t)}<button data-t="${esc(t)}">✕</button></span>`).join('')}<input type="text" placeholder="Ketik lalu Enter"></div></label>
+    <label class="f">Ringkasan<textarea id="fSum" rows="3">${esc(d.summary)}</textarea><span class="count"><span>Tampil di kartu dan panel penerbangan</span><span id="sumC">0 / 200</span></span></label>
+   </div></div>
+   <div class="panel"><div class="ph">Isi studi kasus <span class="sub">Markdown</span></div><div class="pb"><div class="md"><textarea id="fBody">${esc(d.body)}</textarea><div class="pv" id="mdPv"></div></div></div></div>
+   <div class="panel"><div class="ph">Media</div><div class="pb">
+    <div class="grid2"><div style="display:grid;gap:8px"><span class="mono">Cover 16:9</span>${d.cover?`<div class="cover" style="background-image:url(${esc(d.cover)})"></div>`:'<div class="drop">Belum ada cover</div>'}<div style="display:flex;gap:6px"><button class="btn sm">Ganti</button><button class="btn sm">Crop</button></div></div>
+     <div style="display:grid;gap:8px;align-content:start"><span class="mono">Galeri · seret untuk mengurutkan</span><div class="thumbs">${(d.gallery||[]).map(g=>`<div style="background-image:url(${esc(g)})"></div>`).join('')}</div><div class="drop">Tarik gambar ke sini atau pilih file · diunggah ke Cloudinary</div></div></div>
+    <div class="grid2"><label class="f">Demo URL<input type="url" value="${esc(d.demo||'')}" placeholder="https://"></label><label class="f">Repository URL<input type="url" value="${esc(d.repo||'')}" placeholder="https://github.com/…"></label></div>
+   </div></div>
+  </div>
+  <div style="display:grid;gap:14px;position:sticky;top:0">
+   <div class="panel designer" style="--pc:${PAL[d.planet.color].acc}"><div class="ph">Planet proyek <span class="sub">tampil di situs</span></div><div class="pb">
+    <canvas id="pcan" data-cfg='${JSON.stringify(d.planet)}'></canvas>
+    <div><span class="mono" style="display:block;margin-bottom:8px">Bentuk</span><div class="types">${TYPES.map(([k,n,s])=>`<button data-type="${k}" class="${k===d.planet.type?'on':''}">${n}<small>${s}</small></button>`).join('')}</div></div>
+    <div><span class="mono" style="display:block;margin-bottom:8px">Warna</span><div class="swatches">${Object.keys(PAL).map(k=>`<button data-color="${k}" title="${k}" style="--c:${PAL[k].acc}" class="${k===d.planet.color?'on':''}"></button>`).join('')}</div></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><label class="sw" style="gap:10px">Cincin<input type="checkbox" id="pRing" ${d.planet.ring?'checked':''}><i></i></label>
+     <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg2)">Bulan<span class="stepper"><button id="mMinus">−</button><span id="mVal">${d.planet.moons}</span><button id="mPlus">+</button></span></div></div>
+    <button class="btn sm" id="pRand" style="justify-self:start">⟳ Acak kombinasi</button>
+   </div></div>
+   <div class="panel"><div class="ph">Publikasi</div><div class="pb">
+    <label class="sw">Published<input type="checkbox" id="fPub" ${d.status==='published'?'checked':''}><i></i></label>
+    <label class="sw">Featured<input type="checkbox" id="fFeat" ${d.featured?'checked':''}><i></i></label>
+    <div class="cardpv" id="cardPv"></div>
+   </div></div>
+  </div>
+ </div>
+ <div class="df"><small id="dirty">Belum ada perubahan</small><div style="display:flex;gap:8px"><button class="btn" data-x>Batal</button><button class="btn fill" id="saveP">${isNew?'Buat proyek':'Simpan perubahan'}</button></div></div>`);
+ const dr=$('#drawer');$$('[data-x]',dr).forEach(b=>b.onclick=closeAll);
+ const dirty=()=>{$('#dirty').textContent='Perubahan belum disimpan';$('#dirty').style.color='var(--amber)'};
+ const slugify=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ const syncPlanet=()=>{$('#pcan').dataset.cfg=JSON.stringify(d.planet);dr.querySelector('.designer').style.setProperty('--pc',PAL[d.planet.color].acc);$('#mVal').textContent=d.planet.moons;
+  $$('[data-type]',dr).forEach(b=>b.classList.toggle('on',b.dataset.type===d.planet.type));$$('[data-color]',dr).forEach(b=>b.classList.toggle('on',b.dataset.color===d.planet.color));$('#pRing').checked=d.planet.ring;renderCard();dirty()};
+ const renderCard=()=>{$('#cardPv').innerHTML=`<span class="k" style="color:${PAL[d.planet.color].acc}">Pratinjau panel · ${esc(d.role)}</span><h4>${esc(d.title)||'Tanpa judul'}</h4><p>${esc(d.summary)||'Ringkasan akan tampil di sini.'}</p>`};
+ const md=s=>esc(s).split('\n').map(l=>l.startsWith('## ')?`<h2>${l.slice(3)}</h2>`:l.startsWith('- ')?`<li>${l.slice(2)}</li>`:l?`<p>${l}</p>`:'').join('').replace(/(<li>.*?<\/li>)+/g,m=>`<ul>${m}</ul>`);
+ const upd=()=>{d.title=$('#fTitle').value;d.summary=$('#fSum').value;d.role=$('#fRole').value;$('#dTitle').textContent=d.title||'Tanpa judul';$('#sumC').textContent=d.summary.length+' / 200';$('#sumC').className=d.summary.length>200?'warn':'';$('#mdPv').innerHTML=md($('#fBody').value);renderCard()};
+ $('#fTitle').addEventListener('input',()=>{if(isNew){$('#fSlug').value=slugify($('#fTitle').value)}$('#slugHint').textContent='/projects/'+$('#fSlug').value;upd();dirty()});
+ $('#fSlug').addEventListener('input',()=>{const ok=/^[a-z0-9]+(-[a-z0-9]+)*$/.test($('#fSlug').value);$('#slugHint').textContent=ok?'/projects/'+$('#fSlug').value:'Hanya huruf kecil, angka, dan tanda hubung';$('#slugHint').style.color=ok?'':'var(--danger)';dirty()});
+ ['fSum','fBody','fRole','fStart','fEnd'].forEach(id=>$('#'+id).addEventListener('input',()=>{upd();dirty()}));
+ const tech=$('#tech');tech.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){e.preventDefault();d.tech.push(e.target.value.trim());const s=document.createElement('span');s.innerHTML=`${esc(e.target.value.trim())}<button>✕</button>`;tech.insertBefore(s,e.target);e.target.value='';dirty()}});
+ tech.addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){e.preventDefault();e.target.parentNode.remove();dirty()}});
+ $$('[data-type]',dr).forEach(b=>b.onclick=()=>{d.planet.type=b.dataset.type;syncPlanet()});
+ $$('[data-color]',dr).forEach(b=>b.onclick=()=>{d.planet.color=b.dataset.color;syncPlanet()});
+ $('#pRing').onchange=()=>{d.planet.ring=$('#pRing').checked;syncPlanet()};
+ $('#mMinus').onclick=()=>{d.planet.moons=clamp(d.planet.moons-1,0,3);syncPlanet()};$('#mPlus').onclick=()=>{d.planet.moons=clamp(d.planet.moons+1,0,3);syncPlanet()};
+ $('#pRand').onclick=()=>{d.planet={type:TYPES[Math.random()*TYPES.length|0][0],color:Object.keys(PAL)[Math.random()*6|0],ring:Math.random()<.4,moons:Math.random()*3|0};syncPlanet()};
+ ['fPub','fFeat'].forEach(id=>$('#'+id).onchange=dirty);
+ $('#saveP').onclick=()=>{if(!$('#fTitle').value.trim()){$('#fTitle').focus();$('#fTitle').style.borderColor='var(--danger)';return}
+  Object.assign(d,{slug:$('#fSlug').value,status:$('#fPub').checked?'published':'draft',featured:$('#fFeat').checked,start:$('#fStart').value,end:$('#fEnd').value,tech:$$('#tech span').map(s=>s.firstChild.textContent),updated:'baru saja'});
+  const i=DB.projects.findIndex(x=>x.id===d.id);if(i>=0)DB.projects[i]=d;else DB.projects.unshift(d);closeAll();route();toast(SAVED)};
+ upd()}
+
+/* ================= simple modal forms ================= */
+function formModal(title,fields,vals,onSave){
+ openModal(`<div class="dh"><h2>${title}</h2><button class="icon-btn" data-x>✕</button></div><div class="pb" id="mf">${fields.map(f=>{const v=vals[f.k]??'';
+  if(f.t==='select')return `<label class="f">${f.l}<select data-k="${f.k}">${f.o.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select></label>`;
+  if(f.t==='area')return `<label class="f">${f.l}<textarea data-k="${f.k}" rows="${f.r||3}">${esc(v)}</textarea>${f.h?`<span class="hint">${f.h}</span>`:''}</label>`;
+  if(f.t==='month2')return `<div class="grid2"><label class="f">Mulai<input type="month" data-k="start" value="${esc(vals.start||'')}"></label><label class="f">Selesai<input type="month" data-k="end" value="${esc(vals.end||'')}" ${vals.end?'':'disabled'}></label></div><label class="sw">Masih berlangsung<input type="checkbox" id="ongoing" ${vals.end?'':'checked'}><i></i></label>`;
+  if(f.t==='rate')return `<div class="f" style="display:grid;gap:6px;font-size:13px;color:var(--fg2)">${f.l}<div class="rate" data-k="${f.k}">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${n<=(v||5)?'on':''}">★</button>`).join('')}</div></div>`;
+  if(f.t==='sw')return `<label class="sw">${f.l}<input type="checkbox" data-k="${f.k}" ${v!==false?'checked':''}><i></i></label>`;
+  return `<label class="f">${f.l}<input type="${f.t||'text'}" data-k="${f.k}" value="${esc(v)}" ${f.p?`placeholder="${f.p}"`:''}>${f.h?`<span class="hint">${f.h}</span>`:''}</label>`}).join('')}</div>
+  <div class="df"><button class="btn" data-x>Batal</button><button class="btn fill" id="mSave">Simpan</button></div>`);
+ const m=$('#modal');$$('[data-x]',m).forEach(b=>b.onclick=closeAll);
+ const og=$('#ongoing');if(og)og.onchange=()=>{const e=$('[data-k=end]',m);e.disabled=og.checked;if(og.checked)e.value=''};
+ $$('.rate',m).forEach(r=>$$('button',r).forEach(b=>b.onclick=()=>{r.dataset.v=b.dataset.n;$$('button',r).forEach(x=>x.classList.toggle('on',+x.dataset.n<=+b.dataset.n))}));
+ $('#mSave').onclick=()=>{const out={};$$('[data-k]',m).forEach(el=>{out[el.dataset.k]=el.classList.contains('rate')?+(el.dataset.v||vals[el.dataset.k]||5):el.type==='checkbox'?el.checked:el.value});
+  const req=fields.filter(f=>f.req).find(f=>!String(out[f.k]||'').trim());if(req){const el=$(`[data-k=${req.k}]`,m);el.style.borderColor='var(--danger)';el.focus();return}
+  onSave(out);closeAll();route();toast(SAVED)}}
+
+const XP_FIELDS=[{k:'type',l:'Jenis',t:'select',o:['Pekerjaan Penuh Waktu','Magang','Organisasi','Pendidikan']},{k:'title',l:'Posisi / gelar',req:1},{k:'org',l:'Perusahaan / institusi',req:1},{k:'loc',l:'Lokasi'},{t:'month2'},{k:'desc',l:'Pencapaian',t:'area',r:4,h:'Satu pencapaian per baris, tampil sebagai poin. Kosongkan jika tidak perlu.'}];
+const ACH_FIELDS=[{k:'title',l:'Judul',req:1},{k:'issuer',l:'Penerbit',req:1},{k:'date',l:'Tanggal',t:'month'},{k:'url',l:'URL kredensial',t:'url',p:'https://'},{k:'link',l:'Teks tombol',p:'Lihat Sertifikat'}];
+const T_FIELDS=[{k:'name',l:'Nama',req:1},{k:'role',l:'Jabatan'},{k:'company',l:'Perusahaan / institusi'},{k:'rating',l:'Rating',t:'rate'},{k:'content',l:'Isi testimoni',t:'area',r:4,req:1},{k:'visible',l:'Tampil di situs',t:'sw'}];
+
+/* ================= profile sub views ================= */
+const PS={};
+PS.identity=()=>{const p=DB.profile;return `<div class="grid2" style="align-items:start">
+ <div class="panel"><div class="ph">Identitas</div><div class="pb">
+  <div style="display:flex;gap:16px;align-items:center"><div class="avatar" style="background-image:url(${esc(p.photo)})"></div><div style="display:grid;gap:6px"><button class="btn sm">Ganti foto</button><span class="hint">Dipotong otomatis ke wajah oleh Cloudinary.</span></div></div>
+  <label class="f">Nama lengkap<input type="text" value="${esc(p.name)}"><span class="hint">Dipakai di loader pembuka, judul tab, dan footer. Tidak lagi tampil di navigasi.</span></label>
+  <label class="f">Lokasi<input type="text" value="${esc(p.location)}"></label>
+  <div style="display:grid;gap:8px"><span class="mono">CV / Resume</span>${p.resume?'':'<div class="drop" style="color:var(--amber)">Belum ada CV. Tombol CV di situs disembunyikan sampai diunggah.</div>'}<button class="btn sm" style="justify-self:start">Unggah PDF</button></div>
+ </div></div>
+ <div class="panel"><div class="ph">Tautan sosial <span class="sub">yang aktif tampil di kontak & footer</span></div><div class="pb" style="gap:0">${p.socials.map(([n,u,a],i)=>`<div class="socrow"><span class="drag">⋮⋮</span><b style="font-weight:500">${n}</b><input type="url" value="${esc(u)}" placeholder="https://"><label class="sw"><input type="checkbox" ${a?'checked':''}><i></i></label></div>`).join('')}</div></div></div>`};
+PS.hero=()=>{const p=DB.profile;return `<div class="heroed"><div style="display:grid;gap:14px">
+ <div class="panel"><div class="ph">Judul besar</div><div class="pb">
+  <label class="f">Teks judul<textarea class="title" id="hTitle">${esc(p.heroTitle)}</textarea><span class="count"><span id="cLines"></span><span id="cLong"></span></span>
+   <span class="hint">Setiap baris baru menjadi satu baris animasi. Apit kata dengan bintang, misalnya <code>*server.*</code>, untuk huruf miring amber. Ukuran huruf menyesuaikan otomatis.</span></label>
+  <div><span class="mono" style="display:block;margin-bottom:8px">Contoh cepat</span><div class="presets"><button data-t="Vico Triansyah&#10;*Nasril.*">Nama saja</button><button data-t="Halo, saya *Vico.*">Sapaan singkat</button><button data-t="Vico membangun&#10;produk dari antarmuka&#10;sampai *server.*">Kalimat posisi</button><button data-t="Software Engineer&#10;yang suka hal *rumit*&#10;jadi sederhana.">Kalimat bebas</button></div></div></div></div>
+ <div class="panel"><div class="ph">Detail pendukung</div><div class="pb">
+  <label class="sw">Tampilkan status<input type="checkbox" id="hOpen" ${p.open?'checked':''}><i></i></label>
+  <label class="f">Teks status<input type="text" id="hStatus" value="${esc(p.status)}"><span class="hint">Lokasi diambil dari tab Identitas: <b style="color:var(--fg2)">${esc(p.location)}</b>.</span></label>
+  <label class="f">Paragraf pembuka<textarea id="hIntro" rows="3">${esc(p.heroIntro)}</textarea><span class="count"><span>Kosongkan untuk menyembunyikan</span><span id="cIntro"></span></span></label>
+  <div><span class="mono" style="display:block;margin-bottom:8px">Tombol sosial di hero</span><div style="display:flex;gap:14px;font-size:13px;color:var(--fg2)">${p.socials.filter(s=>s[2]).map(s=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="hSoc" value="${s[0]}" ${p.heroSocials.includes(s[0])?'checked':''} style="accent-color:var(--amber)">${s[0]}</label>`).join('')}</div></div></div></div></div>
+ <div class="panel" style="position:sticky;top:20px"><div class="ph">Pratinjau langsung<div class="seg" id="pvSeg"><button class="on" data-v="d">Desktop</button><button data-v="m">Ponsel</button></div></div><div class="stage"><div class="screen" id="screen"><div class="hero" id="hero"><div class="tag" id="pTag"><i></i><span></span></div><h1 id="pTitle"></h1><p id="pIntro"></p><div class="cta" id="pCta"></div></div></div></div></div></div>`};
+PS.texts=()=>{const x=DB.profile.texts;const f=(k,l,h,area)=>`<label class="f">${l}${area?`<textarea data-tx="${k}" rows="2">${esc(x[k])}</textarea>`:`<input type="text" data-tx="${k}" value="${esc(x[k])}">`}<span class="hint">${h} · pratinjau: <span data-pv="${k}" style="font-family:var(--disp);font-size:15px;color:var(--fg)"></span></span></label>`;
+ return `<div class="grid2" style="align-items:start"><div class="panel"><div class="ph">Judul section <span class="sub">*kata* = aksen amber · baris baru = patah baris</span></div><div class="pb">
+  ${f('work','Bagian karya','Tampil di atas tata surya')}${f('about','Bagian tentang','Judul besar section Tentang',1)}${f('quote','Kutipan tentang','Menyala kata demi kata saat di-scroll',1)}${f('contact','Bagian kontak','Judul panel kontak',1)}</div></div>
+  <div class="panel"><div class="ph">Adegan pendaratan</div><div class="pb">${f('landing','Judul pendaratan','Muncul setelah planet terakhir',1)}${f('landingSub','Kalimat pendukung','Di bawah judul pendaratan')}
+  <p class="hint">Semua teks punya nilai bawaan. Mengosongkan kolom akan mengembalikannya ke teks bawaan.</p></div></div></div>`};
+
+function bindProfile(sub){const ps=$('#psub');ps.innerHTML=PS[sub]();ps.classList.remove('view');void ps.offsetWidth;ps.classList.add('view');$$('#ptabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===sub));
+ if(sub==='hero'){const LIM={lines:3,chars:28,intro:220};
+  const parse=raw=>raw.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,LIM.lines).map(l=>esc(l).replace(/\*(.+?)\*/g,'<i>$1</i>'));
+  const pT=$('#pTitle');let last='';
+  const fit=()=>{const hero=$('#hero');if(!hero)return;const maxW=hero.clientWidth*.86;let lo=10,hi=Math.min(hero.clientWidth*.16,190);for(let k=0;k<14;k++){const mid=(lo+hi)/2;pT.style.fontSize=mid+'px';const w=Math.max(0,...$$('.l span',pT).map(s=>s.offsetWidth));(w<=maxW)?lo=mid:hi=mid}pT.style.fontSize=lo+'px'};
+  const render=()=>{const p=DB.profile;p.heroTitle=$('#hTitle').value;p.heroIntro=$('#hIntro').value;p.status=$('#hStatus').value;p.open=$('#hOpen').checked;p.heroSocials=$$('.hSoc:checked').map(c=>c.value);
+   const lines=parse(p.heroTitle),key=lines.join('|');if(key!==last){pT.innerHTML=lines.map(l=>`<span class="l"><span>${l}</span></span>`).join('');last=key}fit();
+   const raw=p.heroTitle.split('\n').map(l=>l.trim()).filter(Boolean),longest=Math.max(0,...raw.map(l=>l.replace(/\*/g,'').length));
+   $('#cLines').textContent=`${Math.min(raw.length,LIM.lines)} / ${LIM.lines} baris`+(raw.length>LIM.lines?' · baris ke-4 dst. tidak ditampilkan':'');$('#cLines').className=raw.length>LIM.lines?'warn':'';
+   $('#cLong').textContent=`baris terpanjang ${longest} karakter`;$('#cLong').className=longest>LIM.chars?'warn':'';
+   $('#pTag').style.display=p.open?'flex':'none';$('#pTag span').textContent=`${p.status} · ${p.location}`;
+   const it=p.heroIntro.trim().slice(0,LIM.intro);$('#pIntro').textContent=it;$('#pIntro').style.display=it?'block':'none';$('#cIntro').textContent=`${p.heroIntro.length} / ${LIM.intro}`;
+   $('#pCta').innerHTML='<span class="fill">Lihat karya →</span>'+p.heroSocials.map(s=>`<span>${s}</span>`).join('')};
+  ['hTitle','hIntro','hStatus','hOpen'].forEach(id=>$('#'+id).addEventListener('input',render));$$('.hSoc').forEach(c=>c.onchange=render);
+  $$('.presets button',ps).forEach(b=>b.onclick=()=>{$('#hTitle').value=b.dataset.t;render()});
+  $$('#pvSeg button').forEach(b=>b.onclick=()=>{$$('#pvSeg button').forEach(x=>x.classList.toggle('on',x===b));$('#screen').classList.toggle('mobile',b.dataset.v==='m');setTimeout(fit,520);fit()});
+  document.fonts.ready.then(render);render();addEventListener('resize',fit)}
+ if(sub==='texts'){const pv=()=>$$('[data-tx]',ps).forEach(el=>{DB.profile.texts[el.dataset.tx]=el.value;$(`[data-pv=${el.dataset.tx}]`,ps).innerHTML=accent(el.value).replace(/\n/g,' / ')});$$('[data-tx]',ps).forEach(el=>el.addEventListener('input',pv));pv()}}
+
+/* ================= router + bindings ================= */
+let profileSub='hero';
+function route(){const tab=(location.hash.slice(1)||'dashboard').split('/')[0];const view=V[tab]?tab:'dashboard';
+ $$('.side a[data-tab]').forEach(a=>a.classList.toggle('on',a.dataset.tab===view));
+ $('#cntProjects').textContent=DB.projects.length;$('#cntSkills').textContent=Object.values(DB.skills).flat().length;
+ const m=$('#main');m.innerHTML=V[view]();m.classList.remove('view');void m.offsetWidth;m.classList.add('view');
+ registerCanvases(m);
+ $$('[data-new-project]').forEach(b=>b.onclick=()=>projectEditor(null));
+ if(view==='projects'){
+  $$('[data-edit]').forEach(b=>b.onclick=()=>projectEditor(DB.projects.find(p=>p.id==b.dataset.edit)));
+  $$('[data-star]').forEach(b=>b.onclick=()=>{const p=DB.projects.find(x=>x.id==b.dataset.star);p.featured=!p.featured;route();toast(SAVED)});
+  $$('[data-dup]').forEach(b=>b.onclick=()=>{const p=DB.projects.find(x=>x.id==b.dataset.dup);const c=JSON.parse(JSON.stringify(p));c.id=Date.now();c.title+=' (salinan)';c.slug+='-salinan';c.status='draft';DB.projects.splice(DB.projects.indexOf(p)+1,0,c);route();toast('<b>Diduplikat</b> sebagai draft.')});
+  $$('[data-del]').forEach(b=>b.onclick=()=>{const p=DB.projects.find(x=>x.id==b.dataset.del);confirmDel(p.title,()=>{DB.projects=DB.projects.filter(x=>x!==p);route()})});
+  sortable($('#plist'),'.row',ids=>{DB.projects.sort((a,b)=>ids.indexOf(String(a.id))-ids.indexOf(String(b.id)));route();toast('<b>Urutan disimpan.</b> Penerbangan planet ikut berubah.')});
+  $$('#pfilter button').forEach(b=>b.onclick=()=>{$$('#pfilter button').forEach(x=>x.classList.toggle('on',x===b));$$('#plist .row').forEach(r=>{const p=DB.projects.find(x=>x.id==r.dataset.id);r.style.display=b.dataset.f==='all'||p.status===b.dataset.f?'':'none'});$$('#plist .limit').forEach(l=>l.style.display=b.dataset.f==='all'?'':'none')})}
+ if(view==='profile'){$$('#ptabs button').forEach(b=>b.onclick=()=>{profileSub=b.dataset.p;bindProfile(profileSub)});$('[data-save]').onclick=()=>toast(SAVED);bindProfile(profileSub)}
+ if(view==='skills'){
+  $$('[data-add]').forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim()){DB.skills[inp.dataset.add].push(inp.value.trim());route();toast(SAVED);setTimeout(()=>$(`[data-add="${inp.dataset.add}"]`).focus(),0)}});
+  $$('[data-rm]').forEach(b=>b.onclick=()=>{const g=b.closest('.gb').dataset.g;DB.skills[g]=DB.skills[g].filter(s=>s!==b.dataset.rm);route();toast('<b>Dihapus.</b>')});
+  $$('[data-up],[data-down]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.up??b.dataset.down),j=b.dataset.up!=null?i-1:i+1;if(j<0||j>=DB.groups.length)return;[DB.groups[i],DB.groups[j]]=[DB.groups[j],DB.groups[i]];route();toast('<b>Urutan grup disimpan.</b>')});
+  let drag=null;$$('.skill').forEach(s=>{s.ondragstart=()=>{drag=s;s.classList.add('dragging')};s.ondragend=()=>{s.classList.remove('dragging');$$('.gb').forEach(g=>g.classList.remove('over'))}});
+  $$('.gb').forEach(g=>{g.ondragover=e=>{e.preventDefault();g.classList.add('over')};g.ondragleave=()=>g.classList.remove('over');g.ondrop=e=>{e.preventDefault();if(!drag)return;const from=drag.closest('.gb').dataset.g,to=g.dataset.g,name=drag.dataset.s;DB.skills[from]=DB.skills[from].filter(x=>x!==name);DB.skills[to].push(name);route();toast(`<b>${esc(name)}</b> dipindah ke ${esc(to)}.`)}});
+  $('#addGroup').onclick=()=>formModal('Grup skill baru',[{k:'name',l:'Nama grup',req:1,p:'mis. Cloud'}],{},o=>{DB.groups.push([o.name,'amber']);DB.skills[o.name]=[]})}
+ if(view==='experiences'){
+  $('#addXp').onclick=()=>formModal('Tambah pengalaman',XP_FIELDS,{type:'Pekerjaan Penuh Waktu'},o=>DB.experiences.push({id:Date.now(),...o}));
+  $$('[data-xedit]').forEach(b=>b.onclick=()=>{const x=DB.experiences.find(e=>e.id==b.dataset.xedit);formModal('Edit pengalaman',XP_FIELDS,x,o=>Object.assign(x,o))});
+  $$('[data-xdel]').forEach(b=>b.onclick=()=>{const x=DB.experiences.find(e=>e.id==b.dataset.xdel);confirmDel(x.title,()=>DB.experiences=DB.experiences.filter(e=>e!==x))})}
+ if(view==='achievements'){
+  $('#addAch').onclick=()=>formModal('Tambah pencapaian',ACH_FIELDS,{link:'Lihat Sertifikat'},o=>DB.achievements.push({id:Date.now(),...o}));
+  $$('[data-aedit]').forEach(b=>b.onclick=()=>{const a=DB.achievements.find(e=>e.id==b.dataset.aedit);formModal('Edit pencapaian',ACH_FIELDS,a,o=>Object.assign(a,o))});
+  $$('[data-adel]').forEach(b=>b.onclick=()=>{const a=DB.achievements.find(e=>e.id==b.dataset.adel);confirmDel(a.title,()=>DB.achievements=DB.achievements.filter(e=>e!==a))});
+  sortable($('#alist'),'.row',ids=>{DB.achievements.sort((a,b)=>ids.indexOf(String(a.id))-ids.indexOf(String(b.id)));route();toast('<b>Urutan disimpan.</b>')})}
+ if(view==='testimonials'){const add=()=>formModal('Tambah testimoni',T_FIELDS,{rating:5,visible:true},o=>DB.testimonials.push({id:Date.now(),...o}));
+  ['addT','addT2'].forEach(id=>{const b=$('#'+id);if(b)b.onclick=add});
+  $$('[data-tvis]').forEach(c=>c.onchange=()=>{DB.testimonials.find(t=>t.id==c.dataset.tvis).visible=c.checked;toast(SAVED)});
+  $$('[data-tedit]').forEach(b=>b.onclick=()=>{const t=DB.testimonials.find(x=>x.id==b.dataset.tedit);formModal('Edit testimoni',T_FIELDS,t,o=>Object.assign(t,o))});
+  $$('[data-tdel]').forEach(b=>b.onclick=()=>{const t=DB.testimonials.find(x=>x.id==b.dataset.tdel);confirmDel(t.name,()=>DB.testimonials=DB.testimonials.filter(x=>x!==t))})}
+}
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>

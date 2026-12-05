@@ -1,0 +1,10 @@
+# keep the build context small: only what `go build` needs
+.git
+tmp_build
+tmp/
+*.exe
+*.out
+*.test
+coverage*
+storage/
+.env*

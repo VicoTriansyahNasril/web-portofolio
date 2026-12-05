@@ -1,9 +1,11 @@
 package services
 
 import (
+	"backend-portofolio/internal/cache"
 	"backend-portofolio/internal/core/domain"
 	"backend-portofolio/internal/core/ports"
 	"backend-portofolio/internal/dto"
+	"backend-portofolio/internal/websocket"
 	"context"
 )
 
@@ -15,6 +17,12 @@ func NewTestimonialService(repo ports.TestimonialRepository) ports.TestimonialSe
 	return &testimonialService{repo: repo}
 }
 
+func (s *testimonialService) invalidateCache() {
+	cache.DelByPattern("public_testimonials*")
+	hub := websocket.GetHub()
+	hub.BroadcastEvent("change", "/api/testimonials")
+}
+
 func (s *testimonialService) GetPublicTestimonials(ctx context.Context) ([]domain.Testimonial, error) {
 	return s.repo.ListPublic(ctx)
 }
@@ -24,6 +32,12 @@ func (s *testimonialService) GetAdminTestimonials(ctx context.Context) ([]domain
 }
 
 func (s *testimonialService) CreateTestimonial(ctx context.Context, req dto.TestimonialReq) error {
+	if err := validRating(req.Rating); err != nil {
+		return err
+	}
+	if err := validLink("avatar_url", req.AvatarURL); err != nil {
+		return err
+	}
 	maxOrder, err := s.repo.GetMaxSortOrder(ctx)
 	if err != nil {
 		return err
@@ -51,10 +65,20 @@ func (s *testimonialService) CreateTestimonial(ctx context.Context, req dto.Test
 		testimonial.IsVisible = true
 	}
 
-	return s.repo.Create(ctx, testimonial)
+	if err := s.repo.Create(ctx, testimonial); err != nil {
+		return err
+	}
+	s.invalidateCache()
+	return nil
 }
 
 func (s *testimonialService) UpdateTestimonial(ctx context.Context, id uint, req dto.TestimonialReq) error {
+	if err := validRating(req.Rating); err != nil {
+		return err
+	}
+	if err := validLink("avatar_url", req.AvatarURL); err != nil {
+		return err
+	}
 	testimonial, err := s.repo.FindByID(ctx, id)
 	if err != nil {
 		return err
@@ -83,13 +107,33 @@ func (s *testimonialService) UpdateTestimonial(ctx context.Context, id uint, req
 		testimonial.SortOrder = req.SortOrder
 	}
 
-	return s.repo.Update(ctx, testimonial)
+	if err := s.repo.Update(ctx, testimonial); err != nil {
+		return err
+	}
+	s.invalidateCache()
+	return nil
 }
 
 func (s *testimonialService) DeleteTestimonial(ctx context.Context, id uint) error {
-	return s.repo.Delete(ctx, id)
+	if err := s.repo.Delete(ctx, id); err != nil {
+		return err
+	}
+	s.invalidateCache()
+	return nil
 }
 
 func (s *testimonialService) ReorderTestimonials(ctx context.Context, req dto.ReorderReq) error {
-	return s.repo.Reorder(ctx, req.Orders)
+	if err := s.repo.Reorder(ctx, req.Orders); err != nil {
+		return err
+	}
+	s.invalidateCache()
+	return nil
+}
+
+// validRating: a rating, when given, is 1–5 stars.
+func validRating(r *int) error {
+	if r != nil && (*r < 1 || *r > 5) {
+		return domain.NewValidationError("rating must be between 1 and 5")
+	}
+	return nil
 }

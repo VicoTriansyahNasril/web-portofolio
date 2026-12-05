@@ -1,12 +1,12 @@
 package services
 
 import (
-	"context"
 	"backend-portofolio/internal/cache"
 	"backend-portofolio/internal/core/domain"
 	"backend-portofolio/internal/core/ports"
 	"backend-portofolio/internal/dto"
 	"backend-portofolio/internal/websocket"
+	"context"
 	"encoding/json"
 	"log"
 	"time"
@@ -42,7 +42,7 @@ func (s *achievementService) GetPublicAchievements(ctx context.Context) ([]domai
 	}
 
 	jsonData, _ := json.Marshal(items)
-	cache.Set(cacheKey, jsonData, 300000000000)
+	cache.Set(cacheKey, jsonData, 5*time.Minute)
 	return items, nil
 }
 
@@ -51,12 +51,15 @@ func (s *achievementService) GetAdminAchievements(ctx context.Context) ([]domain
 }
 
 func (s *achievementService) CreateAchievement(ctx context.Context, req dto.AchievementReq) error {
+	if err := validLink("credential_url", req.CredentialURL); err != nil {
+		return err
+	}
 	date, err := time.Parse(time.RFC3339, req.Date)
 	if err != nil {
 		date, err = time.Parse("2006-01-02", req.Date)
 		if err != nil {
 			log.Printf("Date parsing error: %v", err)
-			return err
+			return domain.NewValidationError("invalid date")
 		}
 	}
 
@@ -88,11 +91,14 @@ func (s *achievementService) CreateAchievement(ctx context.Context, req dto.Achi
 }
 
 func (s *achievementService) UpdateAchievement(ctx context.Context, id uint, req dto.AchievementReq) error {
+	if err := validLink("credential_url", req.CredentialURL); err != nil {
+		return err
+	}
 	date, err := time.Parse(time.RFC3339, req.Date)
 	if err != nil {
 		date, err = time.Parse("2006-01-02", req.Date)
 		if err != nil {
-			return err
+			return domain.NewValidationError("invalid date")
 		}
 	}
 

@@ -1,143 +1,340 @@
-import { useMemo, useState, useEffect } from 'react';
-import { useParams, useLocation, Link as RouterLink } from 'react-router-dom';
-import { Container, Typography, Box, CircularProgress, Paper, Stack, Chip, Button, Divider } from '@mui/material';
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import GitHubIcon from '@mui/icons-material/GitHub';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
-import { motion } from 'framer-motion';
-import useSWR from 'swr';
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import {
+  Link as RouterLink,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
+import useSWR from "swr";
 
-import Lightbox from '@/components/ui/Lightbox';
-import ProjectBody from '@/features/projects/components/ProjectBody';
-import { fileUrl } from '@/utils/url';
-import { projectAPI } from '@/features/projects/api/projectAPI';
-import { Project } from '@/features/projects/types';
-
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+// the gallery viewer (MUI + framer) loads on first open, not with the page
+const Lightbox = lazy(() => import("@/components/ui/Lightbox"));
+import SEO from "@/components/ui/SEO";
+import { cardFor } from "@/utils/previewCard";
+import { previewId, statusOf } from "@/features/preview/preview";
+import PreviewBanner from "@/features/preview/PreviewBanner";
+import ProjectBody from "@/features/projects/components/ProjectBody";
+import { projectAPI } from "@/features/projects/api/projectAPI";
+import type { Project } from "@/features/projects/types";
+import { fileUrl, transformedFileUrl } from "@/utils/url";
+import {
+  useProjects,
+  monthYear,
+  type ProjectView,
+} from "@/features/ascend/useAscendData";
+import { BODY_COLOR, bodyForIndex } from "@/features/ascend/engine/bodies";
+import Planet3D from "@/features/ascend/stage3d/Planet3D";
 
 export default function ProjectDetail() {
-    const { slug } = useParams<{ slug: string }>()
-    const location = useLocation()
-    const initialData = location.state?.project as Project | undefined
+  const { slug } = useParams<{ slug: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const pid = previewId(params);
+  const initial = pid
+    ? undefined
+    : (location.state as { project?: Project } | null)?.project;
+  // ?preview=<id>: the admin's view of the record, drafts included
+  const {
+    data: fetched,
+    isLoading,
+    error: fetchError,
+  } = useSWR<Project | null>(
+    pid ? `/api/admin/projects/${pid}` : slug ? `/api/projects/${slug}` : null,
+    () => (pid ? projectAPI.getByIdAdmin(pid) : projectAPI.getBySlug(slug!)),
+    { shouldRetryOnError: false },
+  );
+  const denied = !!pid && [401, 403].includes(statusOf(fetchError) ?? 0);
+  const { projects } = useProjects();
+  const data = fetched || initial;
+  const [lightbox, setLightbox] = useState(false);
+  /** mount the lazy viewer once it was opened (keeps its close animation) */
+  const [lightboxUsed, setLightboxUsed] = useState(false);
+  useEffect(() => {
+    if (lightbox) setLightboxUsed(true);
+  }, [lightbox]);
+  const [photo, setPhoto] = useState(0);
+  const [shown, setShown] = useState(false);
 
-    // Use SWR for caching and revalidation
-    const { data: project, isLoading } = useSWR<Project | null>(
-        slug ? `/api/projects/${slug}` : null,
-        () => projectAPI.getBySlug(slug!)
-    )
+  // where this project sits in the orbit, and its body
+  const index = useMemo(
+    () => projects.findIndex((p) => p.slug === slug),
+    [projects, slug],
+  );
+  const view: ProjectView | null = useMemo(() => {
+    if (index >= 0) return projects[index];
+    if (!data) return null;
+    return {
+      ...data,
+      body: bodyForIndex(0),
+      color: BODY_COLOR[bodyForIndex(0)],
+      stack: (data.tech_stack || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    };
+  }, [index, projects, data]);
+  const next =
+    index >= 0 && projects.length > 1
+      ? projects[(index + 1) % projects.length]
+      : null;
 
-    const data = project || initialData
-    const [lightboxOpen, setLightboxOpen] = useState(false)
-    const [photoIndex, setPhotoIndex] = useState(0)
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    setShown(false);
+    const t = setTimeout(() => setShown(true), 40);
+    return () => clearTimeout(t);
+  }, [slug]);
 
-    useEffect(() => {
-        window.scrollTo(0, 0)
-    }, [slug])
+  const gallery = useMemo(() => data?.gallery || [], [data]);
+  const images = useMemo(
+    () =>
+      data?.cover_url
+        ? [fileUrl(data.cover_url), ...gallery.map(fileUrl)]
+        : gallery.map(fileUrl),
+    [data, gallery],
+  );
+  const back = () =>
+    navigate("/", {
+      state: { scrollTo: "projects", index: Math.max(0, index) },
+    });
 
-    const gallery = useMemo(() => data?.gallery || [], [data])
-    const techStack = useMemo(() => data?.tech_stack ? data.tech_stack.split(',').map(s => s.trim()) : [], [data])
-
-    if (isLoading && !initialData) {
-        return <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '80vh' }}><CircularProgress /></Box>
-    }
-
-    if (!data) {
-        return (
-            <Container sx={{ py: 8, textAlign: 'center' }}>
-                <Typography variant="h5" gutterBottom>Project Not Found</Typography>
-                <Button component={RouterLink} to="/projects" variant="outlined">Back to Projects</Button>
-            </Container>
-        )
-    }
-
+  if (isLoading && !initial)
     return (
-        <Container sx={{ py: 4 }}>
-            <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-                <Button component={RouterLink} to="/projects" startIcon={<ArrowBackIcon />} sx={{ mb: 3 }}>All Projects</Button>
-            </motion.div>
+      <div className="page-loading">
+        <span className="mono">Memuat…</span>
+      </div>
+    );
+  if (!data || !view) {
+    return (
+      <div
+        className="wrap page-loading"
+        style={{ flexDirection: "column", gap: 18 }}
+      >
+        <h2 className="h2">
+          {denied ? (
+            <>
+              Pratinjau hanya untuk <i>admin.</i>
+            </>
+          ) : (
+            <>
+              Project tidak <i>ditemukan.</i>
+            </>
+          )}
+        </h2>
+        <RouterLink className="btn" to="/" state={{ scrollTo: "projects" }}>
+          ← Kembali ke project
+        </RouterLink>
+      </div>
+    );
+  }
+  const period = data.start_date
+    ? `${monthYear(data.start_date)} — ${data.end_date ? monthYear(data.end_date) : "kini"}`
+    : monthYear(data.created_at);
 
-            <Paper sx={{ p: { xs: 2, md: 4 }, borderRadius: 4, overflow: 'hidden' }}>
-                <motion.div layoutId={`card-${data.slug}`}>
-                    <Typography variant="h3" fontWeight={800} gutterBottom>{data.title}</Typography>
-                </motion.div>
-
-                <Stack direction="row" spacing={2} mb={3} alignItems="center" flexWrap="wrap" gap={1}>
-                    {data.role && <Chip label={data.role} color="secondary" variant="outlined" />}
-                    {data.start_date && (
-                        <Chip icon={<CalendarTodayIcon />} label={`${formatDate(data.start_date)} - ${data.end_date ? formatDate(data.end_date) : 'Present'}`} variant="outlined" />
-                    )}
-                </Stack>
-
-                {data.cover_url && (
-                    <motion.div layoutId={`image-${data.slug}`}>
-                        <Box
-                            sx={{ height: { xs: 250, md: 450 }, width: '100%', bgcolor: 'rgba(0,0,0,0.05)', borderRadius: 3, mb: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', cursor: 'zoom-in' }}
-                            onClick={() => { setPhotoIndex(0); setLightboxOpen(true) }}
-                        >
-                            <img src={fileUrl(data.cover_url)} alt={data.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        </Box>
-                    </motion.div>
-                )}
-
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-                    <div className="lg:col-span-3 order-2 lg:order-1">
-                        <ProjectBody body={data.body} />
-                        {gallery.length > 0 && (
-                            <>
-                                <Divider sx={{ my: 6 }} />
-                                <Typography variant="h5" fontWeight={700} sx={{ mb: 3 }}>Gallery</Typography>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                                    {gallery.map((src, i) => (
-                                        <motion.div key={i} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                                            <Box onClick={() => { setPhotoIndex(i); setLightboxOpen(true) }} sx={{ cursor: 'zoom-in', borderRadius: 2, overflow: 'hidden', aspectRatio: '16/9', bgcolor: 'action.hover' }}>
-                                                <img src={fileUrl(src)} alt={`Gallery ${i}`} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                            </Box>
-                                        </motion.div>
-                                    ))}
-                                </div>
-                            </>
-                        )}
-                    </div>
-
-                    <div className="lg:col-span-1 order-1 lg:order-2">
-                        <Box sx={{ position: { lg: 'sticky' }, top: { lg: '100px' } }}>
-                            <Paper variant="outlined" sx={{ p: 3, borderRadius: 3, bgcolor: 'background.paper' }}>
-                                <Stack spacing={3}>
-                                    <Box>
-                                        <Typography fontWeight={700} fontSize="1.1rem" gutterBottom>Overview</Typography>
-                                        <Typography variant="body2" color="text.secondary" lineHeight={1.6}>{data.summary}</Typography>
-                                    </Box>
-                                    <Divider />
-                                    <Box>
-                                        <Typography fontWeight={700} fontSize="1.1rem" gutterBottom>Technologies</Typography>
-                                        <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-                                            {techStack.map((tech) => <Chip key={tech} label={tech} size="small" sx={{ fontWeight: 600, bgcolor: 'primary.50', color: 'primary.700' }} />)}
-                                        </Stack>
-                                    </Box>
-                                    {(data.demo_url || data.repo_url) && (
-                                        <>
-                                            <Divider />
-                                            <Stack spacing={2}>
-                                                {data.demo_url && <Button component="a" href={data.demo_url} target="_blank" rel="noreferrer" endIcon={<OpenInNewIcon />} variant="contained" fullWidth>Live Demo</Button>}
-                                                {data.repo_url && <Button component="a" href={data.repo_url} target="_blank" rel="noreferrer" startIcon={<GitHubIcon />} variant="outlined" fullWidth>Source Code</Button>}
-                                            </Stack>
-                                        </>
-                                    )}
-                                </Stack>
-                            </Paper>
-                        </Box>
-                    </div>
-                </div>
-            </Paper>
-
-            <Lightbox
-                images={data.cover_url ? [fileUrl(data.cover_url), ...gallery.map(fileUrl)] : gallery.map(fileUrl)}
-                isOpen={lightboxOpen}
-                currentIndex={photoIndex}
-                onClose={() => setLightboxOpen(false)}
-                onNavigate={setPhotoIndex}
+  return (
+    <div
+      className={`dpage${shown ? " in" : ""}`}
+      style={{ ["--sc" as string]: view.color }}
+    >
+      {pid && (
+        <PreviewBanner
+          draft={data.status === "draft"}
+          adminPath={`/admin/projects/${pid}`}
+        />
+      )}
+      <SEO
+        title={data.title}
+        description={data.summary}
+        type="article"
+        image={
+          data.cover_url
+            ? fileUrl(data.cover_url)
+            : cardFor(`/projects/${data.slug}`)
+        }
+      />
+      <div className="bar st" style={{ ["--d" as string]: 0 }}>
+        <button type="button" className="x" onClick={back}>
+          <i>←</i>Kembali ke orbit
+        </button>
+        {index >= 0 && (
+          <span className="mono">
+            {String(index + 1).padStart(2, "0")} /{" "}
+            {String(projects.length).padStart(2, "0")}
+          </span>
+        )}
+      </div>
+      <div className="dhead">
+        <div>
+          <span
+            className="mono st"
+            style={{
+              ["--d" as string]: 1,
+              display: "inline-block",
+              color: view.color,
+            }}
+          >
+            {[view.is_featured ? "Featured" : "", view.stack[0]]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          <h1>
+            <span>{data.title}</span>
+          </h1>
+          {data.summary && (
+            <p className="lead st" style={{ ["--d" as string]: 4 }}>
+              {data.summary}
+            </p>
+          )}
+        </div>
+        <Planet3D body={view.body} label={data.title} />
+      </div>
+      <div className="dmeta">
+        <div>
+          <small>Peran</small>
+          <span>{data.role || "—"}</span>
+        </div>
+        <div>
+          <small>Periode</small>
+          <span>{period || "—"}</span>
+        </div>
+        <div>
+          <small>Stack</small>
+          <span>{view.stack.slice(0, 3).join(", ") || "—"}</span>
+        </div>
+        <div>
+          <small>Tautan</small>
+          {data.demo_url ? (
+            <a
+              href={data.demo_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "var(--amber)", fontWeight: 500 }}
+            >
+              Demo ↗
+            </a>
+          ) : data.repo_url ? (
+            <a
+              href={data.repo_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "var(--amber)", fontWeight: 500 }}
+            >
+              Kode ↗
+            </a>
+          ) : (
+            <span>—</span>
+          )}
+        </div>
+      </div>
+      {data.cover_url && (
+        <div className="dcover st" style={{ ["--d" as string]: 6 }}>
+          <div
+            className="frame"
+            onClick={() => {
+              setPhoto(0);
+              setLightbox(true);
+            }}
+            style={{ cursor: "zoom-in" }}
+          >
+            <img
+              src={transformedFileUrl(data.cover_url, { width: 1600 })}
+              alt={data.title}
             />
-        </Container>
-    )
+          </div>
+        </div>
+      )}
+      <div className="dbody st" style={{ ["--d" as string]: 8 }}>
+        <div className="prose">
+          <ProjectBody body={data.body} />
+          {gallery.length > 0 && (
+            <>
+              <h2>Galeri</h2>
+              <div className="gal">
+                {gallery.map((src, i) => (
+                  <img
+                    key={i}
+                    src={transformedFileUrl(src, { width: 800 })}
+                    alt={`${data.title} ${i + 1}`}
+                    loading="lazy"
+                    style={{ cursor: "zoom-in" }}
+                    onClick={() => {
+                      setPhoto(data.cover_url ? i + 1 : i);
+                      setLightbox(true);
+                    }}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+        <div className="side">
+          {view.stack.length > 0 && (
+            <div className="box">
+              <h5>Teknologi</h5>
+              <div className="chips" style={{ marginTop: 0 }}>
+                {view.stack.map((s) => (
+                  <span key={s}>{s}</span>
+                ))}
+              </div>
+            </div>
+          )}
+          {(data.demo_url || data.repo_url) && (
+            <div className="box">
+              <h5>Tautan</h5>
+              <div style={{ display: "grid", gap: 8 }}>
+                {data.demo_url && (
+                  <a
+                    className="btn fill"
+                    style={{ justifyContent: "center" }}
+                    href={data.demo_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Lihat demo ↗
+                  </a>
+                )}
+                {data.repo_url && (
+                  <a
+                    className="btn"
+                    style={{ justifyContent: "center" }}
+                    href={data.repo_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Source code
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+          {next && (
+            <RouterLink
+              className="box next"
+              to={`/projects/${next.slug}`}
+              state={{ project: next }}
+            >
+              <h5>Project berikutnya</h5>
+              <b>{next.title} →</b>
+              <span style={{ color: "var(--fg3)", fontSize: 13 }}>
+                {next.stack.slice(0, 3).join(" · ")}
+              </span>
+            </RouterLink>
+          )}
+        </div>
+      </div>
+      {lightboxUsed && (
+        <Suspense fallback={null}>
+          <Lightbox
+            images={images}
+            isOpen={lightbox}
+            currentIndex={photo}
+            onClose={() => setLightbox(false)}
+            onNavigate={setPhoto}
+          />
+        </Suspense>
+      )}
+    </div>
+  );
 }

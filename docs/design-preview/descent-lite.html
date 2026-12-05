@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Descent Lite — Preview Portofolio Vico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--fg:#f3f2ec;--fg2:rgba(243,242,236,.7);--fg3:rgba(243,242,236,.42);--line:rgba(255,255,255,.14);--accent:#ffd27a;
+ --serif:'Instrument Serif',Georgia,serif;--sans:'Geist',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace}
+body[data-tone=dark]{--fg:#121633;--fg2:rgba(18,22,51,.72);--fg3:rgba(18,22,51,.45);--line:rgba(18,22,51,.16);--accent:#1f3bff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);color:var(--fg);background:#03030c;-webkit-font-smoothing:antialiased;overflow-x:hidden;transition:color .6s}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1140px;margin:0 auto;padding:0 32px}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3)}
+
+/* ===== sky layers (cheap: fixed divs, opacity only) ===== */
+.sky{position:fixed;inset:0;z-index:0;pointer-events:none}
+.sky div{position:absolute;inset:0;opacity:0;will-change:opacity}
+.sky .space{background:radial-gradient(1200px 700px at 70% 20%,#1a1448 0%,transparent 60%),radial-gradient(900px 600px at 20% 70%,#0b2a44 0%,transparent 60%),#04040f;opacity:1}
+.sky .aurora{background:
+  radial-gradient(900px 420px at 30% 35%,rgba(20,220,140,.45),transparent 70%),
+  radial-gradient(700px 380px at 70% 25%,rgba(120,60,230,.45),transparent 70%),
+  radial-gradient(600px 300px at 50% 55%,rgba(40,160,255,.35),transparent 70%),
+  linear-gradient(#071133,#0b1a4a)}
+.sky .aurora::after{content:'';position:absolute;inset:-20%;background:radial-gradient(500px 240px at 40% 40%,rgba(80,255,180,.35),transparent 70%),radial-gradient(500px 240px at 65% 30%,rgba(190,120,255,.3),transparent 70%);animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(6%,3%,0)}}
+.sky .day{background:linear-gradient(#5e8fe0 0%,#9dc0ee 45%,#dbe8f6 100%)}
+.sky .dawn{background:linear-gradient(rgba(255,210,170,0) 0%,rgba(255,196,150,.55) 55%,rgba(255,236,220,.95) 100%)}
+.cloud{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,255,255,.5) 55%,transparent);will-change:transform}
+.earth{position:fixed;left:50%;bottom:-128vw;width:170vw;height:170vw;border-radius:50%;z-index:0;pointer-events:none;transform:translate3d(-50%,0,0);will-change:transform;
+ background:linear-gradient(180deg,rgba(255,255,255,.85) 0%,rgba(205,230,255,.55) 6%,rgba(90,160,235,.0) 16%),radial-gradient(circle at 50% 24%,#8fc8ff 0%,#4a97e6 16%,#2a6fd0 34%,#1a4aa6 60%);
+ box-shadow:0 -10px 140px 50px rgba(190,220,255,.7)}
+.earth::before{content:'';position:absolute;inset:0;border-radius:50%;opacity:.55;background:
+ radial-gradient(420px 150px at 36% 17%,rgba(60,140,90,.9),transparent 70%),
+ radial-gradient(360px 130px at 66% 21%,rgba(90,150,80,.85),transparent 70%),
+ radial-gradient(240px 90px at 52% 27%,rgba(170,160,110,.7),transparent 70%)}
+.earth::after{content:'';position:absolute;inset:0;border-radius:50%;opacity:.5;background:
+ radial-gradient(360px 60px at 30% 22%,rgba(255,255,255,.9),transparent 70%),
+ radial-gradient(300px 50px at 70% 26%,rgba(255,255,255,.8),transparent 70%)}
+#stars{position:fixed;inset:0;z-index:1;pointer-events:none}
+.content{position:relative;z-index:2}
+
+/* ===== nav + hud ===== */
+.nav{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:22px 32px;mix-blend-mode:difference;color:#fff;font-size:14px}
+.nav b{font-weight:600}.nav .links{display:flex;gap:26px}.nav .links a{opacity:.65}.nav .links a.on{opacity:1}
+.hud{position:fixed;left:32px;bottom:36px;z-index:10;mix-blend-mode:difference;color:#fff;font-family:var(--mono);font-size:10px;letter-spacing:.16em}
+.hud .bar{width:1px;height:120px;background:rgba(255,255,255,.25);position:relative;margin:10px 0 10px 4px}
+.hud .bar i{position:absolute;left:-3px;top:0;width:7px;height:7px;border-radius:50%;background:#fff;transform:translateY(var(--y,0))}
+
+/* ===== hero ===== */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;position:relative}
+.hero{perspective:1200px}.hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(60px,10vw,150px);line-height:.9;letter-spacing:-.03em}
+.hero h1 em{font-style:italic;color:var(--accent)}
+.hero .row{display:flex;gap:40px;align-items:flex-end;margin-top:36px;flex-wrap:wrap}
+.hero p{max-width:460px;font-size:17px;color:var(--fg2)}
+.hero .meta{display:grid;gap:6px;font-size:13px;color:var(--fg3);margin-left:auto}
+.hero .meta b{color:var(--fg);font-weight:500}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:999px;font-weight:500;font-size:14px;border:1px solid var(--line);transition:.2s}
+.btn:hover{border-color:var(--fg);transform:translateY(-1px)}
+.btn.primary{background:var(--fg);color:#04040f;border-color:transparent}
+body[data-tone=dark] .btn.primary{color:#fff}
+.scrollhint{position:absolute;bottom:40px;right:32px;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--fg3)}
+
+section.wrap{padding:22vh 32px;position:relative}
+.h2{font-family:var(--serif);font-weight:400;font-size:clamp(44px,7vw,100px);line-height:.92;letter-spacing:-.03em}
+.h2 em{font-style:italic;color:var(--accent)}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* ===== projects: constellation list ===== */
+.plist{margin-top:72px;border-top:1px solid var(--line)}
+.prow{display:grid;grid-template-columns:70px 1fr auto;gap:28px;align-items:baseline;padding:34px 0;border-bottom:1px solid var(--line);position:relative;transition:padding .35s}
+.prow:hover{padding-left:16px}
+.prow .n{font-family:var(--mono);font-size:12px;color:var(--fg3)}
+.prow h3{font-family:var(--serif);font-weight:400;font-size:clamp(34px,5vw,64px);line-height:1;letter-spacing:-.02em;transition:color .3s}
+.prow:hover h3{color:var(--accent)}
+.prow .d{margin-top:10px;color:var(--fg2);font-size:15px;max-width:620px}
+.prow .t{margin-top:12px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--fg3)}
+.prow .r{text-align:right;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--fg3);display:grid;gap:8px}
+.prow .star{position:absolute;left:-36px;top:46px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 14px 3px rgba(255,255,255,.7);opacity:.6;transition:.3s}
+.prow:hover .star{opacity:1;transform:scale(1.5);background:var(--accent);box-shadow:0 0 18px 4px var(--accent)}
+.prow.feat{grid-template-columns:70px 1fr;padding-bottom:48px}
+.prow.feat .cover{grid-column:2;margin-top:28px;aspect-ratio:21/9;border-radius:18px;background:#111 center/cover;position:relative;overflow:hidden}
+.prow.feat .cover::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 60%,rgba(4,4,15,.6))}
+.prow.feat .cover b{position:absolute;left:18px;bottom:16px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:#fff}
+#hoverimg{position:fixed;z-index:9;width:300px;aspect-ratio:16/10;border-radius:14px;background:#111 center/cover;pointer-events:none;opacity:0;transform:translate(-50%,-50%) rotate(-3deg) scale(.9);transition:opacity .25s,transform .25s;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);will-change:left,top}
+#hoverimg.on{opacity:1;transform:translate(-50%,-50%) rotate(-3deg) scale(1)}
+
+/* ===== about: editorial ===== */
+.bio{font-family:var(--serif);font-size:clamp(28px,3.6vw,46px);line-height:1.22;letter-spacing:-.01em;max-width:980px;margin-top:48px}
+.bio mark{background:none;color:var(--accent);font-style:italic}
+.bio small{display:block;font-family:var(--sans);font-size:17px;color:var(--fg2);max-width:620px;margin-top:28px;line-height:1.6}
+.xp{margin-top:88px;display:grid;grid-template-columns:200px 1fr;gap:0 40px}
+.xp .y{font-family:var(--serif);font-size:38px;line-height:1;color:var(--fg2);padding-top:30px}
+.xp .y.now{color:var(--accent)}
+.xp .b{padding:30px 0;border-top:1px solid var(--line)}
+.xp h4{font-size:22px;font-weight:500;letter-spacing:-.01em}
+.xp h4 span{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg3);margin-left:12px;vertical-align:middle}
+.xp .o{color:var(--fg2);font-size:14px;margin-top:4px}
+.xp ul{margin-top:14px;padding-left:16px;color:var(--fg2);font-size:15px;display:grid;gap:6px;max-width:680px}
+
+/* ===== skills: floating clouds of words ===== */
+.skyline{margin-top:64px;display:grid;gap:52px}
+.sg{display:grid;grid-template-columns:160px 1fr;gap:28px;align-items:baseline}
+.sg .g{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--fg3)}
+.sg .w{display:flex;flex-wrap:wrap;gap:6px 22px;font-family:var(--serif);font-size:clamp(28px,3.4vw,44px);line-height:1.15;letter-spacing:-.01em}
+.sg .w span{position:relative;transition:color .3s}
+.sg .w span:hover{color:var(--accent)}
+.sg .w span+span::before{content:'·';position:absolute;left:-16px;color:var(--fg3)}
+
+/* ===== achievements ===== */
+.achs{margin-top:56px;border-top:1px solid var(--line)}
+.achs a{display:grid;grid-template-columns:90px 1fr auto;gap:24px;align-items:center;padding:20px 0;border-bottom:1px solid var(--line);transition:padding .3s}
+.achs a:hover{padding-left:12px}
+.achs .y{font-family:var(--serif);font-size:26px;color:var(--fg2)}
+.achs h4{font-size:17px;font-weight:500}.achs p{font-size:13px;color:var(--fg3)}
+
+/* ===== contact ===== */
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:end;min-height:80vh}
+.contact .links{margin-top:36px;display:grid}
+.contact .links a{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
+.contact .links a span{color:var(--fg3)}
+.form{display:grid;gap:12px}
+.form input,.form textarea{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);padding:14px 0;color:var(--fg);font:inherit;font-size:17px;outline:none}
+.form input:focus,.form textarea:focus{border-color:var(--fg)}
+.form input::placeholder,.form textarea::placeholder{color:var(--fg3)}
+footer{padding:40px 0 60px;font-size:13px;color:var(--fg3)}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+@media(max-width:860px){.prow{grid-template-columns:40px 1fr}.prow .r{display:none}.xp,.sg{grid-template-columns:1fr}.xp .y{padding-top:24px}.contact{grid-template-columns:1fr}.nav .links,.hud,#hoverimg{display:none}.earth{width:260vw;height:260vw;bottom:-200vw}}
+@media(prefers-reduced-motion:reduce){.reveal{transition:none;opacity:1;transform:none}.sky .aurora::after{animation:none}}
+</style>
+</head>
+<body data-tone="light">
+<div class="sky">
+  <div class="space"></div>
+  <div class="aurora"></div>
+  <div class="day" id="day"></div>
+  <div class="dawn" id="dawn"></div>
+</div>
+<div class="earth" id="earth"></div>
+<canvas id="stars"></canvas>
+<div id="hoverimg"></div>
+
+<nav class="nav"><b>vico.dev</b><div class="links"><a href="#top" class="on">Home</a><a href="#projects">Projects</a><a href="#about">About</a><a href="#skills">Skills</a><a href="#contact">Contact</a></div><a href="#">CV ↓</a></nav>
+<div class="hud"><span id="stage">DEEP SPACE</span><div class="bar"><i id="dot"></i></div><span id="alt">ALT 400 000 KM</span></div>
+
+<div class="content">
+  <section class="hero wrap" id="top">
+    <span class="mono">Software Engineer · Bandung / Sukabumi</span>
+    <h1 id="title" style="margin-top:18px;transform-style:preserve-3d;will-change:transform">Vico Triansyah<br><em>Nasril.</em></h1>
+    <div class="row">
+      <p>Membangun produk end-to-end: antarmuka yang intuitif, backend Go, Spring Boot dan Laravel, serta mobile Flutter.</p>
+      <div class="meta"><span>Saat ini</span><b>Mobile Developer · PT Neuronworks Indonesia</b><span>Status</span><b>Terbuka untuk Frontend / Backend / Fullstack</b></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:40px"><a class="btn primary" href="#projects">Lihat karya ↓</a><a class="btn">GitHub</a><a class="btn">LinkedIn</a></div>
+    <div class="scrollhint">SERET LANGIT · SCROLL UNTUK TURUN</div>
+  </section>
+
+  <section class="wrap" id="projects">
+    <div class="reveal"><span class="mono">01 — Rasi bintang karya</span><h2 class="h2" style="margin-top:14px">Sembilan proyek,<br><em>satu langit.</em></h2></div>
+    <div class="plist">
+      <a class="prow feat reveal" data-img="https://res.cloudinary.com/dxorb4gpj/image/upload/w_800/v1759649762/portfolio/prdnpikydtshqk08tn5b.jpg"><i class="star"></i><span class="n">01</span>
+        <div><h3>EduTracer</h3><p class="d">Aplikasi mobile yang menjembatani sekolah dan rumah: presensi digital, rekap nilai, tugas, dan surat izin online. Lolos pendanaan PKM-KI 2024.</p><p class="t">FLUTTER · LARAVEL · FIREBASE</p></div>
+        <div class="cover" style="background-image:url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_1400/v1759649762/portfolio/prdnpikydtshqk08tn5b.jpg)"><b>FEATURED · FULLSTACK · 2024</b></div></a>
+      <a class="prow reveal" data-img="https://res.cloudinary.com/dxorb4gpj/image/upload/w_600/v1759647874/portfolio/wozra1cfw7hlnh5pubch.jpg"><i class="star"></i><span class="n">02</span><div><h3>Talenta Talk</h3><p class="d">Platform belajar bahasa Inggris berbasis AI dengan analisis pengucapan.</p><p class="t">REACT · PYTHON · WAV2VEC2 · OLLAMA</p></div><div class="r"><span>FULLSTACK</span><span>2025</span></div></a>
+      <a class="prow reveal" data-img="https://res.cloudinary.com/dxorb4gpj/image/upload/w_600/v1768289313/portfolio/bpb7tesvrrovq5tcye9f.jpg"><i class="star"></i><span class="n">03</span><div><h3>Kosify</h3><p class="d">SaaS headless yang menghubungkan pencari kos dengan pemilik properti.</p><p class="t">LARAVEL 12 · VUE 3 · REDIS</p></div><div class="r"><span>FULLSTACK</span><span>2026</span></div></a>
+      <a class="prow reveal" data-img="https://res.cloudinary.com/dxorb4gpj/image/upload/w_600/v1759649257/portfolio/oexzsuaxmizxr5cfmdbx.png"><i class="star"></i><span class="n">04</span><div><h3>Presensi Karyawan</h3><p class="d">Sistem presensi multi-role untuk karyawan, admin, dan superadmin.</p><p class="t">SPRING BOOT · REACT · POSTGRESQL</p></div><div class="r"><span>FULLSTACK</span><span>2024</span></div></a>
+      <a class="prow reveal" data-img="https://res.cloudinary.com/dxorb4gpj/image/upload/w_600/v1759649623/portfolio/zzi4txdsafcsuxnkkzcm.png"><i class="star"></i><span class="n">05</span><div><h3>MyRoti</h3><p class="d">Sistem B2B untuk rantai pasok dan distribusi roti.</p><p class="t">REACT · LARAVEL · POSTGRES</p></div><div class="r"><span>FULLSTACK</span><span>2024</span></div></a>
+      <a class="prow reveal" data-img="https://res.cloudinary.com/dxorb4gpj/image/upload/w_600/v1759649119/portfolio/hneiwdzhrispctd41riv.png"><i class="star"></i><span class="n">06</span><div><h3>Web Portofolio</h3><p class="d">Situs ini: CMS real-time dengan Go, React, Redis, dan WebSocket.</p><p class="t">GO · REACT · POSTGRESQL · REDIS</p></div><div class="r"><span>FULLSTACK</span><span>2025</span></div></a>
+    </div>
+    <div class="reveal" style="margin-top:28px"><a class="btn">Tiga proyek lainnya →</a></div>
+  </section>
+
+  <section class="wrap" id="about">
+    <div class="reveal"><span class="mono">02 — Di bawah aurora</span>
+      <p class="bio">Saya developer full-stack lulusan D3 Teknik Komputer dan Informatika, dengan spesialisasi <mark>frontend</mark> dan fondasi kuat di <mark>backend</mark> serta <mark>mobile</mark>. Pemahaman end-to-end membuat saya lebih adaptif dan solutif.
+      <small>Saat ini memperdalam backend modern serta praktik deployment dengan Docker dan CI/CD, dengan tujuan membangun aplikasi yang scalable, terintegrasi, dan siap produksi.</small></p></div>
+    <div class="xp reveal">
+      <div class="y now">2026</div><div class="b"><h4>Mobile Developer <span>Penuh waktu · sekarang</span></h4><div class="o">PT Neuronworks Indonesia · Bandung</div>
+        <ul><li>Marker clustering dan background isolates untuk ribuan titik di Google Maps, stabil 60fps tanpa UI blocking.</li><li>State management modular (GetX) untuk multi-step dynamic form ratusan input, auto-save lokal, kompresi gambar on-the-fly.</li><li>RASP, SSL pinning, anti-screenshot, dengan startup asinkron agar tetap cepat.</li></ul></div>
+      <div class="y">2024</div><div class="b"><h4>Fullstack Developer Intern <span>Magang · Mei–Sep</span></h4><div class="o">PT Padepokan Tujuh Sembilan · Bandung</div></div>
+      <div class="y">2024</div><div class="b"><h4>Technical Writer Intern <span>Magang · Mei–Jun</span></h4><div class="o">PT Padepokan Tujuh Sembilan · Dokumentasi API, web, dan mobile</div></div>
+      <div class="y">2023</div><div class="b"><h4>Wakil Ketua Dept. Riset, Pendidikan &amp; Teknologi <span>Organisasi</span></h4><div class="o">HIMAKOM POLBAN</div></div>
+      <div class="y">2022</div><div class="b"><h4>D3 Teknik Komputer dan Informatika <span>Pendidikan · 2022–2025</span></h4><div class="o">Politeknik Negeri Bandung</div></div>
+    </div>
+  </section>
+
+  <section class="wrap" id="skills" data-tone="dark">
+    <div class="reveal"><span class="mono">03 — Di antara awan</span><h2 class="h2" style="margin-top:14px">Perangkat <em>kerja.</em></h2></div>
+    <div class="skyline">
+      <div class="sg reveal"><div class="g">FRONTEND</div><div class="w"><span>React</span><span>Vue.js</span><span>Next.js</span></div></div>
+      <div class="sg reveal"><div class="g">BACKEND</div><div class="w"><span>Go</span><span>Spring Boot</span><span>Laravel</span><span>Python</span><span>NodeJS</span><span>RESTful API</span></div></div>
+      <div class="sg reveal"><div class="g">MOBILE</div><div class="w"><span>Flutter</span></div></div>
+      <div class="sg reveal"><div class="g">DATABASE</div><div class="w"><span>PostgreSQL</span><span>MySQL</span><span>SQLAlchemy</span><span>GORM</span></div></div>
+      <div class="sg reveal"><div class="g">DEVOPS &amp; INFRA</div><div class="w"><span>Docker</span><span>CI/CD</span><span>Git &amp; GitHub</span></div></div>
+    </div>
+    <div class="reveal" style="margin-top:140px"><span class="mono">04 — Jejak yang tercatat</span></div>
+    <div class="achs reveal">
+      <a><span class="y">2025</span><div><h4>Arutala Junior Back End Spring Boot Developer</h4><p>Arutala Lab</p></div><span>↗</span></a>
+      <a><span class="y">2025</span><div><h4>TalentaTalk — Hak Kekayaan Intelektual</h4><p>DJKI Kemenkumham</p></div><span>↗</span></a>
+      <a><span class="y">2024</span><div><h4>Program Kreativitas Mahasiswa — Karya Inovasi</h4><p>Kemendikbudristek</p></div><span>↗</span></a>
+      <a><span class="y">2024</span><div><h4>EduTracer — Hak Kekayaan Intelektual</h4><p>DJKI Kemenkumham</p></div><span>↗</span></a>
+      <a><span class="y">2024</span><div><h4>JobReady Employability Skill Certificate</h4><p>Wadhwani Foundation</p></div><span>↗</span></a>
+    </div>
+  </section>
+
+  <section class="wrap contact" id="contact" data-tone="dark">
+    <div class="reveal"><span class="mono">05 — Mendarat</span><h2 class="h2" style="margin-top:14px">Punya ide?<br><em>Mari bicara.</em></h2>
+      <div class="links"><a>Email <span>halo@vico.dev →</span></a><a>GitHub <span>VicoTriansyahNasril →</span></a><a>LinkedIn <span>/in/vico-triansyah-nasril →</span></a></div></div>
+    <form class="form reveal"><input placeholder="Nama Anda"><input placeholder="nama@contoh.com"><textarea rows="3" placeholder="Ceritakan tentang proyek Anda..."></textarea><div style="margin-top:12px"><a class="btn primary">Kirim pesan →</a></div></form>
+  </section>
+  <footer data-tone="dark"><div class="wrap"><span>© 2026 Vico Triansyah Nasril · Go &amp; React</span><span class="mono">● 3 online</span></div></footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---- stars: one 2D canvas, few hundred points, parallax by depth ---- */
+const cv=$('#stars'),cx=cv.getContext('2d');let W,H,DPR;const STARS=[];const N=innerWidth<700?140:320;
+function size(){DPR=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',size,{passive:true});size();
+/* 3D points in a tall box; projected with perspective, rotated by drag/pointer */
+const SPAN=1.6,DEPTH=2.2;
+for(let i=0;i<N;i++)STARS.push({x:(Math.random()*2-1)*SPAN,y:(Math.random()*2-1)*SPAN*2.2,z:.35+Math.random()*DEPTH,r:Math.random()<.1?1.9:.6+Math.random(),p:Math.random()*6.28,w:Math.random()<.2});
+let yaw=0,pitch=0,vyaw=0,vpitch=0,px=0,py=0,tpx=0,tpy=0,drag=null;
+const hero=document.querySelector('.hero');hero.style.touchAction='pan-y';hero.style.cursor='grab';
+hero.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};hero.style.cursor='grabbing';hero.setPointerCapture(e.pointerId)});
+hero.addEventListener('pointermove',e=>{if(drag){const ny=drag.yaw+(e.clientX-drag.x)*.004,np=clamp(drag.pitch+(e.clientY-drag.y)*.003,-.6,.6);vyaw=ny-yaw;vpitch=np-pitch;yaw=ny;pitch=np;kick()}});
+const endDrag=()=>{drag=null;hero.style.cursor='grab'};hero.addEventListener('pointerup',endDrag);hero.addEventListener('pointercancel',endDrag);
+addEventListener('pointermove',e=>{tpx=(e.clientX/innerWidth-.5);tpy=(e.clientY/innerHeight-.5);kick()},{passive:true});
+function kick(){if(!raf)raf=requestAnimationFrame(frame)}
+
+/* ---- sky layers ---- */
+const space=$('.space'),aur=$('.aurora'),day=$('#day'),dawn=$('#dawn'),earth=$('#earth'),hover=$('#hoverimg');
+const title=$('#title'),stage=$('#stage'),dot=$('#dot'),alt=$('#alt');
+// clouds: a handful of cheap gradient blobs in the day layer
+for(let i=0;i<9;i++){const c=document.createElement('i');c.className='cloud';const w=120+Math.random()*260;c.style.cssText=`width:${w}px;height:${w*.45}px;left:${Math.random()*100}%;top:${20+Math.random()*70}%;opacity:${.5+Math.random()*.4}`;c.dataset.v=(.4+Math.random()).toFixed(2);day.appendChild(c)}
+const clouds=$$('.cloud');
+
+let target=0,p=0,sy=0,raf=null,lastP=-1;
+const rows=$$('.prow');let anchors=[];
+function measure(){anchors=rows.map(r=>{const b=r.getBoundingClientRect();return {el:r,x:b.left-32,y:b.top+scrollY+46}})}
+addEventListener('resize',measure);setTimeout(measure,300);addEventListener('load',measure);
+
+let forced=null;function onScroll(){const max=document.documentElement.scrollHeight-innerHeight;target=forced??(max?scrollY/max:0);sy=forced!=null?max*forced:scrollY;if(!raf)raf=requestAnimationFrame(frame)}
+addEventListener('scroll',onScroll,{passive:true});
+
+let t0=performance.now();
+function frame(now){
+ raf=null;const t=(now-t0)/1000;
+ p+=(target-p)*(reduce?1:.12);const moving=Math.abs(target-p)>.0005;
+ // --- layer opacities (only write when changed meaningfully)
+ if(Math.abs(p-lastP)>.0008){lastP=p;
+  aur.style.opacity=sm(.28,.46,p)*(1-sm(.6,.72,p));
+  day.style.opacity=sm(.55,.72,p);
+  dawn.style.opacity=sm(.84,.95,p);
+  const e=sm(.8,1,p);earth.style.transform=`translate3d(calc(-50% + ${px*-30}px),${(1-e)*34}vw,0)`;earth.style.opacity=e;
+  clouds.forEach(c=>c.style.transform=`translate3d(${-sy*c.dataset.v*.08}px,${sy*c.dataset.v*-.15}px,0)`);
+  const st=p<.14?'DEEP SPACE':p<.42?'CONSTELLATIONS':p<.62?'AURORA':p<.84?'STRATOSPHERE':'EARTH';if(stage.textContent!==st)stage.textContent=st;
+  dot.style.setProperty('--y',(p*113)+'px');alt.textContent='ALT '+Math.round(400000*Math.pow(1-p,1.6)).toLocaleString('id-ID').replace(/\./g,' ')+' KM';
+ }
+ // --- stars canvas
+ const starA=1-sm(.6,.82,p);
+ cx.clearRect(0,0,W,H);
+ if(starA>0.01){cx.fillStyle='#fff';
+  // inertia + pointer follow
+  if(!drag){yaw+=vyaw;pitch=clamp(pitch+vpitch,-.6,.6);vyaw*=.94;vpitch*=.94;yaw+=(0-yaw)*.004}
+  px+=(tpx-px)*.06;py+=(tpy-py)*.06;if(p<.2&&!reduce)title.style.transform=`rotateY(${px*8}deg) rotateX(${-py*6}deg) translateZ(0)`;
+  const cy_=Math.cos(yaw+px*.35),sy_=Math.sin(yaw+px*.35),cp=Math.cos(pitch+py*.25),sp=Math.sin(pitch+py*.25);
+  const f=Math.min(W,H)*.9,camY=(sy/H)*1.1; // camera descends with scroll
+  for(const s of STARS){
+   let x=s.x,y=s.y+camY,z=s.z;
+   const wrap=SPAN*4.4;y=((y+SPAN*2.2)%wrap+wrap)%wrap-SPAN*2.2; // wrap vertically -> endless descent
+   let x1=x*cy_+z*sy_,z1=-x*sy_+z*cy_;let y1=y*cp-z1*sp;z1=y*sp+z1*cp;
+   if(z1<.08)continue;const sxp=W/2+x1/z1*f,syp=H/2+y1/z1*f;if(sxp<-10||sxp>W+10||syp<-10||syp>H+10)continue;
+   const tw=s.w?.55+.45*Math.sin(t*2+s.p):.85;const depth=1-(s.z-.35)/DEPTH;
+   cx.globalAlpha=starA*tw*(.3+depth*.7);cx.beginPath();cx.arc(sxp,syp,s.r*(.5+depth*1.1),0,6.28);cx.fill()}
+  // constellation lines between project rows, drawn progressively
+  const lineA=sm(.1,.2,p)*(1-sm(.5,.6,p));
+  if(lineA>0.01&&anchors.length){cx.globalAlpha=lineA*.7;cx.strokeStyle='#cfe6ff';cx.lineWidth=1;cx.beginPath();
+   const vis=anchors.filter(a=>a.y-sy<H*.9);
+   vis.forEach((a,i)=>{const y=a.y-sy;if(i===0)cx.moveTo(a.x,y);else cx.lineTo(a.x,y)});cx.stroke();
+   vis.forEach(a=>{const y=a.y-sy;cx.globalAlpha=lineA;cx.beginPath();cx.arc(a.x,y,2.2,0,6.28);cx.fill()})}
+ }
+ if(moving||drag||Math.abs(vyaw)>1e-4||(!reduce&&starA>0.01&&!document.hidden))raf=requestAnimationFrame(frame);
+}
+onScroll();
+
+/* ---- reveal, tone, nav ---- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1});$$('.reveal').forEach(el=>io.observe(el));
+const tio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)document.body.dataset.tone=e.target.dataset.tone||'light'}),{rootMargin:'-45% 0px -45% 0px'});$$('section,footer').forEach(s=>tio.observe(s));
+const links=$$('.nav .links a');const nio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});$$('section[id]').forEach(s=>nio.observe(s));
+$$('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const el=$(a.getAttribute('href'));if(el){e.preventDefault();el.scrollIntoView({behavior:reduce?'auto':'smooth'})}}));
+
+/* ---- hover image following cursor (projects) ---- */
+let hx=0,hy=0,tx=0,ty=0,hraf=null;
+function hframe(){hx+=(tx-hx)*.15;hy+=(ty-hy)*.15;hover.style.left=hx+'px';hover.style.top=hy+'px';if(Math.abs(tx-hx)>.5||Math.abs(ty-hy)>.5)hraf=requestAnimationFrame(hframe);else hraf=null}
+rows.forEach(r=>{if(r.classList.contains('feat'))return;r.addEventListener('pointerenter',()=>{hover.style.backgroundImage=`url(${r.dataset.img})`;hover.classList.add('on')});r.addEventListener('pointerleave',()=>hover.classList.remove('on'));r.addEventListener('pointermove',e=>{tx=e.clientX+40;ty=e.clientY;if(!hraf)hraf=requestAnimationFrame(hframe)})});
+
+/* ---- test hook: ?p=0.5 ---- */
+const qp=new URLSearchParams(location.search).get('p');if(qp){const max=document.documentElement.scrollHeight-innerHeight;const v=+qp;document.querySelector('.content').style.transform=`translateY(${-max*v}px)`;document.documentElement.style.overflow='hidden';$$('.reveal').forEach(e=>e.classList.add('in'));forced=v;target=v;p=v;sy=max*v;setTimeout(()=>{measure();anchors.forEach(a=>a.y+=0);$$('[data-tone]').forEach(s=>{const r=s.getBoundingClientRect();if(r.top<innerHeight*.55&&r.bottom>innerHeight*.45)document.body.dataset.tone=s.dataset.tone});lastP=-1;onScroll()},200)}
+</script>
+</body>
+</html>

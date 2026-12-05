@@ -1,31 +1,43 @@
 <!doctype html>
-<html lang="en">
-
-<head>
-  <meta charset="UTF-8" />
-  <link rel="icon" type="" href="/Logo.PNG" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portofolio Website Vic</title>
-
-  <style>
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
-    }
-
-    .swal2-rounded {
-      border-radius: 16px !important;
-    }
-
-    .swal2-strong {
-      font-weight: 800 !important;
-      letter-spacing: -0.02em;
-    }
-  </style>
-</head>
-
-<body>
-  <div id="root"></div>
-  <script type="module" src="/src/main.tsx"></script>
-</body>
-
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07080f" />
+    <!-- replaced per page at build time by scripts/prerender.mjs -->
+    <title>Portfolio</title>
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Captain's Log"
+      href="/rss.xml"
+    />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- fonts: preconnect + one stylesheet (no CSS @import chain) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap"
+    />
+    <style>
+      html,
+      body {
+        background: #07080f;
+        color: #ece8df;
+      }
+      .swal2-rounded {
+        border-radius: 16px !important;
+      }
+      .swal2-strong {
+        font-weight: 800 !important;
+        letter-spacing: -0.02em;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

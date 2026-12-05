@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aurora — Preview Portofolio Vico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a14;--fg:#f4f1ea;--fg2:rgba(244,241,234,.7);--fg3:rgba(244,241,234,.45);--line:rgba(255,255,255,.1);
+ --peach:#ffb48a;--amber:#ffd37a;--lilac:#b79cff;--teal:#7fe3d0;--rose:#ff8fb1;
+ --serif:'Instrument Serif',Georgia,serif;--sans:'Geist',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 36px}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3)}
+.serif{font-family:var(--serif);font-weight:400;letter-spacing:-.03em}
+em{font-family:var(--serif);font-style:italic;font-weight:400}
+
+/* ===== living background: 3 drifting colour blobs + stars + grain ===== */
+.blobs{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.blob{position:absolute;width:70vw;height:70vw;border-radius:50%;filter:none;opacity:.55;will-change:transform;
+ background:radial-gradient(closest-side,var(--c) 0%,transparent 70%)}
+.b1{--c:rgba(255,150,110,.55);left:-20vw;top:-20vw;animation:f1 28s ease-in-out infinite alternate}
+.b2{--c:rgba(150,110,255,.5);right:-25vw;top:10vh;animation:f2 34s ease-in-out infinite alternate}
+.b3{--c:rgba(90,210,190,.4);left:20vw;bottom:-40vw;animation:f3 30s ease-in-out infinite alternate}
+@keyframes f1{to{transform:translate3d(14vw,10vh,0) scale(1.15)}}
+@keyframes f2{to{transform:translate3d(-12vw,20vh,0) scale(.9)}}
+@keyframes f3{to{transform:translate3d(-10vw,-14vh,0) scale(1.1)}}
+#stars{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.9}
+.grain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.content{position:relative;z-index:3}
+
+/* nav */
+.nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:20px 36px}
+.nav .brand{font-weight:600;display:flex;align-items:center;gap:10px}
+.nav .brand i{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--peach),var(--lilac))}
+.nav .pill{display:flex;gap:4px;padding:5px;border-radius:999px;background:rgba(20,20,34,.55);border:1px solid var(--line)}
+.nav .pill a{padding:8px 14px;border-radius:999px;font-size:13px;color:var(--fg2);transition:.2s}
+.nav .pill a.on,.nav .pill a:hover{background:rgba(255,255,255,.1);color:var(--fg)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:999px;font-weight:500;font-size:14px;border:1px solid var(--line);transition:.25s;background:rgba(255,255,255,.04)}
+.btn:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.4)}
+.btn.glow{background:linear-gradient(135deg,var(--peach),var(--amber));color:#1a1206;border:0;box-shadow:0 10px 30px -10px rgba(255,180,120,.6)}
+.btn.glow:hover{box-shadow:0 16px 40px -10px rgba(255,180,120,.8)}
+
+/* ===== hero ===== */
+.hero{min-height:100vh;display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center;padding-top:110px;padding-bottom:60px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13px;color:var(--fg2)}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:#5be39b;box-shadow:0 0 0 4px rgba(91,227,155,.2)}
+.hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(56px,7.6vw,112px);line-height:.95;letter-spacing:-.03em;margin-top:26px}
+.hero h1 em{background:linear-gradient(90deg,var(--peach),var(--amber) 50%,var(--lilac));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{font-size:18px;line-height:1.6;color:var(--fg2);max-width:520px;margin-top:26px}
+.hero .cta{display:flex;gap:12px;margin-top:34px;flex-wrap:wrap}
+.portrait{position:relative;justify-self:center;width:min(100%,420px);aspect-ratio:4/5}
+.portrait .ring{position:absolute;inset:-14px;border-radius:36px;background:conic-gradient(from 180deg,var(--peach),var(--lilac),var(--teal),var(--peach));opacity:.7;filter:blur(22px);animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.portrait .img{position:absolute;inset:0;border-radius:28px;background:#222 url(https://res.cloudinary.com/dxorb4gpj/image/upload/w_900,c_fill,g_face,ar_4:5/v1759648131/portfolio/t9jhylosk5omv6b4az6b.jpg) center/cover;border:1px solid rgba(255,255,255,.18);overflow:hidden}
+.portrait .img::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,10,20,.75))}
+.tag{position:absolute;padding:10px 14px;border-radius:14px;background:rgba(18,18,30,.72);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);font-size:13px;display:grid;gap:2px;animation:float 6s ease-in-out infinite}
+.tag b{font-weight:600}.tag span{font-size:11px;color:var(--fg3)}
+.t1{left:-40px;top:56px}.t2{right:-30px;top:40%;animation-delay:-2s}.t3{left:18px;bottom:-22px;animation-delay:-4s}
+@keyframes float{50%{transform:translateY(-8px)}}
+.scrolldown{grid-column:1/-1;justify-self:center;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--fg3);display:flex;flex-direction:column;align-items:center;gap:8px}
+.scrolldown i{width:1px;height:40px;background:linear-gradient(var(--fg3),transparent)}
+
+/* marquee ribbon */
+.ribbon{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;overflow:hidden;white-space:nowrap;background:rgba(255,255,255,.025)}
+.ribbon div{display:inline-block;animation:mq 42s linear infinite}
+.ribbon span{display:inline-block;padding:0 26px;font-family:var(--serif);font-size:22px;color:var(--fg2)}
+.ribbon span::after{content:'✦';margin-left:52px;color:var(--amber);font-size:14px;vertical-align:middle}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+section.sec{padding:140px 36px}
+.sechead{display:flex;justify-content:space-between;align-items:end;gap:32px;margin-bottom:56px;flex-wrap:wrap}
+.h2{font-family:var(--serif);font-weight:400;font-size:clamp(44px,6vw,86px);line-height:.95;letter-spacing:-.03em}
+.h2 em{color:var(--amber)}
+.sechead p{max-width:420px;color:var(--fg2);font-size:16px;line-height:1.6}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* ===== projects: stacking cards ===== */
+.stack{display:grid;gap:0}
+.card{position:sticky;top:96px;min-height:72vh;margin-bottom:28px;border-radius:28px;overflow:hidden;border:1px solid rgba(255,255,255,.12);
+ display:grid;grid-template-columns:1.05fr .95fr;background:var(--bgc,#15152a);box-shadow:0 40px 80px -40px rgba(0,0,0,.8);will-change:transform;transform-origin:top center}
+.card .pic{position:relative;margin:22px 0 22px 22px;border-radius:18px;overflow:hidden;background:#111 center/cover;min-height:360px}
+.card .pic img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.card:hover .pic img{transform:scale(1.04)}
+.card .txt{padding:46px 44px;display:flex;flex-direction:column;gap:18px}
+.card .top{display:flex;justify-content:space-between;align-items:center}
+.card .num{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--fg3)}
+.card .badge{font-family:var(--mono);font-size:10px;letter-spacing:.14em;padding:6px 10px;border-radius:6px;border:1px solid var(--ac,var(--amber));color:var(--ac,var(--amber))}
+.card h3{font-family:var(--serif);font-weight:400;font-size:clamp(38px,4.6vw,66px);line-height:.96;letter-spacing:-.03em}
+.card h3 em{color:var(--ac,var(--amber))}
+.card p{color:var(--fg2);font-size:16px;line-height:1.6;max-width:460px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{font-family:var(--mono);font-size:11px;padding:7px 11px;border-radius:999px;border:1px solid var(--line);color:var(--fg2);background:rgba(255,255,255,.04)}
+.card .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--fg2)}
+.card .arrow{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--ac,var(--amber));color:#15110a;font-size:18px;transition:.3s}
+.card:hover .arrow{transform:rotate(45deg)}
+.more{text-align:center;margin-top:40px}
+
+/* ===== about ===== */
+.about{display:grid;grid-template-columns:.9fr 1.1fr;gap:64px;align-items:start}
+.quote{font-family:var(--serif);font-size:clamp(28px,3.4vw,44px);line-height:1.2;letter-spacing:-.02em}
+.quote em{color:var(--peach)}
+.about .more-p{margin-top:24px;color:var(--fg2);line-height:1.7;font-size:16px;max-width:520px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:36px}
+.stat{padding:18px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.stat b{display:block;font-family:var(--serif);font-size:40px;line-height:1;font-weight:400}
+.stat span{font-size:12px;color:var(--fg3)}
+.tl{display:grid;gap:12px}
+.tl .it{display:grid;grid-template-columns:110px 1fr auto;gap:20px;padding:20px 22px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.03);transition:.3s;align-items:start}
+.tl .it:hover{background:rgba(255,255,255,.07);transform:translateX(6px)}
+.tl .it.now{border-color:rgba(255,211,122,.5);background:linear-gradient(135deg,rgba(255,180,138,.12),rgba(183,156,255,.08))}
+.tl .y{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--fg3);padding-top:4px}
+.tl .it.now .y{color:var(--amber)}
+.tl h4{font-size:17px;font-weight:600}
+.tl .o{color:var(--fg2);font-size:13px;margin-top:3px}
+.tl ul{margin-top:10px;padding-left:16px;color:var(--fg2);font-size:13.5px;display:grid;gap:4px;line-height:1.5}
+.tl .k{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg3);padding:5px 9px;border:1px solid var(--line);border-radius:6px;white-space:nowrap}
+
+/* ===== skills: two slow marquee rows ===== */
+.skills{overflow:hidden;display:grid;gap:14px;margin-top:48px}
+.srow{white-space:nowrap;overflow:hidden}
+.srow div{display:inline-block;animation:mq 60s linear infinite}
+.srow.rev div{animation-direction:reverse}
+.srow span{display:inline-flex;align-items:center;gap:10px;margin:0 7px;padding:14px 22px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:17px;font-weight:500}
+.srow span i{font-family:var(--mono);font-style:normal;font-size:10px;letter-spacing:.12em;color:var(--fg3)}
+.srow span:hover{border-color:var(--amber);color:var(--amber)}
+
+/* ===== achievements ===== */
+.ach{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.ach a{padding:24px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.035);display:grid;gap:14px;transition:.3s;position:relative;overflow:hidden}
+.ach a::before{content:'';position:absolute;inset:0;background:radial-gradient(400px 200px at 0% 0%,rgba(255,180,138,.18),transparent 60%);opacity:0;transition:.4s}
+.ach a:hover::before{opacity:1}.ach a:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.25)}
+.ach .y{font-family:var(--serif);font-size:44px;line-height:1;color:var(--fg2)}
+.ach h4{font-size:16px;font-weight:600;line-height:1.3}.ach small{display:block;color:var(--fg3);font-size:12px;margin-top:4px}
+.ach .go{font-size:13px;color:var(--fg2)}
+
+/* ===== contact ===== */
+.cpanel{border-radius:32px;padding:80px 64px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.14);
+ background:linear-gradient(135deg,rgba(255,160,120,.28),rgba(183,156,255,.22) 50%,rgba(127,227,208,.2));display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:end}
+.cpanel::after{content:'';position:absolute;right:-10%;top:-30%;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(255,211,122,.35),transparent 70%)}
+.cpanel h2{font-family:var(--serif);font-weight:400;font-size:clamp(48px,7vw,104px);line-height:.92;letter-spacing:-.03em;position:relative}
+.cpanel h2 em{color:var(--amber)}
+.cpanel .links{display:grid;gap:10px;position:relative}
+.cpanel .links a{display:flex;justify-content:space-between;padding:14px 18px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(10,10,20,.35);font-size:15px;transition:.25s}
+.cpanel .links a:hover{background:rgba(10,10,20,.55);transform:translateX(4px)}
+.cpanel .links a span{color:var(--fg3)}
+footer{padding:36px;font-size:13px;color:var(--fg3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line)}
+.live{display:inline-flex;gap:8px;align-items:center;font-family:var(--mono);font-size:11px}
+.live i{width:7px;height:7px;border-radius:50%;background:#5be39b;box-shadow:0 0 10px #5be39b}
+
+@media(max-width:960px){.hero{grid-template-columns:1fr;padding-top:120px}.portrait{width:min(80%,340px)}.t1{left:-10px}.t2{right:-10px}
+ .card{grid-template-columns:1fr;min-height:0}.card .pic{margin:16px;min-height:220px}.card .txt{padding:8px 24px 28px}
+ .about,.cpanel{grid-template-columns:1fr}.ach{grid-template-columns:1fr}.tl .it{grid-template-columns:1fr}.nav .pill{display:none}.cpanel{padding:48px 28px}}
+@media(prefers-reduced-motion:reduce){.blob,.ribbon div,.srow div,.portrait .ring,.tag{animation:none}.reveal{opacity:1;transform:none;transition:none}}
+</style>
+</head>
+<body>
+<div class="blobs"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<canvas id="stars"></canvas>
+<div class="grain"></div>
+
+<nav class="nav">
+  <a class="brand" href="#top"><i></i>vico.dev</a>
+  <div class="pill"><a href="#top" class="on">Home</a><a href="#work">Work</a><a href="#about">About</a><a href="#skills">Skills</a><a href="#contact">Contact</a></div>
+  <a class="btn" style="padding:10px 16px;font-size:13px">CV ↓</a>
+</nav>
+
+<div class="content">
+  <section class="hero wrap" id="top">
+    <div>
+      <span class="eyebrow"><i></i>Terbuka untuk peluang Frontend · Backend · Fullstack</span>
+      <h1>Halo, saya Vico.<br>Saya membangun produk <em>end-to-end.</em></h1>
+      <p>Software Engineer dengan spesialisasi frontend, fondasi backend Go, Spring Boot dan Laravel, serta mobile Flutter. Saat ini Mobile Developer di PT Neuronworks Indonesia.</p>
+      <div class="cta"><a class="btn glow" href="#work">Lihat karya →</a><a class="btn">GitHub</a><a class="btn">LinkedIn</a></div>
+    </div>
+    <div class="portrait">
+      <div class="ring"></div><div class="img"></div>
+      <div class="tag t1"><b>9 proyek</b><span>Mobile · Web · Backend</span></div>
+      <div class="tag t2"><b>Neuronworks</b><span>Mobile Developer · 2026</span></div>
+      <div class="tag t3"><b>PKM-KI 2024</b><span>EduTracer lolos pendanaan</span></div>
+    </div>
+    <div class="scrolldown">SCROLL<i></i></div>
+  </section>
+
+  <div class="ribbon"><div>
+    <span>React</span><span>Vue.js</span><span>Next.js</span><span>Flutter</span><span>Go</span><span>Spring Boot</span><span>Laravel</span><span>Python</span><span>PostgreSQL</span><span>Docker</span><span>CI/CD</span>
+    <span>React</span><span>Vue.js</span><span>Next.js</span><span>Flutter</span><span>Go</span><span>Spring Boot</span><span>Laravel</span><span>Python</span><span>PostgreSQL</span><span>Docker</span><span>CI/CD</span>
+  </div></div>
+
+  <section class="sec" id="work"><div class="wrap">
+    <div class="sechead reveal"><div><span class="mono">01 — Karya</span><h2 class="h2" style="margin-top:12px">Proyek yang<br><em>saya banggakan.</em></h2></div><p>Setiap kartu menumpuk saat Anda scroll. Warna kartu mengikuti nuansa sampul proyek. Urutan dan status featured diatur dari panel admin.</p></div>
+    <div class="stack" id="stack">
+      <article class="card" style="--bgc:#13223a;--ac:#ffd37a"><div class="pic"><img src="https://res.cloudinary.com/dxorb4gpj/image/upload/w_1000/v1759649762/portfolio/prdnpikydtshqk08tn5b.jpg" alt=""></div>
+        <div class="txt"><div class="top"><span class="num">01 / 06</span><span class="badge">FEATURED</span></div><h3>Edu<em>Tracer</em></h3><p>Aplikasi mobile yang menjembatani sekolah dan rumah: presensi digital, rekap nilai, tugas, dan surat izin online. Lolos pendanaan PKM-KI 2024.</p><div class="chips"><span>Flutter</span><span>Laravel</span><span>Firebase</span></div><div class="foot"><span>Fullstack · 2024</span><span class="arrow">↗</span></div></div></article>
+      <article class="card" style="--bgc:#2a1838;--ac:#b79cff"><div class="pic"><img src="https://res.cloudinary.com/dxorb4gpj/image/upload/w_1000/v1759647874/portfolio/wozra1cfw7hlnh5pubch.jpg" alt=""></div>
+        <div class="txt"><div class="top"><span class="num">02 / 06</span></div><h3>Talenta <em>Talk</em></h3><p>Platform belajar bahasa Inggris berbasis AI dengan analisis pengucapan memakai Wav2vec2 dan LLM lokal.</p><div class="chips"><span>React</span><span>Flutter</span><span>Python</span><span>Wav2vec2</span><span>Ollama</span></div><div class="foot"><span>Fullstack · 2025</span><span class="arrow">↗</span></div></div></article>
+      <article class="card" style="--bgc:#0f2a3a;--ac:#7fe3d0"><div class="pic"><img src="https://res.cloudinary.com/dxorb4gpj/image/upload/w_1000/v1768289313/portfolio/bpb7tesvrrovq5tcye9f.jpg" alt=""></div>
+        <div class="txt"><div class="top"><span class="num">03 / 06</span></div><h3>Kosi<em>fy</em></h3><p>SaaS headless yang menghubungkan pencari kos dengan pemilik properti, lengkap dengan peta dan manajemen kamar.</p><div class="chips"><span>Laravel 12</span><span>Vue 3</span><span>Redis</span><span>Leaflet</span></div><div class="foot"><span>Fullstack · 2026</span><span class="arrow">↗</span></div></div></article>
+      <article class="card" style="--bgc:#1f1d3a;--ac:#ff8fb1"><div class="pic"><img src="https://res.cloudinary.com/dxorb4gpj/image/upload/w_1000/v1759649257/portfolio/oexzsuaxmizxr5cfmdbx.png" alt=""></div>
+        <div class="txt"><div class="top"><span class="num">04 / 06</span></div><h3>Presensi <em>Karyawan</em></h3><p>Sistem presensi multi-role untuk karyawan, admin, dan superadmin dengan laporan kehadiran.</p><div class="chips"><span>Spring Boot</span><span>React</span><span>PostgreSQL</span></div><div class="foot"><span>Fullstack · 2024</span><span class="arrow">↗</span></div></div></article>
+      <article class="card" style="--bgc:#3a2414;--ac:#ffb48a"><div class="pic"><img src="https://res.cloudinary.com/dxorb4gpj/image/upload/w_1000/v1759649623/portfolio/zzi4txdsafcsuxnkkzcm.png" alt=""></div>
+        <div class="txt"><div class="top"><span class="num">05 / 06</span></div><h3>My<em>Roti</em></h3><p>Sistem B2B untuk mengelola rantai pasok dan distribusi roti dari pabrik ke toko.</p><div class="chips"><span>React</span><span>Laravel</span><span>Postgres</span><span>Tailwind</span></div><div class="foot"><span>Fullstack · 2024</span><span class="arrow">↗</span></div></div></article>
+      <article class="card" style="--bgc:#14142a;--ac:#ffd37a"><div class="pic"><img src="https://res.cloudinary.com/dxorb4gpj/image/upload/w_1000/v1759649119/portfolio/hneiwdzhrispctd41riv.png" alt=""></div>
+        <div class="txt"><div class="top"><span class="num">06 / 06</span></div><h3>Web <em>Portofolio</em></h3><p>Situs ini: CMS real-time dengan Go, React, Redis, dan WebSocket, dideploy dengan Docker ke Render dan Vercel.</p><div class="chips"><span>Go</span><span>React</span><span>PostgreSQL</span><span>Redis</span><span>WebSocket</span></div><div class="foot"><span>Fullstack · 2025</span><span class="arrow">↗</span></div></div></article>
+    </div>
+    <div class="more reveal"><a class="btn">Tiga proyek lainnya →</a></div>
+  </div></section>
+
+  <section class="sec" id="about"><div class="wrap">
+    <div class="sechead reveal"><div><span class="mono">02 — Tentang</span><h2 class="h2" style="margin-top:12px">Dari antarmuka<br>sampai <em>server.</em></h2></div></div>
+    <div class="about">
+      <div class="reveal">
+        <p class="quote">Saya percaya pemahaman <em>end-to-end</em> membuat developer lebih adaptif dan solutif.</p>
+        <p class="more-p">Lulusan D3 Teknik Komputer dan Informatika Politeknik Negeri Bandung. Spesialisasi di frontend, dengan fondasi kuat di backend dan mobile. Saat ini memperdalam backend modern serta deployment dengan Docker dan CI/CD.</p>
+        <div class="stats"><div class="stat"><b>2+</b><span>tahun pengalaman</span></div><div class="stat"><b>9</b><span>proyek selesai</span></div><div class="stat"><b>5</b><span>sertifikasi &amp; HKI</span></div></div>
+      </div>
+      <div class="tl reveal">
+        <div class="it now"><span class="y">2026 — KINI</span><div><h4>Mobile Developer</h4><div class="o">PT Neuronworks Indonesia · Bandung</div><ul><li>Marker clustering + background isolates untuk ribuan titik di Google Maps, stabil 60fps.</li><li>State management modular (GetX) untuk multi-step dynamic form ratusan input.</li><li>RASP, SSL pinning, anti-screenshot dengan startup tetap cepat.</li></ul></div><span class="k">Penuh waktu</span></div>
+        <div class="it"><span class="y">MEI — SEP 2024</span><div><h4>Fullstack Developer Intern</h4><div class="o">PT Padepokan Tujuh Sembilan · Bandung</div></div><span class="k">Magang</span></div>
+        <div class="it"><span class="y">MEI — JUN 2024</span><div><h4>Technical Writer Intern</h4><div class="o">Dokumentasi API, web, dan mobile</div></div><span class="k">Magang</span></div>
+        <div class="it"><span class="y">2023 — 2024</span><div><h4>Wakil Ketua Dept. Riset, Pendidikan &amp; Teknologi</h4><div class="o">HIMAKOM POLBAN</div></div><span class="k">Organisasi</span></div>
+        <div class="it"><span class="y">2022 — 2025</span><div><h4>D3 Teknik Komputer dan Informatika</h4><div class="o">Politeknik Negeri Bandung</div></div><span class="k">Pendidikan</span></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="sec" id="skills" style="padding-left:0;padding-right:0">
+    <div class="wrap"><div class="sechead reveal"><div><span class="mono">03 — Perangkat</span><h2 class="h2" style="margin-top:12px">Yang saya <em>kuasai.</em></h2></div><p>Dikelompokkan sesuai grup di admin. Arahkan kursor untuk menyorot.</p></div></div>
+    <div class="skills reveal">
+      <div class="srow"><div><span>React<i>FRONTEND</i></span><span>Vue.js<i>FRONTEND</i></span><span>Next.js<i>FRONTEND</i></span><span>Flutter<i>MOBILE</i></span><span>Go<i>BACKEND</i></span><span>Spring Boot<i>BACKEND</i></span><span>Laravel<i>BACKEND</i></span><span>Python<i>BACKEND</i></span><span>React<i>FRONTEND</i></span><span>Vue.js<i>FRONTEND</i></span><span>Next.js<i>FRONTEND</i></span><span>Flutter<i>MOBILE</i></span><span>Go<i>BACKEND</i></span><span>Spring Boot<i>BACKEND</i></span><span>Laravel<i>BACKEND</i></span><span>Python<i>BACKEND</i></span></div></div>
+      <div class="srow rev"><div><span>NodeJS<i>BACKEND</i></span><span>RESTful API<i>BACKEND</i></span><span>PostgreSQL<i>DATABASE</i></span><span>MySQL<i>DATABASE</i></span><span>SQLAlchemy<i>DATABASE</i></span><span>GORM<i>DATABASE</i></span><span>Docker<i>DEVOPS</i></span><span>CI/CD<i>DEVOPS</i></span><span>Git &amp; GitHub<i>DEVOPS</i></span><span>NodeJS<i>BACKEND</i></span><span>RESTful API<i>BACKEND</i></span><span>PostgreSQL<i>DATABASE</i></span><span>MySQL<i>DATABASE</i></span><span>SQLAlchemy<i>DATABASE</i></span><span>GORM<i>DATABASE</i></span><span>Docker<i>DEVOPS</i></span><span>CI/CD<i>DEVOPS</i></span><span>Git &amp; GitHub<i>DEVOPS</i></span></div></div>
+    </div>
+    <div class="wrap" style="margin-top:120px">
+      <div class="sechead reveal"><div><span class="mono">04 — Pengakuan</span><h2 class="h2" style="margin-top:12px">Jejak yang <em>tercatat.</em></h2></div></div>
+      <div class="ach reveal">
+        <a><span class="y">2025</span><div><h4>Arutala Junior Back End Spring Boot Developer</h4><small>Arutala Lab</small></div><span class="go">Lihat kredensial ↗</span></a>
+        <a><span class="y">2025</span><div><h4>TalentaTalk — Hak Kekayaan Intelektual</h4><small>DJKI Kemenkumham</small></div><span class="go">Lihat sertifikat ↗</span></a>
+        <a><span class="y">2024</span><div><h4>Program Kreativitas Mahasiswa — Karya Inovasi</h4><small>Kemendikbudristek</small></div><span class="go">Lihat sertifikat ↗</span></a>
+        <a><span class="y">2024</span><div><h4>EduTracer — Hak Kekayaan Intelektual</h4><small>DJKI Kemenkumham</small></div><span class="go">Lihat sertifikat ↗</span></a>
+        <a><span class="y">2024</span><div><h4>JobReady Employability Skill</h4><small>Wadhwani Foundation</small></div><span class="go">Lihat kredensial ↗</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="contact"><div class="wrap">
+    <div class="cpanel reveal">
+      <div><span class="mono">05 — Kontak</span><h2 style="margin-top:14px">Punya ide?<br><em>Mari bicara.</em></h2></div>
+      <div class="links"><a>Email <span>halo@vico.dev →</span></a><a>GitHub <span>VicoTriansyahNasril →</span></a><a>LinkedIn <span>/in/vico-triansyah-nasril →</span></a></div>
+    </div>
+  </div></section>
+  <footer><span>© 2026 Vico Triansyah Nasril · Dibangun dengan Go &amp; React</span><span class="live"><i></i> 3 ONLINE</span></footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* subtle 3D star dust with pointer parallax */
+const cv=$('#stars'),cx=cv.getContext('2d');let W,H;const N=innerWidth<700?80:200,S=[];
+function size(){const d=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}addEventListener('resize',size,{passive:true});size();
+for(let i=0;i<N;i++)S.push({x:Math.random(),y:Math.random(),z:.3+Math.random()*.7,r:.5+Math.random()*1.2,p:Math.random()*6.28});
+let tx=0,ty=0,px=0,py=0,sy=0,raf=null;
+addEventListener('pointermove',e=>{tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5;kick()},{passive:true});
+addEventListener('scroll',()=>{sy=scrollY;stackFx();kick()},{passive:true});
+function kick(){if(!raf)raf=requestAnimationFrame(frame)}
+const t0=performance.now();
+function frame(now){raf=null;const t=(now-t0)/1000;px+=(tx-px)*.05;py+=(ty-py)*.05;cx.clearRect(0,0,W,H);cx.fillStyle='#fff';
+ for(const s of S){const X=((s.x*W-px*60*s.z)%W+W)%W,Y=(((s.y*H-sy*.12*s.z-py*40*s.z)%H)+H)%H;cx.globalAlpha=(.25+.5*s.z)*(.6+.4*Math.sin(t+s.p));cx.beginPath();cx.arc(X,Y,s.r*s.z,0,6.28);cx.fill()}
+ if(!reduce&&!document.hidden)raf=requestAnimationFrame(frame)}
+kick();
+/* stacking cards: scale previous cards as the next one covers them */
+const cards=$$('.card');
+function stackFx(){const top=96;cards.forEach((c,i)=>{const r=c.getBoundingClientRect();const next=cards[i+1];if(!next)return;const nr=next.getBoundingClientRect();const prog=Math.min(1,Math.max(0,(top+r.height-nr.top)/r.height));c.style.transform=`scale(${1-prog*.06}) translateY(${-prog*18}px)`;c.style.filter=`brightness(${1-prog*.35})`})}
+stackFx();
+/* reveal + nav */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});$$('.reveal').forEach(el=>io.observe(el));
+const links=$$('.nav .pill a');const nio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});$$('section[id]').forEach(s=>nio.observe(s));
+/* test hook ?p= (transform-based; sticky stack not visible in this mode) */
+const qp=new URLSearchParams(location.search).get('p');if(qp){const max=document.documentElement.scrollHeight-innerHeight,v=+qp;$('.content').style.transform=`translateY(${-max*v}px)`;document.documentElement.style.overflow='hidden';$$('.reveal').forEach(e=>e.classList.add('in'))}
+</script>
+</body>
+</html>

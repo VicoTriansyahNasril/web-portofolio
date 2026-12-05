@@ -1,45 +1,63 @@
-import { Helmet } from 'react-helmet-async'
+import { Helmet } from "react-helmet-async";
+import { useProfile, roleOf } from "@/features/ascend/useAscendData";
+import { useSiteCopy } from "@/features/siteCopy/useSiteCopy";
+import { cardFor } from "@/utils/previewCard";
 
 interface SEOProps {
-    title?: string
-    description?: string
-    name?: string
-    type?: string
-    image?: string
-    url?: string
+  /** page title; omitted on the home page (the site title is used as is) */
+  title?: string;
+  description?: string;
+  type?: string;
+  /** absolute URL or site path; defaults to the page's generated card */
+  image?: string;
+  url?: string;
 }
 
-export default function SEO({ 
-    title = 'Portfolio',
-    description = 'Welcome to my professional portfolio showcasing my projects and skills.',
-    name = 'Portfolio',
-    type = 'website',
-    image = '/og-image.jpg',
-    url = window.location.href
+/**
+ * Page metadata. The site title and default description come from the admin
+ * (Site Text → SEO) or, when left empty there, from the profile's name and
+ * role, so renaming yourself in the admin renames every tab too.
+ */
+export default function SEO({
+  title,
+  description,
+  type = "website",
+  image,
+  url = window.location.origin +
+    (window.location.pathname.replace(/\/+$/, "") || "/"),
 }: SEOProps) {
-    const defaultTitle = 'Vico Triansyah | Fullstack Developer'
-    const fullTitle = title === 'Portfolio' ? defaultTitle : `${title} | Vico Triansyah`
+  const { profile } = useProfile();
+  const { t } = useSiteCopy();
+  const name = profile?.full_name?.trim() || "";
+  const role = roleOf(profile?.headline, name);
+  const siteTitle =
+    t("seo.title") || [name, role].filter(Boolean).join(" | ") || "Portfolio";
+  const fullTitle = title ? `${title} | ${name || siteTitle}` : siteTitle;
+  const desc = description || t("seo.description") || role;
+  const siteName = name || siteTitle;
+  const img = new URL(image || cardFor("/"), window.location.origin).href;
 
-    return (
-        <Helmet>
-            {/* Standard metadata tags */}
-            <title>{fullTitle}</title>
-            <meta name='description' content={description} />
-            
-            {/* Facebook tags */}
-            <meta property="og:type" content={type} />
-            <meta property="og:title" content={fullTitle} />
-            <meta property="og:description" content={description} />
-            <meta property="og:url" content={url} />
-            <meta property="og:image" content={image} />
-            <meta property="og:site_name" content={name} />
-            
-            {/* Twitter tags */}
-            <meta name="twitter:creator" content={name} />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" content={fullTitle} />
-            <meta name="twitter:description" content={description} />
-            <meta name="twitter:image" content={image} />
-        </Helmet>
-    )
+  return (
+    <Helmet>
+      {/* Standard metadata tags */}
+      <title>{fullTitle}</title>
+      {desc && <meta name="description" content={desc} />}
+      <link rel="canonical" href={url} />
+
+      {/* Facebook tags */}
+      <meta property="og:type" content={type} />
+      <meta property="og:title" content={fullTitle} />
+      {desc && <meta property="og:description" content={desc} />}
+      <meta property="og:url" content={url} />
+      <meta property="og:image" content={img} />
+      <meta property="og:site_name" content={siteName} />
+
+      {/* Twitter tags */}
+      <meta name="twitter:creator" content={siteName} />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content={fullTitle} />
+      {desc && <meta name="twitter:description" content={desc} />}
+      <meta name="twitter:image" content={img} />
+    </Helmet>
+  );
 }

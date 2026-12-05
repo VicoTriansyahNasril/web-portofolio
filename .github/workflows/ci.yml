@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-portofolio
+    services:
+      # disposable database for the repository integration tests
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: portfolio_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_DSN: host=localhost port=5432 user=postgres password=postgres dbname=portfolio_test sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          # latest 1.26.x patch (stdlib security fixes); go.mod only sets the minimum
+          go-version: "1.26"
+          check-latest: true
+          cache-dependency-path: backend-portofolio/go.sum
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "Not gofmt'ed:"; echo "$unformatted"; exit 1; fi
+      - name: go vet
+        run: go vet ./...
+      - name: Tests (race detector, with PostgreSQL)
+        run: go test -race -count=1 ./...
+      - name: Known vulnerabilities (govulncheck)
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - name: Build
+        run: go build -o /dev/null ./cmd/server
+      - name: Docker image builds
+        run: docker build -q -t portfolio-backend-ci .
+
+  frontend:
+    name: Frontend (React)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend-portofolio
+    env:
+      HUSKY: "0"
+      # no API in CI: the prerender writes generic metadata
+      PRERENDER_API_URL: "off"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend-portofolio/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint -- --max-warnings=0
+      - name: Format
+        run: npx prettier --check "src/**/*.{ts,tsx,css}" "scripts/**/*.{mjs,ts}"
+      - name: Tests
+        run: npm test
+      - name: Build (typecheck + bundle + prerender)
+        run: npm run build
+      - name: Build output is complete
+        run: |
+          for f in dist/index.html dist/app.html dist/sitemap.xml dist/robots.txt dist/rss.xml dist/og/home.png; do
+            test -s "$f" || { echo "missing $f"; exit 1; }
+          done
+      - name: Production dependencies have no high/critical advisories
+        run: npm audit --omit=dev --audit-level=high

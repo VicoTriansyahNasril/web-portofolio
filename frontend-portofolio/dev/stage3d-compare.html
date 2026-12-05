@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- dev tool (not built): every body drawn by the 2D renderer (left) and the 3D stage (right) at the same pose.
+     open http://localhost:5173/dev/stage3d-compare.html?t=20 -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>3D vs 2D planets</title>
+    <style>
+      body {
+        margin: 0;
+        background: #07080f;
+        color: #ccc;
+        font: 12px monospace;
+      }
+      #c2d {
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+      .lbl {
+        position: absolute;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c2d"></canvas>
+    <script type="module">
+      import {
+        BODY_KEYS,
+        DEFAULT_LIGHT,
+      } from "/src/features/ascend/engine/bodies.ts";
+      import {
+        drawRealPlanet,
+        prepareRealPlanets,
+      } from "/src/features/ascend/engine/realPlanets.ts";
+      import { PlanetStage } from "/src/features/ascend/stage3d/PlanetStage.ts";
+      import { IDENTITY } from "/src/features/ascend/stage3d/trackball.ts";
+      const q = new URLSearchParams(location.search);
+      const T = +(q.get("t") ?? 20),
+        R = +(q.get("r") ?? 56),
+        CELL = 280;
+      const cv = document.getElementById("c2d");
+      cv.width = CELL * 4;
+      cv.height = CELL * 5;
+      const x = cv.getContext("2d");
+      await prepareRealPlanets(BODY_KEYS);
+      const stages = BODY_KEYS.map(() => {
+        const c = document.createElement("canvas");
+        document.body.appendChild(c);
+        return PlanetStage.create(c);
+      });
+      stages.forEach((s, i) => s.preload([BODY_KEYS[i]]));
+      const cells = BODY_KEYS.map((k, i) => ({
+        k,
+        cx: (i % 2) * 2 * CELL + CELL / 2,
+        cy: Math.floor(i / 2) * CELL + CELL / 2,
+      }));
+      cells.forEach(({ k, cx, cy }) => {
+        const l = document.createElement("div");
+        l.className = "lbl";
+        l.style.left = cx - CELL / 2 + 6 + "px";
+        l.style.top = cy - CELL / 2 + 4 + "px";
+        l.textContent = k + "  2D | 3D";
+        document.body.appendChild(l);
+      });
+      const frame = () => {
+        x.clearRect(0, 0, cv.width, cv.height);
+        const drawn = [];
+        cells.forEach(({ k, cx, cy }, i) => {
+          drawRealPlanet(x, k, cx, cy, R, T, DEFAULT_LIGHT);
+          drawn[i] = stages[i].render(
+            {
+              body: k,
+              x: cx + CELL,
+              y: cy,
+              r: R,
+              alpha: 1,
+              light: DEFAULT_LIGHT,
+              t: T,
+            },
+            IDENTITY,
+          );
+        });
+        document.body.dataset.ready = String(drawn.every(Boolean));
+        requestAnimationFrame(frame);
+      };
+      frame();
+    </script>
+  </body>
+</html>

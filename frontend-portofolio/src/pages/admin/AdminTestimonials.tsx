@@ -14,6 +14,7 @@ import { Testimonial, TestimonialInput } from "@/features/testimonials/types";
 import TestimonialFormModal from "@/features/testimonials/components/TestimonialFormModal";
 import SortableList from "@/components/ui/SortableList";
 import { confirm, alert } from "@/utils/confirm";
+import { apiErrorMessage } from "@/utils/apiError";
 
 export default function AdminTestimonials() {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
@@ -61,11 +62,11 @@ export default function AdminTestimonials() {
           text: "Testimonial deleted successfully.",
         });
         await loadTestimonials();
-      } catch {
+      } catch (err) {
         await alert({
           title: "Error",
           icon: "error",
-          text: "Failed to delete testimonial.",
+          text: apiErrorMessage(err, "Failed to delete testimonial."),
         });
       }
     }
@@ -84,11 +85,11 @@ export default function AdminTestimonials() {
         text: "Testimonial saved successfully.",
       });
       await loadTestimonials();
-    } catch {
+    } catch (err) {
       await alert({
         title: "Error",
         icon: "error",
-        text: "Failed to save testimonial.",
+        text: apiErrorMessage(err, "Failed to save testimonial."),
       });
     }
   };

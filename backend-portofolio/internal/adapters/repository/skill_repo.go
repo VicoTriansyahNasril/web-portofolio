@@ -1,9 +1,10 @@
 package repository
 
 import (
-	"context"
 	"backend-portofolio/internal/core/domain"
 	"backend-portofolio/internal/core/ports"
+	"context"
+	"database/sql"
 	"time"
 
 	"gorm.io/gorm"
@@ -33,12 +34,30 @@ func (r *skillRepo) Create(ctx context.Context, skill *domain.Skill) error {
 	return r.db.WithContext(ctx).Create(skill).Error
 }
 
+// Update writes only the editable fields. sort_order is managed by Reorder and
+// created_at must be preserved, so neither is overwritten here.
 func (r *skillRepo) Update(ctx context.Context, skill *domain.Skill) error {
-	return r.db.WithContext(ctx).Save(skill).Error
+	res := r.db.WithContext(ctx).Model(skill).
+		Select("*").Omit("id", "sort_order", "created_at").
+		Updates(skill)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 func (r *skillRepo) Delete(ctx context.Context, id uint) error {
-	return r.db.WithContext(ctx).Delete(&domain.Skill{}, id).Error
+	res := r.db.WithContext(ctx).Delete(&domain.Skill{}, id)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 func (r *skillRepo) Reorder(ctx context.Context, orders []struct {
@@ -54,4 +73,16 @@ func (r *skillRepo) Reorder(ctx context.Context, orders []struct {
 		}
 	}
 	return tx.Commit().Error
+}
+
+func (r *skillRepo) GetMaxSortOrder(ctx context.Context) (int, error) {
+	var max sql.NullInt64
+	row := r.db.WithContext(ctx).Model(&domain.Skill{}).Select("MAX(sort_order)").Row()
+	if err := row.Scan(&max); err != nil {
+		return 0, err
+	}
+	if max.Valid {
+		return int(max.Int64), nil
+	}
+	return 0, nil
 }

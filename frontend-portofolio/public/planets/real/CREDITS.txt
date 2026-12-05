@@ -1,0 +1,5 @@
+Planet textures:
+- Mercury, Venus, Earth (day, night, clouds), Moon, Mars, Jupiter, Saturn (+ ring), Uranus, Neptune, Sun:
+  Solar System Scope (https://www.solarsystemscope.com/textures/), CC BY 4.0, based on NASA imagery.
+- Pluto: "Pluto color mapmosaic", NASA / JHU APL / SwRI (New Horizons), public domain, via Wikimedia Commons.
+Resized for web use.
